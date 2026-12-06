@@ -1,0 +1,643 @@
+/* ============================================================
+   3D 星夜棋盘：场景 / 棋盘 / 程序化棋子 / 相机 / 高亮
+   只依赖 three 核心 + 传入的 canvas，可在浏览器与小游戏 canvas 上运行
+   ============================================================ */
+import * as THREE from '../vendor/three.module.min.js';
+
+export const SQ = 1;
+const HALF = 4;          // 棋盘半宽
+export const BOARD_Y = 0;
+
+const TYPES = ['p', 'n', 'b', 'r', 'q', 'k'];
+
+/* ---------------- 程序化纹理（DataTexture，无需 DOM） ---------------- */
+function noiseTexture(size, baseRgb, vary, alphaBase) {
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      const n =
+        Math.sin(x * 0.21 + Math.sin(y * 0.13) * 2.1) * 0.5 +
+        Math.sin(y * 0.37 + Math.cos(x * 0.19) * 1.7) * 0.35 +
+        Math.sin((x + y) * 0.09) * 0.15;
+      data[i] = Math.max(0, Math.min(255, baseRgb[0] + n * vary));
+      data[i + 1] = Math.max(0, Math.min(255, baseRgb[1] + n * vary));
+      data[i + 2] = Math.max(0, Math.min(255, baseRgb[2] + n * vary));
+      data[i + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function dotTexture(size = 64) {
+  const data = new Uint8Array(size * size * 4);
+  const c = (size - 1) / 2;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const d = Math.hypot(x - c, y - c) / c;
+      const a = Math.max(0, 1 - d);
+      const i = (y * size + x) * 4;
+      data[i] = 255;
+      data[i + 1] = 250;
+      data[i + 2] = 235;
+      data[i + 3] = Math.round(a * a * 255);
+    }
+  }
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/* ---------------- 棋子轮廓 ---------------- */
+function profilePawn() {
+  return [
+    [0.0, 0.0], [0.235, 0.0], [0.235, 0.035], [0.2, 0.06], [0.155, 0.1],
+    [0.115, 0.17], [0.1, 0.26], [0.115, 0.31], [0.155, 0.35], [0.165, 0.39],
+    [0.14, 0.42], [0.115, 0.44], [0.15, 0.5], [0.175, 0.58], [0.16, 0.64],
+    [0.115, 0.68], [0.075, 0.7], [0.0, 0.705],
+  ];
+}
+function profileRook() {
+  return [
+    [0.0, 0.0], [0.265, 0.0], [0.265, 0.04], [0.225, 0.07], [0.18, 0.12],
+    [0.16, 0.22], [0.152, 0.36], [0.158, 0.48], [0.175, 0.58], [0.215, 0.64],
+    [0.245, 0.66], [0.245, 0.78], [0.205, 0.82], [0.19, 0.86], [0.0, 0.86],
+  ];
+}
+function profileBishop() {
+  return [
+    [0.0, 0.0], [0.25, 0.0], [0.25, 0.04], [0.21, 0.07], [0.155, 0.13],
+    [0.125, 0.24], [0.115, 0.4], [0.13, 0.52], [0.165, 0.58], [0.14, 0.62],
+    [0.1, 0.65], [0.13, 0.72], [0.165, 0.8], [0.15, 0.9], [0.1, 0.97],
+    [0.05, 1.0], [0.025, 1.03], [0.0, 1.04],
+  ];
+}
+function profileQueen() {
+  return [
+    [0.0, 0.0], [0.28, 0.0], [0.28, 0.045], [0.235, 0.08], [0.17, 0.15],
+    [0.14, 0.3], [0.13, 0.5], [0.145, 0.62], [0.19, 0.68], [0.155, 0.72],
+    [0.115, 0.75], [0.14, 0.83], [0.185, 0.95], [0.2, 1.02], [0.16, 1.06],
+    [0.1, 1.08], [0.055, 1.11], [0.0, 1.12],
+  ];
+}
+function profileKing() {
+  return [
+    [0.0, 0.0], [0.29, 0.0], [0.29, 0.045], [0.24, 0.085], [0.175, 0.16],
+    [0.145, 0.32], [0.135, 0.54], [0.15, 0.66], [0.195, 0.72], [0.16, 0.76],
+    [0.12, 0.79], [0.145, 0.88], [0.175, 0.99], [0.155, 1.05], [0.09, 1.09],
+    [0.06, 1.12], [0.0, 1.13],
+  ];
+}
+
+function lathe(points, segs = 40) {
+  const v = points.map(([r, y]) => new THREE.Vector2(r, y));
+  const g = new THREE.LatheGeometry(v, segs);
+  g.computeVertexNormals();
+  return g;
+}
+
+/* 马：侧影挤出 */
+function knightGeometry() {
+  const s = new THREE.Shape();
+  s.moveTo(-0.16, 0.0);
+  s.lineTo(0.16, 0.0);
+  s.lineTo(0.17, 0.1);
+  s.bezierCurveTo(0.2, 0.22, 0.24, 0.3, 0.22, 0.42);
+  s.bezierCurveTo(0.21, 0.52, 0.14, 0.56, 0.1, 0.62);
+  s.bezierCurveTo(0.06, 0.68, 0.02, 0.74, -0.02, 0.8);
+  s.bezierCurveTo(-0.06, 0.86, -0.14, 0.86, -0.18, 0.8);
+  s.bezierCurveTo(-0.22, 0.74, -0.2, 0.66, -0.24, 0.6);
+  s.bezierCurveTo(-0.3, 0.52, -0.3, 0.44, -0.24, 0.4);
+  s.bezierCurveTo(-0.18, 0.36, -0.16, 0.3, -0.16, 0.24);
+  s.lineTo(-0.17, 0.1);
+  s.lineTo(-0.16, 0.0);
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: 0.19, bevelEnabled: true, bevelSize: 0.035, bevelThickness: 0.035, bevelSegments: 2, curveSegments: 12,
+  });
+  g.translate(0, 0, -0.095);
+  return g;
+}
+
+/* ---------------- 单枚棋子 ---------------- */
+function buildPiece(type, mats) {
+  const g = new THREE.Group();
+  const mat = mats.body;
+  const trim = mats.trim;
+
+  if (type === 'n') {
+    const base = lathe([[0, 0], [0.25, 0], [0.25, 0.05], [0.21, 0.09], [0.17, 0.14], [0.0, 0.15]], 32);
+    const b = new THREE.Mesh(base, trim);
+    b.castShadow = true; b.receiveShadow = true;
+    g.add(b);
+    const head = new THREE.Mesh(knightGeometry(), mat);
+    head.position.y = 0.13;
+    head.rotation.y = Math.PI / 2;
+    head.castShadow = true;
+    g.add(head);
+    const mane = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 18, Math.PI * 0.9), trim);
+    mane.position.set(0, 0.55, -0.1);
+    mane.rotation.set(Math.PI / 2, 0, 0.4);
+    g.add(mane);
+    return g;
+  }
+
+  const prof = type === 'p' ? profilePawn()
+    : type === 'r' ? profileRook()
+      : type === 'b' ? profileBishop()
+        : type === 'q' ? profileQueen()
+          : profileKing();
+
+  const body = new THREE.Mesh(lathe(prof), mat);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  g.add(body);
+
+  // 底座一圈亮线
+  const ringR = type === 'p' ? 0.238 : type === 'k' || type === 'q' ? 0.288 : 0.262;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(ringR, 0.011, 6, 44), trim);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.022;
+  g.add(ring);
+
+  if (type === 'r') {
+    for (let i = 0; i < 4; i++) {
+      const notch = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.1, 0.075), trim);
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      notch.position.set(Math.cos(a) * 0.19, 0.82, Math.sin(a) * 0.19);
+      notch.castShadow = true;
+      g.add(notch);
+    }
+  }
+  if (type === 'b') {
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 12), trim);
+    finial.position.y = 1.07;
+    g.add(finial);
+  }
+  if (type === 'q') {
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const bead = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), trim);
+      bead.position.set(Math.cos(a) * 0.165, 1.06, Math.sin(a) * 0.165);
+      g.add(bead);
+    }
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 12), trim);
+    orb.position.y = 1.17;
+    g.add(orb);
+  }
+  if (type === 'k') {
+    const v = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.16, 0.045), trim);
+    v.position.y = 1.2;
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.042, 0.045), trim);
+    h.position.y = 1.23;
+    g.add(v, h);
+  }
+  return g;
+}
+
+/* ---------------- 场景 ---------------- */
+export function createBoardScene(canvas, opts = {}) {
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: opts.antialias !== false,
+    alpha: false,
+    powerPreference: 'high-performance',
+  });
+  renderer.setClearColor(0x05070f, 1);
+  renderer.shadowMap.enabled = opts.shadows !== false;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
+  if ('toneMapping' in renderer) {
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.24;
+  }
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x0a1024, 0.028);
+
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+
+  /* ---- 夜空 ---- */
+  const skyGeo = new THREE.SphereGeometry(60, 32, 24);
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      top: { value: new THREE.Color(0x0a1230) },
+      mid: { value: new THREE.Color(0x123a66) },
+      low: { value: new THREE.Color(0x2b6f7a) },
+      glow: { value: new THREE.Color(0x59c6d6) },
+    },
+    vertexShader: `
+      varying vec3 vP;
+      void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }
+    `,
+    fragmentShader: `
+      uniform vec3 top, mid, low, glow;
+      varying vec3 vP;
+      void main(){
+        float h = clamp(vP.y * 1.6 + 0.25, -1.0, 1.0);
+        vec3 c = h > 0.16 ? mix(mid, top, smoothstep(0.16, 0.95, h)) : mix(low, mid, smoothstep(-0.35, 0.16, h));
+        float swirl = sin(vP.x * 3.1 + vP.z * 2.2) * sin(vP.z * 4.4 - vP.y * 3.0);
+        c += glow * (0.055 + 0.045 * swirl) * smoothstep(-0.1, 0.7, h);
+        gl_FragColor = vec4(c, 1.0);
+      }
+    `,
+  });
+  scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+  // 星
+  const starCount = opts.stars || 700;
+  const pos = new Float32Array(starCount * 3);
+  const size = new Float32Array(starCount);
+  for (let i = 0; i < starCount; i++) {
+    const u = Math.random() * Math.PI * 2;
+    const v = Math.random() * 0.85 + 0.02;
+    const r = 40 + Math.random() * 12;
+    const y = Math.sin(v * Math.PI * 0.5);
+    const rr = Math.cos(v * Math.PI * 0.5);
+    pos[i * 3] = Math.cos(u) * rr * r;
+    pos[i * 3 + 1] = y * r * 0.85 + 4;
+    pos[i * 3 + 2] = Math.sin(u) * rr * r;
+    size[i] = 0.35 + Math.random() * 0.9;
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  starGeo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  const starMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { uTex: { value: dotTexture(64) }, uTime: { value: 0 } },
+    vertexShader: `
+      attribute float aSize; varying float vS;
+      void main(){ vS = aSize; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aSize * 26.0 / -mv.z * 6.0; }
+    `,
+    fragmentShader: `
+      uniform sampler2D uTex; uniform float uTime; varying float vS;
+      void main(){ vec4 t = texture2D(uTex, gl_PointCoord); float a = t.a * (0.6 + 0.4 * sin(uTime * 1.3 + vS * 20.0)); gl_FragColor = vec4(t.rgb, a); }
+    `,
+  });
+  const stars = new THREE.Points(starGeo, starMat);
+  scene.add(stars);
+
+  // 月亮
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(1.5, 24, 18),
+    new THREE.MeshBasicMaterial({ color: 0xf6e7b8 }),
+  );
+  moon.position.set(-10, 9.5, -16);
+  scene.add(moon);
+  const moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: dotTexture(128), color: 0xffe9b0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  moonGlow.scale.set(14, 14, 1);
+  moonGlow.position.copy(moon.position);
+  scene.add(moonGlow);
+
+  /* ---- 光 ---- */
+  scene.add(new THREE.HemisphereLight(0x8fb4ff, 0x0a1020, 0.85));
+  const moonLight = new THREE.DirectionalLight(0xd9e6ff, 1.5);
+  moonLight.position.set(-7, 12, 5);
+  moonLight.castShadow = opts.shadows !== false;
+  if (moonLight.shadow) {
+    moonLight.shadow.mapSize.set(1024, 1024);
+    moonLight.shadow.camera.left = -7;
+    moonLight.shadow.camera.right = 7;
+    moonLight.shadow.camera.top = 7;
+    moonLight.shadow.camera.bottom = -7;
+    moonLight.shadow.bias = -0.0016;
+    moonLight.shadow.normalBias = 0.02;
+  }
+  scene.add(moonLight);
+  const warm = new THREE.PointLight(0xffc978, 12, 18, 2);
+  warm.position.set(3.5, 3.4, 4.5);
+  scene.add(warm);
+  const rim = new THREE.PointLight(0x4fd2e8, 9, 20, 2);
+  rim.position.set(-4.5, 2.6, -4.5);
+  scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xffe9c4, 0.95);
+  fill.position.set(4, 6, 12);
+  scene.add(fill);
+
+  /* ---- 桌面 / 棋盘 ---- */
+  const tableMat = new THREE.MeshStandardMaterial({ color: 0x0b1226, roughness: 0.85, metalness: 0.15 });
+  const table = new THREE.Mesh(new THREE.CircleGeometry(16, 64), tableMat);
+  table.rotation.x = -Math.PI / 2;
+  table.position.y = -0.36;
+  table.receiveShadow = true;
+  scene.add(table);
+
+  const lightTex = noiseTexture(64, [226, 208, 178], 16);
+  const darkTex = noiseTexture(64, [34, 52, 96], 22);
+  lightTex.repeat.set(2, 2);
+  darkTex.repeat.set(2, 2);
+
+  const lightMat = new THREE.MeshStandardMaterial({ map: lightTex, color: 0xf0e2c4, roughness: 0.58, metalness: 0.05 });
+  const darkMat = new THREE.MeshStandardMaterial({ map: darkTex, color: 0x16233f, roughness: 0.46, metalness: 0.28 });
+
+  const boardGroup = new THREE.Group();
+  scene.add(boardGroup);
+
+  const squareGeo = new THREE.BoxGeometry(1, 0.16, 1);
+  const squares = [];
+  for (let r = 0; r < 8; r++) {
+    for (let f = 0; f < 8; f++) {
+      const m = new THREE.Mesh(squareGeo, (f + r) % 2 === 0 ? darkMat : lightMat);
+      m.position.set(f - 3.5, -0.08, 3.5 - r);
+      m.receiveShadow = true;
+      boardGroup.add(m);
+      squares.push(m);
+    }
+  }
+
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x2a2338, roughness: 0.42, metalness: 0.55 });
+  const frameGeo = new THREE.BoxGeometry(9.0, 0.28, 9.0);
+  const frame = new THREE.Mesh(frameGeo, frameMat);
+  frame.position.y = -0.2;
+  frame.receiveShadow = true;
+  frame.castShadow = true;
+  boardGroup.add(frame);
+
+  const inlayMat = new THREE.MeshStandardMaterial({ color: 0xc9a45c, roughness: 0.3, metalness: 0.9, emissive: 0x3a2a10, emissiveIntensity: 0.6 });
+  const inlay = new THREE.Mesh(new THREE.TorusGeometry(6.44, 0.012, 6, 4), inlayMat);
+  inlay.rotation.set(Math.PI / 2, 0, Math.PI / 4);
+  inlay.position.y = 0.02;
+  boardGroup.add(inlay);
+
+  // 拾取平面
+  const pickPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(8, 8),
+    new THREE.MeshBasicMaterial({ visible: false }),
+  );
+  pickPlane.rotation.x = -Math.PI / 2;
+  pickPlane.position.y = 0.001;
+  scene.add(pickPlane);
+
+  /* ---- 材质：白子 / 黑子 ---- */
+  const ivory = new THREE.MeshPhysicalMaterial({
+    color: 0xfff4de, roughness: 0.3, metalness: 0.04,
+    clearcoat: 0.7, clearcoatRoughness: 0.3,
+    emissive: 0x3b2c14, emissiveIntensity: 0.5,
+  });
+  const ivoryTrim = new THREE.MeshStandardMaterial({ color: 0xd8bd8c, roughness: 0.28, metalness: 0.7, emissive: 0x2a1e08, emissiveIntensity: 0.35 });
+  const onyx = new THREE.MeshPhysicalMaterial({
+    color: 0x1b2440, roughness: 0.26, metalness: 0.32,
+    clearcoat: 0.9, clearcoatRoughness: 0.18,
+    emissive: 0x0d1d3d, emissiveIntensity: 0.55,
+  });
+  const onyxTrim = new THREE.MeshStandardMaterial({ color: 0x6f8fc4, roughness: 0.22, metalness: 0.85, emissive: 0x1b3358, emissiveIntensity: 0.7 });
+
+  const proto = {};
+  const tmpl = {};
+  for (const t of TYPES) {
+    proto[t] = {
+      w: buildPiece(t, { body: ivory, trim: ivoryTrim }),
+      b: buildPiece(t, { body: onyx, trim: onyxTrim }),
+    };
+  }
+
+  const piecesRoot = new THREE.Group();
+  scene.add(piecesRoot);
+
+  const nodes = new Map();     // pieceId -> { group, piece }
+
+  function sqPos(sq) {
+    const f = sq & 7;
+    const r = sq >> 3;
+    return new THREE.Vector3(f - 3.5, 0, 3.5 - r);
+  }
+
+  function syncPieces(pieces) {
+    // 移除已阵亡
+    for (const [id, n] of nodes) {
+      const p = pieces.find((x) => x.id === id);
+      if (!p || !p.alive) {
+        piecesRoot.remove(n.group);
+        nodes.delete(id);
+      }
+    }
+    for (const p of pieces) {
+      if (!p.alive) continue;
+      let n = nodes.get(p.id);
+      if (!n) {
+        const group = new THREE.Group();
+        const mesh = proto[p.type][p.color].clone(true);
+        group.add(mesh);
+        group.position.copy(sqPos(p.sq));
+        group.userData.pieceId = p.id;
+        piecesRoot.add(group);
+        n = { group, mesh, type: p.type, color: p.color };
+        nodes.set(p.id, n);
+      } else if (n.type !== p.type) {
+        // 升变
+        const parent = n.mesh.parent;
+        parent.remove(n.mesh);
+        n.mesh = proto[p.type][p.color].clone(true);
+        parent.add(n.mesh);
+        n.type = p.type;
+      }
+      n.piece = p;
+      n.target = sqPos(p.sq);
+    }
+  }
+
+  /* ---- 高亮 ---- */
+  const hlPool = [];
+  const hlGroup = new THREE.Group();
+  scene.add(hlGroup);
+  const hlMatMove = new THREE.MeshBasicMaterial({ color: 0x7ff0d8, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+  const hlMatCap = new THREE.MeshBasicMaterial({ color: 0xf3c463, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false });
+  const discGeo = new THREE.RingGeometry(0.16, 0.3, 32);
+  const ringGeo = new THREE.RingGeometry(0.3, 0.44, 40, 1, 0, Math.PI * 2);
+
+  function clearHighlights() {
+    for (const m of hlPool) m.visible = false;
+  }
+  function showHighlights(moves) {
+    for (const m of hlPool) m.visible = false;
+    let i = 0;
+    for (const mv of moves) {
+      let mesh = hlPool[i];
+      if (!mesh) {
+        mesh = new THREE.Mesh(discGeo, hlMatMove);
+        mesh.rotation.x = -Math.PI / 2;
+        hlGroup.add(mesh);
+        hlPool.push(mesh);
+      }
+      mesh.visible = true;
+      mesh.geometry = mv.capture >= 0 ? ringGeo : discGeo;
+      mesh.material = mv.capture >= 0 ? hlMatCap : hlMatMove;
+      mesh.position.copy(sqPos(mv.to)).setY(0.015);
+      i++;
+    }
+  }
+
+  // 选中光环
+  const selRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.36, 0.46, 44),
+    new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }),
+  );
+  selRing.rotation.x = -Math.PI / 2;
+  selRing.visible = false;
+  scene.add(selRing);
+
+  // 将军环
+  const checkRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.4, 0.52, 44),
+    new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }),
+  );
+  checkRing.rotation.x = -Math.PI / 2;
+  checkRing.visible = false;
+  scene.add(checkRing);
+
+  // 上一步标记
+  const lastMarks = [];
+  const lastMat = new THREE.MeshBasicMaterial({ color: 0x8fb4ff, transparent: true, opacity: 0.16, depthWrite: false });
+  for (let i = 0; i < 2; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92), lastMat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.006;
+    m.visible = false;
+    scene.add(m);
+    lastMarks.push(m);
+  }
+
+  /* ---- 相机轨道 ---- */
+  let baseDistance = 14;
+  let userZoomed = false;
+
+  const cam = {
+    theta: -0.18,
+    phi: 0.72,
+    radius: 14,
+    target: new THREE.Vector3(0, 0.35, 0),
+    thetaT: 0,
+    phiT: 0.72,
+    radiusT: 12.4,
+  };
+
+  function applyCamera(dt) {
+    const k = 1 - Math.exp(-dt * 9);
+    cam.theta += (cam.thetaT - cam.theta) * k;
+    cam.phi += (cam.phiT - cam.phi) * k;
+    cam.radius += (cam.radiusT - cam.radius) * k;
+    const r = cam.radius;
+    const y = Math.sin(cam.phi) * r;
+    const hz = Math.cos(cam.phi) * r;
+    camera.position.set(Math.sin(cam.theta) * hz, y + 0.4, Math.cos(cam.theta) * hz);
+    camera.lookAt(cam.target);
+  }
+
+  function orbit(dx, dy) {
+    cam.thetaT -= dx * 0.007;
+    cam.phiT = Math.max(0.16, Math.min(1.15, cam.phiT + dy * 0.006));
+  }
+  function zoom(f) {
+    userZoomed = true;
+    cam.radiusT = Math.max(baseDistance * 0.52, Math.min(baseDistance * 1.45, cam.radiusT * f));
+  }
+  function resetCamera() {
+    cam.thetaT = -0.18;
+    cam.phiT = 0.72;
+    cam.radiusT = baseDistance;
+    userZoomed = false;
+  }
+  function flipCamera() {
+    cam.thetaT += Math.PI;
+  }
+
+  /* ---- 尺寸 ---- */
+  function fitDistance() {
+    const aspect = camera.aspect;
+    const fovV = (camera.fov * Math.PI) / 180;
+    const fovH = 2 * Math.atan(Math.tan(fovV / 2) * aspect);
+    const half = 5.15;                       // 棋盘半径（含边框）
+    const dw = half / Math.tan(fovH / 2);
+    const dh = (half * 0.92) / Math.tan(fovV / 2);
+    return Math.max(9, Math.min(34, Math.max(dw, dh) * 1.03));
+  }
+
+  function setSize(w, h, dpr) {
+    renderer.setPixelRatio(Math.min(dpr || 1, 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / Math.max(1, h);
+    camera.fov = w < h ? 50 : 44;
+    camera.updateProjectionMatrix();
+    baseDistance = fitDistance();
+    if (!userZoomed) cam.radiusT = baseDistance;
+    cam.radius = Math.min(cam.radius, baseDistance * 1.3);
+    applyCamera(0.05);
+    return baseDistance;
+  }
+
+  /* ---- 拾取 ---- */
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+
+  function squareAt(px, py, w, h) {
+    ndc.set((px / w) * 2 - 1, -(py / h) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObject(pickPlane, false)[0];
+    if (!hit) return -1;
+    const f = Math.floor(hit.point.x + 4);
+    const r = Math.floor(4 - hit.point.z);
+    if (f < 0 || f > 7 || r < 0 || r > 7) return -1;
+    return r * 8 + f;
+  }
+
+  /* ---- 帧 ---- */
+  let t = 0;
+  function update(dt, state) {
+    t += dt;
+    applyCamera(dt);
+    starMat.uniforms.uTime.value = t;
+    moonGlow.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
+
+    // 棋子缓动 + 选中悬浮
+    for (const [id, n] of nodes) {
+      if (n.target) {
+        const lerp = 1 - Math.exp(-dt * 9);
+        n.group.position.lerp(n.target, lerp);
+      }
+      const p = n.piece;
+      const isSel = state && state.selectedId === id;
+      const lift = isSel ? 0.16 + Math.sin(t * 3) * 0.03 : (p && !p.ready && state && state.readyIds && !state.readyIds.has(id) ? 0 : 0);
+      n.group.position.y += ((lift) - n.group.position.y) * (1 - Math.exp(-dt * 10));
+      n.mesh.rotation.y += (isSel ? 1 : 0) * 0 + (isSel ? dt * 0.9 : 0);
+      const dim = state && state.dimIds && state.dimIds.has(id) ? 0.55 : 1;
+      n.group.scale.setScalar(dim);
+    }
+
+    // 高亮呼吸
+    hlMatMove.opacity = 0.42 + Math.sin(t * 2.6) * 0.16;
+    hlMatCap.opacity = 0.6 + Math.sin(t * 3.4) * 0.16;
+    if (selRing.visible) {
+      selRing.material.opacity = 0.5 + Math.sin(t * 3) * 0.22;
+      selRing.rotation.z += dt * 0.6;
+    }
+    if (checkRing.visible) {
+      checkRing.material.opacity = 0.5 + Math.sin(t * 4.2) * 0.3;
+      checkRing.scale.setScalar(1 + Math.sin(t * 4.2) * 0.05);
+    }
+    renderer.render(scene, camera);
+  }
+
+  function render() {
+    renderer.render(scene, camera);
+  }
+
+  return {
+    renderer, scene, camera, cam, boardGroup, piecesRoot, squares,
+    syncPieces, nodes, sqPos, squareAt, setSize, update, render,
+    orbit, zoom, resetCamera, flipCamera, clearHighlights, showHighlights,
+    get baseDistance() { return baseDistance; },
+    setZoomed(v) { userZoomed = v; },
+    selRing, checkRing, lastMarks,
+    moonLight,
+    dispose() { renderer.dispose(); },
+  };
+}

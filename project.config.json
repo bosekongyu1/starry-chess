@@ -1,0 +1,31 @@
+{
+  "description": "星夜弈 · 行动序三维国际象棋（微信小游戏）",
+  "packOptions": {
+    "ignore": [
+      { "type": "file", "value": "index.html" },
+      { "type": "file", "value": "main-web.js" },
+      { "type": "file", "value": "styles.css" },
+      { "type": "file", "value": "locales" },
+      { "type": "file", "value": "i18n.js" },
+      { "type": "folder", "value": "assets" }
+    ]
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": false,
+    "newFeature": true,
+    "autoAudits": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": true,
+    "checkInvalidKey": true,
+    "compileHotReLoad": false
+  },
+  "compileType": "game",
+  "libVersion": "3.0.0",
+  "appid": "touristappid",
+  "projectname": "starry-chess-3d",
+  "condition": {}
+}
