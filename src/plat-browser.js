@@ -154,8 +154,7 @@ export function createPlatform() {
       set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
     },
     language() {
-      const l = (navigator.language || 'zh').toLowerCase();
-      return l.startsWith('zh') ? 'zh' : 'en';
+      return navigator.language || (navigator.languages && navigator.languages[0]) || 'en';
     },
     safe: { top: 8, bottom: 8 },
     vibrate(ms) { try { navigator.vibrate?.(ms); } catch (e) {} },

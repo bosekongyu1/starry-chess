@@ -1,15 +1,17 @@
 /* ============================================================
-   主控：行动序推进 / 输入 / 渲染循环 / 场景切换
+   主控：行动序推进 / 首页演示 / 输入 / 渲染循环 / 语言
    ============================================================ */
 import { createGame, legalMoves, applyMove, inCheck } from './rules.js';
 import { chooseMove, tempoCost, initialOffset } from './ai.js';
 import { createBoardScene } from './scene3d.js';
 import { createFX } from './fx.js';
-import { createUI } from './ui.js';
+import { createUI, normalizeLocale } from './ui.js';
+
+const LEVEL = 2;             // 唯一难度：棋手
+const DEMO_STEPS = 8;        // 首页演示步数
 
 export function start(platform) {
   const ui = createUI(platform);
-  const ctx = platform.ctx;
 
   let W = platform.width;
   let H = platform.height;
@@ -23,20 +25,31 @@ export function start(platform) {
 
   const view = {
     screen: 'home',
-    level: 2,
     ply: 0,
     turn: 'w',
     readyCount: 0,
+    canMove: 0,
     timeline: [],
     tally: { w: 0, b: 0 },
     result: null,
     promo: false,
     menu: false,
     inCheck: false,
-    status: 'idle',
+    demo: false,
+    langMenu: false,
+    howFrom: 'home',
     w: W, h: H,
     safe: platform.safe,
   };
+
+  /* ---------- 语言 ---------- */
+  const savedLang = platform.storage.get('starry3d.lang', null);
+  ui.setLang(savedLang || normalizeLocale(platform.language()));
+
+  function setLang(id) {
+    ui.setLang(id);
+    platform.storage.set('starry3d.lang', ui.lang);
+  }
 
   /* ---------- 对局状态 ---------- */
   let s = null;
@@ -53,17 +66,31 @@ export function start(platform) {
   let lastTapX = 0;
   let lastTapY = 0;
   let timerHandle = null;
-
-  const saved = platform.storage.get('starry3d', { wins: 0, games: 0, level: 2 });
-  view.level = saved.level || 2;
+  let demo = null;             // { g, n, timer, actor }
+  let aiPaused = false;        // 截图脚本用：暂停 AI 自动应招
 
   function later(fn, ms) {
     clearTimeout(timerHandle);
     timerHandle = setTimeout(fn, ms);
   }
 
+  /* ---------- 时间轴 ---------- */
+  function timelineOf(state) {
+    const alive = state.pieces.filter((p) => p.alive);
+    const sorted = alive.slice().sort((a, b) => {
+      if (Math.abs(a.nextAt - b.nextAt) > 1e-6) return a.nextAt - b.nextAt;
+      return a.color === 'w' ? -1 : 1;
+    });
+    return sorted.slice(0, 6).map((p) => ({ type: p.type, color: p.color }));
+  }
+
+  function buildTimeline() {
+    view.timeline = s ? timelineOf(s) : [];
+  }
+
   /* ---------- 新对局 ---------- */
-  function newGame(level) {
+  function newGame() {
+    stopDemo();
     clearTimeout(timerHandle);
     s = createGame();
     tally = { w: 0, b: 0 };
@@ -76,9 +103,9 @@ export function start(platform) {
     view.result = null;
     view.menu = false;
     view.promo = false;
+    view.langMenu = false;
     view.ply = 0;
     view.tally = tally;
-    view.level = level;
     view.screen = 'game';
 
     for (const p of s.pieces) {
@@ -95,7 +122,7 @@ export function start(platform) {
     scene.cam.radiusT = scene.baseDistance;
     scene.setZoomed(false);
     platform.audio.play('slam');
-    advance(120);
+    advance(160);
   }
 
   /* ---------- 行动序推进 ---------- */
@@ -119,18 +146,17 @@ export function start(platform) {
       const readyB = alive.filter((p) => p.alive && p.color === 'b' && p.nextAt <= s.now + 1e-6);
 
       if (readyW.length) {
-        const usable = usablePieces('w', readyW);
+        const usable = usablePieces(s, 'w', readyW);
         if (usable.length) { beginWhite(usable); return; }
         for (const p of readyW) p.nextAt = s.now + 1.2;
         continue;
       }
       if (readyB.length) {
-        const usable = usablePieces('b', readyB);
+        const usable = usablePieces(s, 'b', readyB);
         if (usable.length) { beginBlack(usable); return; }
         for (const p of readyB) p.nextAt = s.now + 1.2;
         continue;
       }
-      // 没有就绪者：推进到最近的事件
       let nt = Infinity;
       for (const p of alive) if (p.alive && p.nextAt < nt) nt = p.nextAt;
       if (nt === Infinity) { endGame(); return; }
@@ -139,10 +165,10 @@ export function start(platform) {
   }
 
   /* 被将军时允许任何能应招的棋子（避免时序死锁） */
-  function usablePieces(color, ready) {
-    const checked = inCheck(s, color);
-    if (!checked) return ready.filter((p) => legalMoves(s, p).length > 0);
-    return s.pieces.filter((p) => p.alive && p.color === color && legalMoves(s, p).length > 0);
+  function usablePieces(state, color, ready) {
+    const checked = inCheck(state, color);
+    if (!checked) return ready.filter((p) => legalMoves(state, p).length > 0);
+    return state.pieces.filter((p) => p.alive && p.color === color && legalMoves(state, p).length > 0);
   }
 
   function beginWhite(usable) {
@@ -151,11 +177,10 @@ export function start(platform) {
     checkCache = inCheck(s, 'w');
     view.turn = 'w';
     buildTimeline();
-    // 只有一枚可动时直接选中，省一次点击
     if (usable.length === 1) select(usable[0]);
     else { selected = null; moves = []; scene.showHighlights([]); scene.selRing.visible = false; }
     scene.checkRing.visible = checkCache;
-    if (checkCache) placeCheckRing('w');
+    if (checkCache) placeCheckRing(s, 'w');
   }
 
   function beginBlack(usable) {
@@ -168,27 +193,123 @@ export function start(platform) {
     view.turn = 'b';
     checkCache = inCheck(s, 'b');
     scene.checkRing.visible = checkCache;
-    if (checkCache) placeCheckRing('b');
+    if (checkCache) placeCheckRing(s, 'b');
     buildTimeline();
+    if (aiPaused) return;
     later(() => {
-      const pick = chooseMove(s, 'b', usable, view.level);
+      const pick = chooseMove(s, 'b', usable, LEVEL);
       if (!pick) { endGame(); return; }
       doMove(pick.piece, pick.m);
     }, 420);
   }
 
-  function placeCheckRing(color) {
-    const k = s.pieces.find((p) => p.alive && p.type === 'k' && p.color === color);
+  function placeCheckRing(state, color) {
+    const k = state.pieces.find((p) => p.alive && p.type === 'k' && p.color === color);
     if (k) scene.checkRing.position.copy(scene.sqPos(k.sq)).setY(0.02);
   }
 
-  function buildTimeline() {
-    const alive = s.pieces.filter((p) => p.alive);
-    const sorted = alive.slice().sort((a, b) => {
-      if (Math.abs(a.nextAt - b.nextAt) > 1e-6) return a.nextAt - b.nextAt;
-      return a.color === 'w' ? -1 : 1;
-    });
-    view.timeline = sorted.slice(0, 6).map((p) => ({ type: p.type, color: p.color }));
+  /* ---------- 首页：行动序自动演示 ---------- */
+  function startDemo() {
+    stopDemo();
+    const g = createGame();
+    for (const p of g.pieces) p.nextAt = initialOffset(p) + (p.sq & 7) * 0.22;
+    g.now = 0;
+    demo = { g, n: 0, timer: null, actor: null };
+    view.demo = true;
+    view.ply = 0;
+    view.timeline = timelineOf(g);
+    readyIds = new Set();
+    scene.syncPieces(g.pieces);
+    scene.clearHighlights();
+    scene.selRing.visible = false;
+    scene.checkRing.visible = false;
+    scene.lastMarks.forEach((m) => { m.visible = false; });
+    scene.cam.thetaT = 0.06;
+    scene.cam.phiT = 0.56;
+    scene.cam.radiusT = scene.baseDistance * 1.2;
+    demo.timer = setTimeout(demoStep, 900);
+  }
+
+  function stopDemo() {
+    if (demo && demo.timer) clearTimeout(demo.timer);
+    demo = null;
+    view.demo = false;
+    readyIds = new Set();
+    view.timeline = [];
+  }
+
+  /* 第一步：按 nextAt 找出接下来该动的棋子，点亮它们，让时间轴可见地前进 */
+  function demoStep() {
+    if (!demo) return;
+    const g = demo.g;
+    if (g.result || demo.n >= DEMO_STEPS) { startDemo(); return; }
+
+    let guard = 0;
+    let color = null;
+    let usable = null;
+    while (guard++ < 200) {
+      let t = Infinity;
+      for (const p of g.pieces) if (p.alive && p.nextAt < t) t = p.nextAt;
+      if (t === Infinity) { startDemo(); return; }
+      g.now = Math.max(g.now, t);
+
+      for (const c of ['w', 'b']) {
+        const ready = g.pieces.filter((p) => p.alive && p.color === c && p.nextAt <= g.now + 1e-6);
+        if (!ready.length) continue;
+        const u = usablePieces(g, c, ready);
+        if (u.length) { color = c; usable = u; break; }
+        for (const p of ready) p.nextAt = g.now + 1.2;
+      }
+      if (usable) break;
+    }
+    if (!usable || !usable.length) { startDemo(); return; }
+
+    demo.actor = { color, usable };
+    readyIds = new Set(usable.map((p) => p.id));
+    view.turn = color;
+    view.timeline = timelineOf(g);
+    scene.checkRing.visible = inCheck(g, color);
+    if (scene.checkRing.visible) placeCheckRing(g, color);
+    demo.timer = setTimeout(demoApply, 720);
+  }
+
+  /* 第二步：真的落子（走的是真实规则与真实 AI） */
+  function demoApply() {
+    if (!demo || !demo.actor) return;
+    const g = demo.g;
+    const { color, usable } = demo.actor;
+    const pick = chooseMove(g, color, usable, LEVEL);
+    if (!pick) { startDemo(); return; }
+
+    const info = applyMove(g, pick.m, 'q');
+    const pos = scene.sqPos(pick.m.to);
+    if (info.captured) {
+      fx.spawn(info.captured.type, pos, info.captured.color === 'w' ? 0xfff0cc : 0x9fd8ff);
+      platform.audio.play('capture');
+    } else {
+      platform.audio.play('move');
+    }
+    scene.syncPieces(g.pieces);
+    scene.lastMarks[0].visible = true;
+    scene.lastMarks[0].position.copy(scene.sqPos(pick.m.from)).setY(0.006);
+    scene.lastMarks[1].visible = true;
+    scene.lastMarks[1].position.copy(scene.sqPos(pick.m.to)).setY(0.006);
+
+    info.piece.nextAt = g.now + tempoCost(info.piece, info.captured, info.check);
+    if (info.captured) {
+      for (const p of g.pieces) if (p.alive && p.color !== info.piece.color) p.nextAt += 1.5;
+    }
+
+    demo.n += 1;
+    demo.actor = null;
+    readyIds = new Set();
+    view.timeline = timelineOf(g);
+    const other = color === 'w' ? 'b' : 'w';
+    const chk = inCheck(g, other);
+    scene.checkRing.visible = chk;
+    if (chk) placeCheckRing(g, other);
+
+    demo.timer = setTimeout(demoStep, 560);
   }
 
   /* ---------- 选择与落子 ---------- */
@@ -221,20 +342,17 @@ export function start(platform) {
 
     const targetSq = move.to;
     const info = applyMove(s, move, promoType);
-    const pos = scene.sqPos(targetSq);
 
     if (info.captured) {
       tally[info.piece.color] += 1;
       view.tally = tally;
       const cap = info.captured;
-      const capPos = scene.sqPos(targetSq);
-      fx.spawn(cap.type, capPos, cap.color === 'w' ? 0xfff0cc : 0x9fd8ff);
+      fx.spawn(cap.type, scene.sqPos(targetSq), cap.color === 'w' ? 0xfff0cc : 0x9fd8ff);
       platform.audio.play('capture');
       platform.vibrate(18);
     } else {
       platform.audio.play('move');
     }
-    if (info.castle) platform.audio.play('move');
 
     view.ply += 1;
     scene.syncPieces(s.pieces);
@@ -245,7 +363,6 @@ export function start(platform) {
     clearSelect();
     readyIds = new Set();
 
-    // 时序结算
     const cost = tempoCost(info.piece, info.captured, info.check);
     info.piece.nextAt = s.now + cost;
     if (info.captured) {
@@ -254,8 +371,9 @@ export function start(platform) {
       }
     }
 
-    checkCache = inCheck(s, info.piece.color === 'w' ? 'b' : 'w');
-    if (checkCache) placeCheckRing(info.piece.color === 'w' ? 'b' : 'w');
+    const other = info.piece.color === 'w' ? 'b' : 'w';
+    checkCache = inCheck(s, other);
+    if (checkCache) placeCheckRing(s, other);
     else scene.checkRing.visible = false;
 
     buildTimeline();
@@ -277,27 +395,39 @@ export function start(platform) {
     const draw = !r.winner;
     view.status = win ? 'win' : draw ? 'draw' : 'lose';
     view.result = { win, draw, reason: r.reason };
-    view.ply = s.history ? view.ply : view.ply;
     platform.audio.play(win ? 'win' : 'slam');
     platform.vibrate(win ? 30 : 40);
 
-    const rec = platform.storage.get('starry3d', { wins: 0, games: 0, level: view.level });
+    const rec = platform.storage.get('starry3d', { wins: 0, games: 0 });
     rec.games = (rec.games || 0) + 1;
     if (win) rec.wins = (rec.wins || 0) + 1;
-    rec.level = view.level;
     platform.storage.set('starry3d', rec);
+  }
+
+  /* ---------- 首页 ---------- */
+  function showHome() {
+    clearTimeout(timerHandle);
+    phase = 'idle';
+    s = null;
+    clearSelect();
+    view.result = null;
+    view.menu = false;
+    view.promo = false;
+    view.langMenu = false;
+    view.screen = 'home';
+    menuOpen = false;
+    promoOpen = false;
+    startDemo();
+  }
+
+  function goHome() {
+    showHome();
   }
 
   /* ---------- 输入 ---------- */
   platform.onInput((type, x, y, n) => {
-    if (type === 'drag') {
-      scene.orbit(n.dx, n.dy);
-      return;
-    }
-    if (type === 'wheel') {
-      scene.zoom(n);
-      return;
-    }
+    if (type === 'drag') { scene.orbit(n.dx, n.dy); return; }
+    if (type === 'wheel') { scene.zoom(n); return; }
     if (type !== 'tap') return;
 
     const now = platform.now();
@@ -309,32 +439,40 @@ export function start(platform) {
     const hit = ui.hit(x, y);
     if (hit) { handleHit(hit); return; }
 
-    if (isDouble && view.screen === 'game' && !menuOpen && !promoOpen) {
+    if (view.langMenu) { view.langMenu = false; return; }
+
+    // 首页：点任意处结束演示，直接进入对局
+    if (view.screen === 'home') {
+      newGame();
+      return;
+    }
+    if (view.screen !== 'game') return;
+
+    if (isDouble && !menuOpen && !promoOpen && !view.result) {
       scene.resetCamera();
       return;
     }
 
-    if (view.screen !== 'game' || menuOpen || promoOpen || view.result) return;
+    if (menuOpen || promoOpen || view.result) return;
     if (phase !== 'white') return;
 
     const sq = scene.squareAt(x, y, W, H);
-    if (sq < 0) { return; }
+    if (sq < 0) return;
 
     const p = s.board[sq];
     if (p && p.alive && p.color === 'w') {
       if (readyIds.has(p.id) || (inCheck(s, 'w') && legalMoves(s, p).length)) {
-        if (selected === p) return;      // 点自己：不取消
+        if (selected === p) return;
         select(p);
         return;
       }
-      // 未就绪：轻微反馈，保持原选择
       if (!selected) selectFirstReady();
       return;
     }
 
     if (selected) {
       const mv = moves.find((m) => m.to === sq);
-      if (mv) doMove(selected, mv);
+      if (mv) { doMove(selected, mv); return; }
       return;
     }
     selectFirstReady();
@@ -346,53 +484,33 @@ export function start(platform) {
   }
 
   function handleHit(id) {
-    if (id === 'lang') { ui.toggleLang(); return; }
-    if (id === 'lv1' || id === 'lv2' || id === 'lv3') {
-      view.level = Number(id.slice(2));
-      const rec = platform.storage.get('starry3d', { wins: 0, games: 0 });
-      rec.level = view.level;
-      platform.storage.set('starry3d', rec);
-      return;
-    }
-    if (id === 'start') { newGame(view.level); return; }
-    if (id === 'how') { view.screen = 'how'; return; }
+    if (id.startsWith('lang:')) { setLang(id.slice(5)); view.langMenu = false; return; }
+    if (id === 'lang') { view.langMenu = !view.langMenu; return; }
+    if (id === 'start') { newGame(); return; }
+    if (id === 'how') { stopDemo(); view.howFrom = 'home'; view.screen = 'how'; return; }
     if (id === 'back') {
-      if (view.screen === 'how' && s) view.screen = 'game';
-      else view.screen = 'home';
+      if (view.langMenu) { view.langMenu = false; return; }
+      if (view.screen === 'how') {
+        if (view.howFrom === 'game') view.screen = 'game';
+        else showHome();
+        return;
+      }
+      if (view.screen === 'game') { goHome(); return; }
       return;
     }
     if (id === 'reset') { scene.resetCamera(); return; }
     if (id === 'menu') { menuOpen = true; view.menu = true; return; }
     if (id === 'resume') { menuOpen = false; view.menu = false; return; }
-    if (id === 'restart') { newGame(view.level); return; }
-    if (id === 'how2') { menuOpen = false; view.menu = false; view.screen = 'how'; return; }
-    if (id === 'home2') { menuOpen = false; view.menu = false; view.screen = 'home'; showHome(); return; }
-    if (id === 'again') { newGame(view.level); return; }
-    if (id === 'home') { view.screen = 'home'; showHome(); return; }
+    if (id === 'restart') { newGame(); return; }
+    if (id === 'how2') { menuOpen = false; view.menu = false; view.howFrom = 'game'; view.screen = 'how'; return; }
+    if (id === 'home2') { menuOpen = false; goHome(); return; }
+    if (id === 'again') { newGame(); return; }
+    if (id === 'home') { goHome(); return; }
     if (id.startsWith('promo')) {
       const t = id.slice(5);
       if (pendingPromo) doMove(pendingPromo.piece, pendingPromo.move, t);
       return;
     }
-    if (id === 'back' && view.screen === 'game') { view.screen = 'home'; showHome(); return; }
-  }
-
-  function showHome() {
-    phase = 'idle';
-    clearSelect();
-    view.result = null;
-    view.menu = false;
-    view.promo = false;
-    scene.checkRing.visible = false;
-    scene.lastMarks.forEach((m) => { m.visible = false; });
-    // 首页展示完整初始阵型
-    s = createGame();
-    for (const p of s.pieces) p.nextAt = initialOffset(p);
-    scene.syncPieces(s.pieces);
-    scene.cam.thetaT = 0.35;
-    scene.cam.phiT = 0.6;
-    scene.cam.radiusT = scene.baseDistance * 1.02;
-    scene.setZoomed(false);
   }
 
   /* ---------- 尺寸 ---------- */
@@ -414,22 +532,30 @@ export function start(platform) {
 
   /* ---------- 循环 ---------- */
   let prev = platform.now();
-  let uiTick = 0;
+  let homeT = 0;
 
   function frame() {
     const t = platform.now();
     const dt = Math.min(0.06, Math.max(0, (t - prev) / 1000));
     prev = t;
 
-    // 首页缓慢环视
-    if (view.screen === 'home') scene.cam.thetaT += dt * 0.055;
+    if (view.screen === 'home') {
+      homeT += dt;
+      scene.cam.thetaT = 0.06 + Math.sin(homeT * 0.24) * 0.03;
+    }
 
+    const state = view.screen === 'home' && demo ? demo.g : s;
     const dimIds = new Set();
-    if (view.screen === 'game' && !view.result) {
-      if (phase === 'white') {
-        for (const p of s.pieces) if (p.alive && p.color === 'w' && !readyIds.has(p.id)) dimIds.add(p.id);
-      } else if (phase === 'black') {
-        for (const p of s.pieces) if (p.alive) dimIds.add(p.id);
+    if (state) {
+      if (view.screen === 'home' && demo) {
+        if (!demo.actor) for (const p of state.pieces) if (p.alive) dimIds.add(p.id);
+        else for (const p of state.pieces) if (p.alive && !readyIds.has(p.id)) dimIds.add(p.id);
+      } else if (view.screen === 'game' && !view.result) {
+        if (phase === 'white') {
+          for (const p of state.pieces) if (p.alive && p.color === 'w' && !readyIds.has(p.id)) dimIds.add(p.id);
+        } else if (phase === 'black') {
+          for (const p of state.pieces) if (p.alive) dimIds.add(p.id);
+        }
       }
     }
 
@@ -440,11 +566,10 @@ export function start(platform) {
     });
     fx.update(dt);
 
-    // 浏览器：3D 画布已在底层直接显示；小游戏：把离屏 3D 贴到可见画布
     platform.composite(platform.glCanvas);
 
-    // HUD
     view.readyCount = readyIds.size;
+    view.canMove = readyIds.size;
     view.inCheck = view.screen === 'game' ? checkCache : false;
     if (view.screen === 'game' && !view.result) {
       view.status = phase === 'black' ? 'black' : 'white';
@@ -461,17 +586,40 @@ export function start(platform) {
 
   return {
     newGame, scene, platform, fx,
+    setLang,
+    // 仅用于自动化截图/验收：直接呈现某个弹层
+    debug: {
+      result: (kind) => {
+        view.result = { win: kind !== 'lose', draw: kind === 'draw', reason: kind === 'draw' ? 'stale' : 'mate' };
+      },
+      promo: () => { view.promo = true; },
+      menu: () => { view.menu = true; menuOpen = true; },
+      close: () => { view.result = null; view.promo = false; view.menu = false; menuOpen = false; },
+      pauseAI: (v) => { aiPaused = !!v; if (aiPaused) clearTimeout(timerHandle); },
+      move: (from, to, promo) => {
+        if (!s || !s.board[from]) return false;
+        const mv = legalMoves(s, s.board[from]).find((m) => m.to === to);
+        if (!mv) return false;
+        doMove(s.board[from], mv, promo || 'q');
+        return true;
+      },
+    },
+    stopDemo,
     state: () => ({
       screen: view.screen,
       phase,
       ply: view.ply,
-      level: view.level,
+      demo: view.demo,
+      demoStep: demo ? demo.n : 0,
+      lang: ui.lang,
+      langMenu: view.langMenu,
       ready: [...readyIds],
       selected: selected ? selected.sq : -1,
       moves: moves.map((m) => m.to),
       result: s && s.result,
-      now: s ? s.now : 0,
-      pieces: s ? s.pieces.map((p) => ({ id: p.id, t: p.type, c: p.color, sq: p.sq, alive: p.alive, at: p.nextAt })) : [],
+      now: (view.screen === 'home' && demo ? demo.g.now : (s ? s.now : 0)),
+      pieces: (view.screen === 'home' && demo ? demo.g.pieces : (s ? s.pieces : []))
+        .map((p) => ({ id: p.id, t: p.type, c: p.color, sq: p.sq, alive: p.alive, at: p.nextAt })),
     }),
   };
 }

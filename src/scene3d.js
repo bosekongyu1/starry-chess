@@ -336,7 +336,7 @@ export function createBoardScene(canvas, opts = {}) {
   lightTex.repeat.set(2, 2);
   darkTex.repeat.set(2, 2);
 
-  const lightMat = new THREE.MeshStandardMaterial({ map: lightTex, color: 0xf0e2c4, roughness: 0.58, metalness: 0.05 });
+  const lightMat = new THREE.MeshStandardMaterial({ map: lightTex, color: 0xd2bb94, roughness: 0.6, metalness: 0.05 });
   const darkMat = new THREE.MeshStandardMaterial({ map: darkTex, color: 0x16233f, roughness: 0.46, metalness: 0.28 });
 
   const boardGroup = new THREE.Group();
@@ -550,15 +550,37 @@ export function createBoardScene(canvas, opts = {}) {
     cam.thetaT += Math.PI;
   }
 
-  /* ---- 尺寸 ---- */
+  /* ---- 尺寸 ----
+     按真实投影求距离：把棋盘 8 个角投影到屏幕，让最外侧的角刚好贴住画布边缘。
+     这样竖屏时棋盘占满宽度，且透视近边不会被切掉。 */
+  const fitCam = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
+  const fitPts = [];
+  for (const sx of [-4, 4]) for (const sz of [-4, 4]) for (const sy of [0, 0.95]) fitPts.push(new THREE.Vector3(sx, sy, sz));
+
   function fitDistance() {
-    const aspect = camera.aspect;
-    const fovV = (camera.fov * Math.PI) / 180;
-    const fovH = 2 * Math.atan(Math.tan(fovV / 2) * aspect);
-    const half = 5.15;                       // 棋盘半径（含边框）
-    const dw = half / Math.tan(fovH / 2);
-    const dh = (half * 0.92) / Math.tan(fovV / 2);
-    return Math.max(9, Math.min(34, Math.max(dw, dh) * 1.03));
+    fitCam.fov = camera.fov;
+    fitCam.aspect = camera.aspect;
+    fitCam.updateProjectionMatrix();
+    const phi = 0.66;
+    let r = 14;
+    for (let i = 0; i < 8; i++) {
+      const y = Math.sin(phi) * r;
+      const hz = Math.cos(phi) * r;
+      fitCam.position.set(0, y + 0.4, hz);
+      fitCam.lookAt(cam.target);
+      fitCam.updateMatrixWorld();
+      let mx = 0;
+      let my = 0;
+      for (const p of fitPts) {
+        const v = p.clone().project(fitCam);
+        mx = Math.max(mx, Math.abs(v.x));
+        my = Math.max(my, Math.abs(v.y));
+      }
+      const k = Math.max(mx / 0.985, my / 0.86);
+      if (Math.abs(k - 1) < 0.008) break;
+      r *= k;
+    }
+    return Math.max(7.5, Math.min(40, r));
   }
 
   function setSize(w, h, dpr) {

@@ -491,16 +491,27 @@ export function createUI(platform) {
     return ctx.measureText(String(str)).width;
   }
 
+  /* 按词换行（拉丁文）；CJK 按字换行 */
   function wrap(str, maxW, size, weight, serif) {
     font(size, weight, serif);
     const out = [];
+    const src = String(str);
+    const cjk = /[\u3000-\u9fff\uff00-\uffef]/.test(src);
+    if (cjk) {
+      let line = '';
+      for (const ch of src) {
+        const t = line + ch;
+        if (ctx.measureText(t).width > maxW && line) { out.push(line); line = ch; }
+        else line = t;
+      }
+      if (line) out.push(line);
+      return out;
+    }
     let line = '';
-    for (const ch of String(str)) {
-      const t = line + ch;
-      if (ctx.measureText(t).width > maxW && line) {
-        out.push(line);
-        line = ch;
-      } else line = t;
+    for (const word of src.split(' ')) {
+      const t = line ? line + ' ' + word : word;
+      if (ctx.measureText(t).width > maxW && line) { out.push(line); line = word; }
+      else line = t;
     }
     if (line) out.push(line);
     return out;
@@ -555,18 +566,18 @@ export function createUI(platform) {
     return { x: (w - cw) / 2, w: cw };
   }
 
-  /* ---------------- 行动序导轨（对局与演示共用） ---------------- */
+  /* ---------------- 行动序导轨（对局与演示共用） ----------------
+     标签单独占一行，棋子排在其下一行，互不遮挡                     */
   function rail(v, x, cw, y) {
     text(T().order, x, y, { size: 9.5, color: GOLD, spacing: 1.8, alpha: 0.92 });
     const items = v.timeline || [];
-    const gap = 36;
-    const startX = x + 4 + Math.min(measure(T().order, 9.5, '400') + 22, cw * 0.42);
+    const gap = Math.min(36, (cw - 26) / 6);
+    const cy = y + 22;
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
-      const cx = startX + i * gap;
-      if (cx + 16 > x + cw) break;
+      const cx = x + 13 + i * gap;
+      if (cx + 13 > x + cw) break;
       const r = i === 0 ? 13 : 11;
-      const cy = y - 3;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fillStyle = it.color === 'w' ? 'rgba(248,236,212,0.96)' : 'rgba(26,36,64,0.96)';
@@ -590,12 +601,12 @@ export function createUI(platform) {
     const col = column(w);
     vignette(w, h);
 
-    const g = ctx.createLinearGradient(0, h * 0.5, 0, h);
+    const g = ctx.createLinearGradient(0, h * 0.46, 0, h);
     g.addColorStop(0, 'rgba(5,8,20,0)');
-    g.addColorStop(0.42, 'rgba(5,8,20,0.74)');
-    g.addColorStop(1, 'rgba(5,8,20,0.97)');
+    g.addColorStop(0.34, 'rgba(5,8,20,0.72)');
+    g.addColorStop(1, 'rgba(5,8,20,0.98)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, h * 0.5, w, h * 0.5);
+    ctx.fillRect(0, h * 0.46, w, h * 0.54);
 
     const top = safe.top + 4;
     text(T().kicker, w / 2, top + 22, { size: 9, align: 'center', color: GOLD, spacing: 1.4, alpha: 0.9 });
@@ -613,15 +624,15 @@ export function createUI(platform) {
     // 演示中：行动序导轨 + 点题句
     if (v.demo) {
       rail(v, col.x + 24, col.w - 48, top + 104);
-      const tag = wrap(T().demo, col.w - 72, 15, '500', true);
-      const tagY = h - 236;
+      const tag = wrap(T().demo, col.w - 44, 14.5, '500', true);
       const lh = 24;
+      const tagY = h - 224;
       ctx.fillStyle = 'rgba(232,197,122,0.5)';
-      ctx.fillRect(w / 2 - 18, tagY - 26, 36, 1);
+      ctx.fillRect(w / 2 - 18, tagY - 30, 36, 1);
       tag.forEach((ln, i) => {
-        text(ln, w / 2, tagY + i * lh, { size: 15, align: 'center', color: CREAM, serif: true, weight: '500' });
+        text(ln, w / 2, tagY + i * lh, { size: 14.5, align: 'center', color: CREAM, serif: true, weight: '500' });
       });
-      text(T().demoHint, w / 2, tagY + tag.length * lh + 12, { size: 10.5, align: 'center', color: TEAL, alpha: 0.85 });
+      text(T().demoHint, w / 2, tagY + tag.length * lh + 10, { size: 10.5, align: 'center', color: TEAL, alpha: 0.85 });
     }
 
     // 底部按钮
@@ -634,15 +645,15 @@ export function createUI(platform) {
   /* ---------------- 语言菜单 ---------------- */
   function drawLang(v) {
     const { w, h } = v;
-    ctx.fillStyle = 'rgba(4,7,18,0.92)';
+    ctx.fillStyle = 'rgba(5,8,20,0.9)';
     ctx.fillRect(0, 0, w, h);
     const col = column(w);
-    text(T().lang, w / 2, v.safe.top + 42, { size: 22, align: 'center', serif: true, weight: '600', color: CREAM });
+    text(T().lang, w / 2, v.safe.top + 56, { size: 22, align: 'center', serif: true, weight: '600', color: CREAM });
 
     const gap = 10;
     const bw = (col.w - 48 - gap) / 2;
     const bh = 44;
-    let y = v.safe.top + 74;
+    let y = v.safe.top + 86;
     LANGS.forEach((it, i) => {
       const cx = col.x + 24 + (i % 2) * (bw + gap);
       const cy = y + Math.floor(i / 2) * (bh + gap);
@@ -720,23 +731,23 @@ export function createUI(platform) {
     ctx.fillRect(0, h - 200, w, 200);
 
     if (!v.result) {
-      const statusY = h - safe.bottom - 44;
+      const base = h - safe.bottom;
       const isWhite = v.turn === 'w';
-      text(isWhite ? T().yourTurn : T().blackTurn, w / 2, statusY - 24, {
+      text(isWhite ? T().yourTurn : T().blackTurn, w / 2, base - 96, {
         size: 15, align: 'center', color: isWhite ? CREAM : DIM, serif: true, weight: '600',
       });
       const sub = !isWhite ? '···'
-        : v.readyCount > 1 ? T().pick + ' · ' + v.canMove + ' ' + v.readyCount
+        : v.readyCount > 1 ? T().pick + ' · ' + v.canMove + ' ' + T().canMove
           : T().pick;
-      text(sub, w / 2, statusY, { size: 11, align: 'center', color: DIM });
+      text(sub, w / 2, base - 74, { size: 11, align: 'center', color: DIM });
 
       if (v.inCheck) {
-        text(T().check, w / 2, safe.top + 104, { size: 11, align: 'center', color: '#ff6b7a', weight: '700', spacing: 2 });
+        text(T().check, w / 2, safe.top + 130, { size: 11, align: 'center', color: '#ff6b7a', weight: '700', spacing: 2 });
       }
     }
 
     // 击破计数
-    const ty = h - safe.bottom - 78;
+    const ty = h - safe.bottom - 34;
     text(T().captured, col.x + 24, ty, { size: 9.5, color: DIM, spacing: 1.2 });
     const tx = col.x + 24 + measure(T().captured, 9.5, '400') + 22;
     ctx.beginPath();
@@ -755,10 +766,10 @@ export function createUI(platform) {
   }
 
   /* ---------------- 弹层（结算 / 升变 / 菜单 统一卡片样式） ---------------- */
-  function sheet(w, h, cw) {
-    ctx.fillStyle = 'rgba(4,7,18,0.8)';
+  function sheet(w, h, cw, wantH) {
+    ctx.fillStyle = 'rgba(4,7,18,0.82)';
     ctx.fillRect(0, 0, w, h);
-    const panelH = Math.min(h * 0.72, 460);
+    const panelH = Math.min(h * 0.68, wantH || 300);
     const px = (w - cw) / 2;
     const py = (h - panelH) / 2;
     ctx.save();
@@ -779,19 +790,19 @@ export function createUI(platform) {
     const { w, h } = v;
     const col = column(w);
     const cw = Math.min(col.w - 24, 360);
-    const { py, panelH } = sheet(w, h, cw);
+    const { py, panelH } = sheet(w, h, cw, 320);
 
     const title = v.result.win ? T().win : v.result.draw ? T().draw : T().lose;
-    text(title, w / 2, py + panelH * 0.26, {
-      size: 56, align: 'center', serif: true, weight: '600',
+    text(title, w / 2, py + 96, {
+      size: 52, align: 'center', serif: true, weight: '600',
       color: v.result.win ? GOLD : v.result.draw ? CREAM : '#c9d2e6',
     });
     const reason = v.result.reason === 'mate' ? T().mate
       : v.result.reason === 'stale' ? T().stale
         : v.result.reason === 'fifty' ? T().fifty
           : v.result.reason === 'resign' ? T().resign : '';
-    if (reason) text(reason, w / 2, py + panelH * 0.26 + 30, { size: 11.5, align: 'center', color: DIM, spacing: 1.6 });
-    text(T().moves + ' ' + v.ply, w / 2, py + panelH * 0.26 + 66, { size: 13, align: 'center', color: CREAM, alpha: 0.85 });
+    if (reason) text(reason, w / 2, py + 130, { size: 11.5, align: 'center', color: DIM, spacing: 1.6 });
+    text(T().moves + ' ' + v.ply, w / 2, py + 164, { size: 13, align: 'center', color: CREAM, alpha: 0.85 });
 
     const bx = (w - cw) / 2 + 22;
     const bw = cw - 44;
@@ -803,12 +814,12 @@ export function createUI(platform) {
     const { w, h } = v;
     const col = column(w);
     const cw = Math.min(col.w - 24, 360);
-    const { py, panelH } = sheet(w, h, cw);
-    text(T().pause, w / 2, py + 66, { size: 20, align: 'center', serif: true, color: CREAM, weight: '600' });
+    const { py, panelH } = sheet(w, h, cw, 360);
+    text(T().pause, w / 2, py + 56, { size: 20, align: 'center', serif: true, color: CREAM, weight: '600' });
 
     const bx = (w - cw) / 2 + 22;
     const bw = cw - 44;
-    let by = py + panelH * 0.34;
+    let by = py + 96;
     button('resume', T().resume, bx, by, bw, 48, { primary: true, size: 15 });
     by += 58;
     button('restart', T().restart, bx, by, bw, 44, { size: 14 });
@@ -822,18 +833,21 @@ export function createUI(platform) {
     const { w, h } = v;
     const col = column(w);
     const cw = Math.min(col.w - 24, 360);
-    const { py, panelH } = sheet(w, h, cw);
-    text(T().promo, w / 2, py + 66, { size: 18, align: 'center', serif: true, color: CREAM, weight: '600' });
+    const { py } = sheet(w, h, cw, 250);
+    text(T().promo, w / 2, py + 56, { size: 18, align: 'center', serif: true, color: CREAM, weight: '600' });
 
     const types = ['q', 'r', 'b', 'n'];
     const bx = (w - cw) / 2 + 22;
     const bw = (cw - 44 - 30) / 4;
     types.forEach((t, i) => {
-      button('promo' + t, glyph(t), bx + i * (bw + 10), py + panelH * 0.4, bw, 62, { size: 19, primary: i === 0 });
+      button('promo' + t, glyph(t), bx + i * (bw + 10), py + 92, bw, 62, { size: 19, primary: i === 0 });
     });
-    text(types.map((t) => T().names[t]).join('  ·  '), w / 2, py + panelH * 0.4 + 92, {
-      size: 10.5, align: 'center', color: DIM,
-    });
+    const diff = types.some((t) => T().names[t] !== T().letters[t]);
+    if (diff) {
+      text(types.map((t) => T().names[t]).join('  ·  '), w / 2, py + 176, {
+        size: 10.5, align: 'center', color: DIM,
+      });
+    }
   }
 
   /* ---------------- 主绘制 ---------------- */
@@ -843,7 +857,7 @@ export function createUI(platform) {
     hits.length = 0;
 
     if (v.screen === 'home') {
-      drawHome(v);
+      if (!v.langMenu) drawHome(v);
       if (v.langMenu) drawLang(v);
     } else if (v.screen === 'how') {
       drawHow(v);

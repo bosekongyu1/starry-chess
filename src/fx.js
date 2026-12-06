@@ -23,12 +23,12 @@ function dotTex(size = 64) {
 const SPRITE = dotTex(64);
 
 const CFG = {
-  p: { n: 16, spd: 1.5, up: 2.2, life: 0.62, size: 0.1, color: 0xd9c9a6, ring: false },
-  n: { n: 26, spd: 3.0, up: 1.4, life: 0.72, size: 0.09, color: 0xbfe4ff, crescent: true },
-  b: { n: 22, spd: 1.1, up: 4.2, life: 0.95, size: 0.11, color: 0xd8f4ff, beam: true },
-  r: { n: 30, spd: 3.4, up: 2.6, life: 0.85, size: 0.12, color: 0xffd9a0, shock: true },
-  q: { n: 58, spd: 3.8, up: 3.2, life: 1.15, size: 0.13, color: 0xa8f0ff, big: true },
-  k: { n: 40, spd: 2.4, up: 3.0, life: 1.3, size: 0.14, color: 0xff6b7a, eclipse: true },
+  p: { n: 16, spd: 1.5, up: 2.2, life: 0.62, size: 0.14, color: 0xd9c9a6, ring: false },
+  n: { n: 26, spd: 3.0, up: 1.4, life: 0.72, size: 0.13, color: 0xbfe4ff, crescent: true },
+  b: { n: 22, spd: 1.1, up: 4.2, life: 0.95, size: 0.15, color: 0xd8f4ff, beam: true },
+  r: { n: 30, spd: 3.4, up: 2.6, life: 0.85, size: 0.17, color: 0xffd9a0, shock: true },
+  q: { n: 58, spd: 3.8, up: 3.2, life: 1.15, size: 0.18, color: 0xa8f0ff, big: true },
+  k: { n: 40, spd: 2.4, up: 3.0, life: 1.3, size: 0.2, color: 0xff6b7a, eclipse: true },
 };
 
 export function createFX(scene) {
