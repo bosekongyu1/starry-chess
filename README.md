@@ -1,5 +1,7 @@
 # Starry Chess
 
+← Index: [game-hub](https://github.com/bosekongyu1/game-hub) · Status: prototype (web) · Platform: Web
+
 **3D chess where every piece has its own action timeline — no turns.**
 
 ![Starry Chess demo](docs/demo.gif)
