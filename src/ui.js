@@ -497,7 +497,14 @@ export function createUI(platform) {
     ctx.textBaseline = o.baseline || 'alphabetic';
     if ('letterSpacing' in ctx) ctx.letterSpacing = (o.spacing || 0) + 'px';
     ctx.globalAlpha = o.alpha == null ? 1 : o.alpha;
+    // 天空是油画，浅色字容易糊进去：可选一圈极淡的暗影把字托出来
+    if (o.shadow) {
+      ctx.shadowColor = 'rgba(3,6,14,0.85)';
+      ctx.shadowBlur = o.shadow === true ? 6 : o.shadow;
+      ctx.shadowOffsetY = 1;
+    }
     ctx.fillText(String(str), x, y);
+    if (o.shadow) { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; }
     ctx.globalAlpha = 1;
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   }
@@ -585,7 +592,15 @@ export function createUI(platform) {
   /* ---------------- 行动序导轨（对局与演示共用） ----------------
      标签单独占一行，棋子排在其下一行；轴线 + 相对时刻让顺序一眼可读 */
   function rail(v, x, cw, y) {
-    text(T().order, x, y, { size: 9.5, color: GOLD, spacing: 1.8, alpha: 0.92 });
+    // 底下垫一层极淡的暗雾，让导轨压得住油画的高光
+    const bg = ctx.createRadialGradient(x + cw * 0.5, y + 16, 4, x + cw * 0.5, y + 16, cw * 0.6);
+    bg.addColorStop(0, 'rgba(4,7,16,0.46)');
+    bg.addColorStop(0.55, 'rgba(4,7,16,0.24)');
+    bg.addColorStop(1, 'rgba(4,7,16,0)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(x - 12, y - 26, cw + 24, 92);
+
+    text(T().order, x, y, { size: 9.5, color: GOLD, spacing: 1.8, alpha: 0.92, shadow: 5 });
     const items = v.timeline || [];
     const gap = Math.min(36, (cw - 26) / 6);
     const cy = y + 22;
@@ -643,7 +658,7 @@ export function createUI(platform) {
         const d = it.d < 0.05 ? '0' : (it.d < 10 ? (Math.round(it.d * 10) / 10).toFixed(1) : String(Math.round(it.d)));
         text(d, cx, cy + r + 11, {
           size: 8.5, align: 'center', baseline: 'middle',
-          color: it.color === 'w' ? GOLD : TEAL, alpha: i === 0 ? 1 : 0.72,
+          color: it.color === 'w' ? GOLD : TEAL, alpha: i === 0 ? 1 : 0.78, shadow: 4,
         });
       }
     }

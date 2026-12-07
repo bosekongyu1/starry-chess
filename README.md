@@ -25,9 +25,12 @@ clock. Pawns and knights act constantly; queens and kings act rarely.
   think as long as you like — the pressure comes from *who* gets to act next, not from a timer.
 - **Several of your pieces can be ready at once.** Choosing which one acts now is the whole
   strategic layer: a good capture pushes the enemy timeline back and buys you a follow-up move.
-- **The board floats inside a painted sky.** A 360° oil-painting dome in the manner of *The Starry
-  Night* surrounds the board; a fine impasto texture is re-lit in the shader so the brushwork stays
-  readable when you rotate the camera.
+- **The board floats inside a painted sky.** The board sits inside an oil panorama painted in the
+  manner of *The Starry Night* — a double spiral, ringed stars, a cypress and a moonlit village. Its
+  own luminance drives a relief pass in the shader, so the impasto ridges catch the light and the
+  brushwork still reads when you swing the camera around.
+- **Pieces are picked up and tossed, not slid.** Every move is a real parabola: the piece is lifted,
+  carried across the board and dropped, with the height and airtime scaled to the distance.
 
 ## How to play
 
@@ -127,8 +130,10 @@ The first launch follows the browser language; the choice is stored in `localSto
   而不是倒计时。
 - **同一时刻可能有多枚己方棋子就绪。** 选择让谁先动就是全部策略：一次好的击破会把对方全队的
   时序往后推，换回一段连走。
-- **棋盘浮在一整片油画星空里。** 四周是一张 360° 的《星月夜》式油画天穹，厚涂笔触由着色器重新
-  打光，转动视角时颜料起伏依然看得见。
+- **棋盘浮在一整片油画星空里。** 四周是一张《星月夜》式的油画全景——双旋涡、带光晕的星、柏树和
+  山脚的村庄；着色器拿画面本身的明暗当作颜料的起伏重新打光，转动视角时笔触依然立得住。
+- **棋子是被抓起来抛过去的，不是滑过去的。** 每一步都是一条真抛物线：抬起、飞越、落下，
+  高度和滞空时间按距离缩放。
 
 ## 玩法三句话
 

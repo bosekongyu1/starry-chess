@@ -273,45 +273,61 @@ export function createBoardScene(canvas, opts = {}) {
     uniform float uRepeat;
     uniform float uBrushScale;
     uniform float vScale;
+    uniform float uTexel;
+    uniform float uMistTop;
+    uniform float uMistBot;
     varying vec2 vUv;
 
+    float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
     float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
     void main(){
       vec2 uv = vec2(vUv.x * uRepeat + uOffset.x, vUv.y * vScale + uOffset.y);
 
       // 极慢的笔触流动：画面不是静止的，但看不出一块在动
-      uv.x += sin(vUv.y * 9.0 + uTime * 0.05) * 0.0009;
+      uv.x += sin(vUv.y * 7.0 + uTime * 0.045) * 0.0005;
 
-      vec3 base = texture2D(uMap, uv).rgb;
+      vec3 c0 = texture2D(uMap, uv).rgb;
+      float l0 = luma(c0);
+      vec3 cx = texture2D(uMap, uv + vec2(uTexel, 0.0)).rgb;
+      vec3 cy = texture2D(uMap, uv + vec2(0.0, uTexel * 2.0)).rgb;
+      float lx = luma(cx) - l0;
+      float ly = luma(cy) - l0;
 
-      // 厚涂笔触：把被拉伸掉的颜料起伏补回来，并给出一道侧光，像真的堆在画布上
+      // 画里亮度差就是笔触走向：用它反锐化，抵掉贴图放大后的糊
+      vec2 grad = vec2(lx, ly);
+      vec2 flow = length(grad) > 0.0008 ? normalize(vec2(-grad.y, grad.x)) : vec2(1.0, 0.0);
+      vec2 d = flow * uTexel * 2.4;
+      vec3 s1 = texture2D(uMap, uv + d).rgb;
+      vec3 s2 = texture2D(uMap, uv - d).rgb;
+      vec3 base = c0 + (c0 - 0.5 * (s1 + s2)) * 0.85;
+
+      // 颜料脊线：亮度当高度场，侧光扫过 → 厚涂真的立起来
+      vec3 nrm = normalize(vec3(-lx * 7.0, -ly * 7.0, 0.55));
+      vec3 L = normalize(vec3(-0.42, 0.72, 0.55));
+      float diff = max(dot(nrm, L), 0.0);
+      base *= 0.86 + 0.34 * diff;
+      base += pow(diff, 6.0) * 0.22 * vec3(1.0, 0.97, 0.88);
+
+      // 细笔触颗粒，近看不是塑料
       vec2 buv = vec2(vUv.x * uRepeat, vUv.y) * uBrushScale;
-      float d = 1.0 / 512.0;
-      float b0 = texture2D(uBrush, buv).r;
-      float bx = texture2D(uBrush, buv + vec2(d, 0.0)).r;
-      float by = texture2D(uBrush, buv + vec2(0.0, d)).r;
-      base *= 0.82 + 0.38 * b0;
-      vec3 nrm = normalize(vec3((b0 - bx) * 5.0, (b0 - by) * 5.0, 0.55));
-      float spec = pow(max(dot(nrm, normalize(vec3(-0.45, 0.7, 0.55))), 0.0), 2.2);
-      base += spec * 0.15 * vec3(1.0, 0.96, 0.86);
+      base *= 0.93 + 0.14 * texture2D(uBrush, buv).r;
 
-      // 压深、加一点饱和，别让奶油色的云带冲淡整片夜空
-      float lum = dot(base, vec3(0.299, 0.587, 0.114));
-      base = mix(vec3(lum), base, 1.22) * 0.86;
+      // 调色：钴蓝更深、星光更黄
+      base = mix(vec3(luma(base)), base, 1.26) * 0.90;
 
       // 画布颗粒
-      float g = hash(gl_FragCoord.xy * 0.72);
-      base += (g - 0.5) * 0.022;
+      base += (hash(gl_FragCoord.xy * 0.85) - 0.5) * 0.018;
 
       // 地平线以下（画里没有内容）落进一层雾蓝，让棋盘像浮在夜里
-      float below = smoothstep(0.265, 0.155, vUv.y);
-      vec3 lowMist = mix(vec3(0.060, 0.090, 0.160), vec3(0.014, 0.024, 0.050), smoothstep(0.26, 0.08, vUv.y));
-      base = mix(base, lowMist, below * 0.92);
+      float below = smoothstep(uMistTop, uMistBot, vUv.y);
+      vec3 lowMist = mix(vec3(0.055, 0.085, 0.155), vec3(0.012, 0.020, 0.045),
+                         smoothstep(uMistTop, uMistBot - 0.10, vUv.y));
+      base = mix(base, lowMist, below * 0.94);
 
-      // 上下压暗一点，让 HUD 与棋盘更清楚
+      // 上下压暗，让 HUD 与棋盘更清楚
       float vig = smoothstep(0.0, 0.22, vUv.y) * smoothstep(0.0, 0.16, 1.0 - vUv.y);
-      base *= (0.72 + 0.28 * vig) * 0.9;
+      base *= (0.74 + 0.26 * vig) * 0.92;
 
       gl_FragColor = vec4(base, 1.0);
       #include <colorspace_fragment>
@@ -326,21 +342,30 @@ export function createBoardScene(canvas, opts = {}) {
 
     function build() {
       if (!map || !brush) return;
+      const maxAniso = renderer.capabilities.getMaxAnisotropy
+        ? renderer.capabilities.getMaxAnisotropy() : 4;
       map.colorSpace = THREE.SRGBColorSpace;
-      map.wrapS = THREE.RepeatWrapping;
-      map.wrapT = THREE.ClampToEdgeWrapping;
-      map.anisotropy = 4;
+      // 镜像平铺：接缝处是镜像而不是硬切，360° 上永远看不出缝
+      map.wrapS = THREE.MirroredRepeatWrapping;
+      map.wrapT = THREE.MirroredRepeatWrapping;   // 上下越界也镜像，避免极区被拉成竖条
+      map.anisotropy = Math.min(8, maxAniso);
+      map.minFilter = THREE.LinearMipmapLinearFilter;
+      map.generateMipmaps = true;
       brush.wrapS = brush.wrapT = THREE.MirroredRepeatWrapping;
-      brush.anisotropy = 4;
+      brush.anisotropy = Math.min(4, maxAniso);
       const mat = new THREE.ShaderMaterial({
         uniforms: {
           uMap: { value: map },
           uBrush: { value: brush },
           uTime: { value: 0 },
-          uOffset: { value: new THREE.Vector2(0.52, -0.20) },  // 缝在正后方；画里的星空正好落在棋盘背后
-          uRepeat: { value: 1 },
-          vScale: { value: 1.73 },
-          uBrushScale: { value: 26 },
+          // 画幅沿 360° 铺 3 遍：这一档既能让笔触大小接近真迹，又不会让画面重复得太密
+          uOffset: { value: new THREE.Vector2(-1.75, -1.03) },
+          uRepeat: { value: 3 },
+          vScale: { value: 4.2 },
+          uBrushScale: { value: 34 },
+          uTexel: { value: 1 / (map.image ? map.image.width || 2048 : 2048) },
+          uMistTop: { value: 0.30 },
+          uMistBot: { value: 0.10 },
         },
         vertexShader: skyPaintVert,
         fragmentShader: skyPaintFrag,
@@ -579,7 +604,7 @@ export function createBoardScene(canvas, opts = {}) {
         group.position.copy(sqPos(p.sq));
         group.userData.pieceId = p.id;
         piecesRoot.add(group);
-        n = { group, mesh, type: p.type, color: p.color, mats, dim: 1, dimTo: 1 };
+        n = { group, mesh, type: p.type, color: p.color, mats, dim: 1, dimTo: 1, liftY: 0, hop: null };
         nodes.set(p.id, n);
       } else if (n.type !== p.type) {
         // 升变
@@ -598,7 +623,24 @@ export function createBoardScene(canvas, opts = {}) {
         n.type = p.type;
       }
       n.piece = p;
-      n.target = sqPos(p.sq);
+      // 换格 → 起跳：先被抓起，沿抛物线飞出，落下
+      const next = sqPos(p.sq);
+      if (!n.target) {
+        n.target = next;
+        n.group.position.copy(next);
+      } else if (n.target.distanceToSquared(next) > 1e-6) {
+        const from = n.group.position.clone();
+        const d = Math.hypot(next.x - from.x, next.z - from.z);
+        n.hop = {
+          from,
+          to: next.clone(),
+          t: 0,
+          // 距离越远，抛得越高、飞得越久（王车易位这种长距离也不会像瞬移）
+          dur: 0.30 + 0.055 * d,
+          h: 0.40 + 0.19 * d,
+        };
+        n.target = next.clone();
+      }
     }
   }
 
@@ -821,16 +863,31 @@ export function createBoardScene(canvas, opts = {}) {
     if (paintedMat) paintedMat.uniforms.uTime.value = t;
     moonGlow.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
 
-    // 棋子缓动 + 选中悬浮
+    // 棋子位移：抓起 → 抛物线飞出 → 落下；选中悬浮是叠加量
     for (const [id, n] of nodes) {
-      if (n.target) {
-        const lerp = 1 - Math.exp(-dt * 9);
-        n.group.position.lerp(n.target, lerp);
-      }
       const isSel = state && state.selectedId === id;
+      let hopY = 0;
+      if (n.hop) {
+        const a = n.hop;
+        a.t += dt;
+        let p = a.t / a.dur;
+        if (p >= 1) {
+          n.group.position.set(a.to.x, 0, a.to.z);
+          n.hop = null;
+        } else {
+          // 水平：被抓起时几乎还在原地，中段掠过，末段收住
+          const px = p * p * (3 - 2 * p);
+          const x = a.from.x + (a.to.x - a.from.x) * px;
+          const z = a.from.z + (a.to.z - a.from.z) * px;
+          // 垂直：货真价实的抛物线 4hp(1-p)，起始上扬、落脚时加速砸下
+          hopY = 4 * a.h * p * (1 - p);
+          n.group.position.set(x, hopY, z);
+        }
+      }
       // 尺寸永远是 1：只有被选中时轻微抬起，不再放大缩小
-      const lift = isSel ? 0.12 : 0;
-      n.group.position.y += ((lift) - n.group.position.y) * (1 - Math.exp(-dt * 10));
+      const liftTo = isSel && !n.hop ? 0.12 : 0;
+      n.liftY += (liftTo - n.liftY) * (1 - Math.exp(-dt * 10));
+      n.group.position.y = hopY + n.liftY;
       n.group.scale.setScalar(1);
       // 轮不到它行动的棋子靠颜色变暗表示，不动尺寸
       const want = state && state.dimIds && state.dimIds.has(id) ? 0.58 : 1;
