@@ -7,7 +7,7 @@ import {
 import { chooseMove, chooseAction, dangerMoves, tempoCost, initialOffset } from './ai.js';
 import {
   createRun, buildNight, checkObjective, objectiveProgress, ignoresStalemate,
-  tickRespawn, rememberHomes, NIGHTS, BOONS, tx,
+  tickRespawn, rememberHomes, NIGHTS, BOONS, tx, whyText,
 } from './run.js';
 import { createBoardScene } from './scene3d.js';
 import { createFX } from './fx.js';
@@ -84,6 +84,11 @@ export function start(platform) {
     sound,
     canUndo: false,
     t: 0,
+    hint: { kind: 'ready' },
+    borrow: 0,
+    borrowFlash: null,
+    toast: null,
+    tut: null,
     howFrom: 'home',
     w: W, h: H,
     safe: platform.safe,
@@ -105,6 +110,10 @@ export function start(platform) {
   let moves = [];
   let pendingPromo = null;
   let readyIds = new Set();
+  // 连动上限：同一方最多连着动两枚棋子，然后时间交给对方。
+  // 没有这一条，行动值相近的一方会一口气走四步，玩家只会觉得「莫名其妙就被打死了」。
+  let burstColor = null;
+  let burstCount = 0;
   let tally = { w: 0, b: 0 };
   let menuOpen = false;
   let promoOpen = false;
@@ -188,6 +197,9 @@ export function start(platform) {
     scene.setStars(null);
     scene.setLantern(null);
     platform.audio.play('slam');
+    phase = 'idle';
+    if (!tutorialDone()) { openTutorial(); return; }
+    phase = 'white';
     advance(160);
   }
 
@@ -203,6 +215,8 @@ export function start(platform) {
   function openNight(index) {
     stopDemo();
     clearTimeout(timerHandle);
+    burstColor = null;
+    burstCount = 0;
     run.night = index;
     const built = buildNight(run, index);
     s = built.state;
@@ -227,6 +241,11 @@ export function start(platform) {
     view.tally = tally;
     view.screen = 'game';
     view.canUndo = false;
+    view.tut = null;
+    view.toast = null;
+    view.borrow = 0;
+    view.borrowFlash = null;
+    view.warn = null;
 
     scene.syncPieces(s.pieces);
     scene.clearHighlights();
@@ -255,10 +274,11 @@ export function start(platform) {
     card = null;
     view.card = null;
     if (!s) return;
+    if (!tutorialDone()) { openTutorial(); return; }
     advance(120);
   }
 
-  function finishNight(win) {
+  function finishNight(win, why) {
     if (!run || phase === 'over') return;
     phase = 'over';
     clearSelect();
@@ -268,7 +288,13 @@ export function start(platform) {
     scene.setStars(s.obj);
 
     if (!win) {
-      card = { kind: 'fail', brief: tx(spec.brief, ui.lang) };
+      // 输也要说清楚输在哪一步：结算卡第一行是原因，不是关卡简介
+      card = {
+        kind: 'fail',
+        why: whyText(why || 'stale', ui.lang),
+        brief: tx(spec.brief, ui.lang),
+        goal: tx(spec.name, ui.lang),
+      };
       view.card = card;
       return;
     }
@@ -330,7 +356,7 @@ export function start(platform) {
       platform.audio.play('capture');
     }
     const r = checkObjective(s, spec);
-    if (r) { finishNight(r.win); return true; }
+    if (r) { finishNight(r.win, r.why); return true; }
     return false;
   }
 
@@ -346,6 +372,18 @@ export function start(platform) {
       prog: objectiveProgress(s, spec),
       powers,
     };
+    // 危险提示：黑方只差一颗星就赢，必须让人看得见
+    const obj = s.obj;
+    view.warn = null;
+    if (obj && obj.type === 'gather') {
+      const theirs = obj.stars.filter((x) => x.by === 'b').length;
+      const mine = obj.stars.filter((x) => x.by === 'w').length;
+      if (theirs >= obj.target - 1 && mine < obj.target) view.warn = { kind: 'star' };
+    }
+    if (obj && obj.type === 'hunt' && obj.limitMine) {
+      const left = obj.limitMine - (s.mine || 0);
+      if (left <= 3) view.warn = { kind: 'actions', n: left };
+    }
   }
 
   function usePower(kind) {
@@ -386,14 +424,32 @@ export function start(platform) {
 
       if (readyW.length) {
         const usable = usablePieces(s, 'w', readyW);
-        if (usable.length) { beginWhite(usable); return; }
+        if (usable.length) {
+          if (burstColor === 'w' && burstCount >= 2 && soonest(s, 'b') - s.now <= 2.0) {
+            for (const p of readyW) p.nextAt = s.now + 1.5;
+            burstColor = null;
+            burstCount = 0;
+            continue;
+          }
+          beginWhite(usable);
+          return;
+        }
         const wait = stallWait(readyW);
         for (const p of readyW) p.nextAt = s.now + wait;
         continue;
       }
       if (readyB.length) {
         const usable = usablePieces(s, 'b', readyB);
-        if (usable.length) { beginBlack(usable); return; }
+        if (usable.length) {
+          if (burstColor === 'b' && burstCount >= 2 && soonest(s, 'w') - s.now <= 2.0) {
+            for (const p of readyB) p.nextAt = s.now + 1.5;
+            burstColor = null;
+            burstCount = 0;
+            continue;
+          }
+          beginBlack(usable);
+          return;
+        }
         const wait = stallWait(readyB);
         for (const p of readyB) p.nextAt = s.now + wait;
         continue;
@@ -403,6 +459,12 @@ export function start(platform) {
       if (nt === Infinity) { endGame(); return; }
       s.now = nt;
     }
+  }
+
+  function soonest(state, color) {
+    let t = Infinity;
+    for (const p of state.pieces) if (p.alive && p.color === color && p.nextAt < t) t = p.nextAt;
+    return t;
   }
 
   /* 一整批棋子都无法行动时的等待时长：按最便宜那枚的行动值折算，
@@ -422,11 +484,18 @@ export function start(platform) {
 
   function beginWhite(usable) {
     phase = 'white';
-    readyIds = new Set(usable.map((p) => p.id));
     checkCache = inCheck(s, 'w');
+    // 就绪 = 免费；被将军时必须能应招，所以那时全部免费。
+    // 其余棋子照样能点，只是走一步要「抢时」。
+    const free = checkCache
+      ? s.pieces.filter((p) => p.alive && p.color === 'w' && legalMoves(s, p).length)
+      : usable;
+    readyIds = new Set(free.map((p) => p.id));
     view.turn = 'w';
+    view.hint = { kind: 'ready' };
+    view.borrow = 0;
     buildTimeline();
-    if (usable.length === 1) select(usable[0]);
+    if (free.length === 1) select(free[0]);
     else { selected = null; moves = []; scene.showHighlights([]); scene.selRing.visible = false; }
     scene.checkRing.visible = checkCache;
     if (checkCache) placeCheckRing(s, 'w');
@@ -437,6 +506,8 @@ export function start(platform) {
     readyIds = new Set(usable.map((p) => p.id));
     selected = null;
     moves = [];
+    view.borrow = 0;
+    view.hint = { kind: 'black' };
     scene.showHighlights([]);
     scene.selRing.visible = false;
     view.turn = 'b';
@@ -566,12 +637,23 @@ export function start(platform) {
   }
 
   /* ---------- 选择与落子 ---------- */
+  /* 任意己方棋子都可以点：没就绪的走一步叫「抢时」，
+     代价是把已经就绪的队友重新推回队列（最多 4 行动值）。 */
+  function borrowGapOf(piece) {
+    if (!piece || piece.color !== 'w' || !s) return 0;
+    const g = piece.nextAt - s.now;
+    return g > 0.05 ? Math.min(4, g) : 0;
+  }
+
   function select(piece) {
     selected = piece;
     moves = legalMoves(s, piece);
     scene.showHighlights(moves, dangerMoves(s, piece, moves));
     scene.selRing.visible = true;
     scene.selRing.position.copy(scene.sqPos(piece.sq)).setY(0.02);
+    const cost = borrowGapOf(piece);
+    view.borrow = cost;
+    view.hint = cost > 0 ? { kind: 'borrow', n: cost } : { kind: 'ready' };
   }
 
   function clearSelect() {
@@ -579,6 +661,8 @@ export function start(platform) {
     moves = [];
     scene.showHighlights([]);
     scene.selRing.visible = false;
+    view.borrow = 0;
+    view.hint = { kind: 'ready' };
   }
 
   function doMove(piece, move, promoType) {
@@ -597,7 +681,20 @@ export function start(platform) {
     pendingPromo = null;
 
     const targetSq = move.to;
+    const actorColor = piece.color;
+    if (burstColor === actorColor) burstCount += 1;
+    else { burstColor = actorColor; burstCount = 1; }
+    const borrowCost = piece.color === 'w' && phase === 'white' ? borrowGapOf(piece) : 0;
     const info = applyAction(s, move, promoType); // 走子 + 回气 + 星象，一条路径
+
+    // 抢时：动用了还没就绪的棋子，已就绪的队友被推回队列
+    if (borrowCost > 0) {
+      for (const p of s.pieces) {
+        if (p.alive && p.color === 'w' && p !== piece) p.nextAt += borrowCost;
+      }
+      view.borrowFlash = { n: borrowCost, at: Date.now() };
+      platform.vibrate(8);
+    }
 
     if (info.captured) {
       tally[info.piece.color] += 1;
@@ -677,7 +774,7 @@ export function start(platform) {
     if (run) {
       if (!s || phase === 'over') return;
       const r = checkObjective(s, spec) || { win: false };
-      finishNight(r.win);
+      finishNight(r.win, r.why);
       return;
     }
     if (!s || phase === 'over') return;
@@ -759,7 +856,7 @@ export function start(platform) {
       return;
     }
 
-    if (menuOpen || promoOpen || view.result) return;
+    if (menuOpen || promoOpen || view.result || view.tut) return;
     if (phase !== 'white') return;
 
     const sq = scene.squareAt(x, y, W, H);
@@ -767,29 +864,48 @@ export function start(platform) {
 
     const p = s.board[sq];
     if (p && p.alive && p.color === 'w') {
-      if (readyIds.has(p.id) || (inCheck(s, 'w') && legalMoves(s, p).length)) {
-        if (selected === p) return;
-        select(p);
+      // 以前这里只认 readyIds，点别的棋子会被悄悄换成「该动的那枚」——
+      // 玩家点马却动了兵，这就是「不能自己选棋子」的来源。现在任意己方棋子都能点。
+      if (!legalMoves(s, p).length) {
+        view.toast = { kind: 'stuck', until: platform.now() + 1700 };
         return;
       }
-      if (!selected) selectFirstReady();
+      if (selected === p) return;
+      select(p);
       return;
     }
 
     if (selected) {
       const mv = moves.find((m) => m.to === sq);
       if (mv) { doMove(selected, mv); return; }
-      return;
+      clearSelect();
     }
-    selectFirstReady();
   });
 
-  function selectFirstReady() {
-    const first = s.pieces.find((p) => p.alive && readyIds.has(p.id));
-    if (first && legalMoves(s, first).length) select(first);
+  /* ---------- 新手引导：第一次进棋盘先讲三句 ---------- */
+  function tutorialDone() {
+    return !!platform.storage.get('sc_tut2', false);
+  }
+  function openTutorial() {
+    view.tut = { i: 0, total: 3 };
+  }
+  function closeTutorial() {
+    view.tut = null;
+    platform.storage.set('sc_tut2', true);
+    if (phase === 'idle') {
+      phase = 'white';
+      advance(120);
+    }
   }
 
   function handleHit(id) {
+    if (id === 'tutNext') {
+      if (!view.tut) return;
+      if (view.tut.i >= view.tut.total - 1) { closeTutorial(); return; }
+      view.tut.i += 1;
+      return;
+    }
+    if (id === 'tutSkip') { closeTutorial(); return; }
     if (id.startsWith('lang:')) { setLang(id.slice(5)); view.langMenu = false; return; }
     if (id === 'lang') { view.langMenu = !view.langMenu; return; }
     if (id === 'opts') { view.opts = true; return; }
@@ -879,7 +995,11 @@ export function start(platform) {
         else for (const p of state.pieces) if (p.alive && !readyIds.has(p.id)) dimIds.add(p.id);
       } else if (view.screen === 'game' && !view.result) {
         if (phase === 'white') {
-          for (const p of state.pieces) if (p.alive && p.color === 'w' && !readyIds.has(p.id)) dimIds.add(p.id);
+          // 现在任意己方棋子都能点，所以不再按「就绪」压暗；
+          // 只把离得很远（抢时已经封顶）的棋子压一点，给个层次。
+          for (const p of state.pieces) {
+            if (p.alive && p.color === 'w' && p.nextAt - state.now > 4) dimIds.add(p.id);
+          }
         } else if (phase === 'black') {
           for (const p of state.pieces) if (p.alive) dimIds.add(p.id);
         }

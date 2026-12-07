@@ -594,6 +594,207 @@ const EXTRA = {
 };
 for (const id of Object.keys(EXTRA)) Object.assign(L[id], EXTRA[id]);
 
+/* 三处新手反馈用到的词条：常驻提示行、危险提示、入夜三页说明。
+   单独补齐，避免再去动上面那本大字典。 */
+const EXTRA2 = {
+  en: {
+    hintReady: 'Lit pieces move free · dim ones borrow time',
+    hintBorrow: 'Borrow +{n} — your ready pieces re-queue',
+    hintBlack: 'Black is acting',
+    hintStuck: 'This piece cannot move right now',
+    warnStar: 'One more black star ends the night',
+    warnActions: '{n} actions left',
+    youWord: 'You',
+    themWord: 'Black',
+    tutNext: 'Next',
+    tutSkip: 'Skip',
+    tut1t: 'Action order',
+    tut1b: 'No turns. Every piece has its own action value and acts when it fills. The strip above the board is the queue.',
+    tut2t: 'Borrowing time',
+    tut2b: 'A lit piece moves for free. A dim piece can move too — that is borrowing time: your ready pieces slide back in the queue.',
+    tut3t: 'The goal of the night',
+    tut3b: 'The top line is the goal. Two stars win it; if black gathers two first, the night ends. The same line tells you how you can lose.',
+  },
+  zh: {
+    hintReady: '亮的棋子免费走 · 暗的也能走，但要抢时',
+    hintBorrow: '抢时 +{n} · 已就绪的队友会重新排队',
+    hintBlack: '黑方正在行动',
+    hintStuck: '这枚棋子现在无处可走',
+    warnStar: '黑方再摘一颗星，这一夜就结束',
+    warnActions: '只剩 {n} 次行动',
+    youWord: '你',
+    themWord: '黑方',
+    tutNext: '下一步',
+    tutSkip: '跳过',
+    tut1t: '行动序',
+    tut1b: '没有回合。每枚棋子有自己的行动值，谁先攒满谁先动，棋盘上方那条就是接下来的顺序。',
+    tut2t: '抢时',
+    tut2b: '亮的棋子免费走。暗的也能走，但那叫抢时：已经就绪的队友会被推回队列，代价就写在棋子下面。',
+    tut3t: '这一夜的目标',
+    tut3b: '顶部那行写着目标，也写着输法。摘到两颗星就赢；黑方先摘到两颗，这一夜就结束了。',
+  },
+  'zh-TW': {
+    hintReady: '亮的棋子免費走 · 暗的也能走，但要搶時',
+    hintBorrow: '搶時 +{n} · 已就緒的隊友會重新排隊',
+    hintBlack: '黑方正在行動',
+    hintStuck: '這枚棋子現在無處可走',
+    warnStar: '黑方再摘一顆星，這一夜就結束',
+    warnActions: '只剩 {n} 次行動',
+    youWord: '你',
+    themWord: '黑方',
+    tutNext: '下一步',
+    tutSkip: '跳過',
+    tut1t: '行動序',
+    tut1b: '沒有回合。每枚棋子有自己的行動值，誰先攢滿誰先動，棋盤上方那條就是接下來的順序。',
+    tut2t: '搶時',
+    tut2b: '亮的棋子免費走。暗的也能走，但那叫搶時：已經就緒的隊友會被推回隊列，代價就寫在棋子下面。',
+    tut3t: '這一夜的目標',
+    tut3b: '頂部那行寫著目標，也寫著輸法。摘到兩顆星就贏；黑方先摘到兩顆，這一夜就結束了。',
+  },
+  ja: {
+    hintReady: '光る駒は無料 · 暗い駒は時間を借りて動く',
+    hintBorrow: '先取り +{n} · 準備済みの味方が列に戻る',
+    hintBlack: '黒が動いている',
+    hintStuck: 'この駒は今動けない',
+    warnStar: '黒があと一つ星を取れば夜が終わる',
+    warnActions: '残り {n} 手',
+    youWord: '自分',
+    themWord: '黒',
+    tutNext: '次へ',
+    tutSkip: 'スキップ',
+    tut1t: '行動順',
+    tut1b: '手番はない。駒ごとに行動値があり、満たした順に動く。盤の上の帯が次の順番。',
+    tut2t: '先取り',
+    tut2b: '光る駒は無料。暗い駒も動かせるが、それは先取りで、準備済みの味方が列の後ろに戻る。',
+    tut3t: 'この夜の目的',
+    tut3b: '上の行が目的で、負け方もそこに書いてある。星を二つ取れば勝ち、黒が先に二つ取れば夜は終わる。',
+  },
+  ko: {
+    hintReady: '밝은 기물은 무료 · 어두운 기물은 시간을 빌립니다',
+    hintBorrow: '시간 당기기 +{n} · 대기 중인 아군이 다시 줄을 섭니다',
+    hintBlack: '흑이 움직이는 중',
+    hintStuck: '이 기물은 지금 움직일 수 없습니다',
+    warnStar: '흑이 별 하나만 더 가져가면 밤이 끝납니다',
+    warnActions: '남은 행동 {n}회',
+    youWord: '나',
+    themWord: '흑',
+    tutNext: '다음',
+    tutSkip: '건너뛰기',
+    tut1t: '행동 순서',
+    tut1b: '턴이 없습니다. 기물마다 행동값이 있고, 먼저 차는 쪽이 움직입니다. 판 위의 띠가 다음 순서입니다.',
+    tut2t: '시간 당기기',
+    tut2b: '밝은 기물은 무료입니다. 어두운 기물도 움직일 수 있지만, 대기 중인 아군이 줄 뒤로 밀립니다.',
+    tut3t: '이 밤의 목표',
+    tut3b: '맨 위 줄이 목표이고 패배 조건도 함께 적혀 있습니다. 별 둘을 모으면 승리, 흑이 먼저 두 개를 모으면 밤이 끝납니다.',
+  },
+  es: {
+    hintReady: 'Iluminada = gratis · apagada = pedir tiempo',
+    hintBorrow: 'Pedir tiempo +{n} · tus piezas listas vuelven a la cola',
+    hintBlack: 'Las negras están actuando',
+    hintStuck: 'Esta pieza no puede moverse ahora',
+    warnStar: 'Una estrella negra más y cae la noche',
+    warnActions: 'Quedan {n} acciones',
+    youWord: 'Tú',
+    themWord: 'Negras',
+    tutNext: 'Siguiente',
+    tutSkip: 'Saltar',
+    tut1t: 'Orden de acción',
+    tut1b: 'No hay turnos. Cada pieza tiene su valor de acción y actúa cuando se llena. La banda sobre el tablero es la cola.',
+    tut2t: 'Pedir tiempo',
+    tut2b: 'Una pieza iluminada se mueve gratis. Una apagada también puede, pero eso es pedir tiempo: tus piezas listas vuelven a la cola.',
+    tut3t: 'El objetivo de la noche',
+    tut3b: 'La línea de arriba es el objetivo y también dice cómo se pierde. Dos estrellas ganan; si las negras juntan dos antes, la noche termina.',
+  },
+  fr: {
+    hintReady: 'Allumée = gratuite · éteinte = emprunter du temps',
+    hintBorrow: 'Emprunt +{n} · vos pièces prêtes reculent dans la file',
+    hintBlack: 'Les noirs agissent',
+    hintStuck: 'Cette pièce ne peut pas bouger',
+    warnStar: 'Une étoile noire de plus et la nuit tombe',
+    warnActions: 'Encore {n} actions',
+    youWord: 'Vous',
+    themWord: 'Noirs',
+    tutNext: 'Suivant',
+    tutSkip: 'Passer',
+    tut1t: "Ordre d'action",
+    tut1b: "Pas de tours. Chaque pièce a sa valeur d'action et agit quand elle est pleine. La bande au-dessus du plateau est la file.",
+    tut2t: 'Emprunt de temps',
+    tut2b: "Une pièce allumée joue gratis. Une pièce éteinte aussi, mais c'est un emprunt : vos pièces prêtes reculent dans la file.",
+    tut3t: 'Le but de la nuit',
+    tut3b: "La ligne du haut donne le but et la façon de perdre. Deux étoiles gagnent ; si les noirs en prennent deux avant, la nuit s'achève.",
+  },
+  de: {
+    hintReady: 'Hell = gratis · dunkel = Zeit leihen',
+    hintBorrow: 'Zeit leihen +{n} · bereite Figuren rutschen zurück',
+    hintBlack: 'Schwarz zieht',
+    hintStuck: 'Diese Figur kann gerade nicht ziehen',
+    warnStar: 'Noch ein schwarzer Stern und die Nacht endet',
+    warnActions: 'Noch {n} Aktionen',
+    youWord: 'Du',
+    themWord: 'Schwarz',
+    tutNext: 'Weiter',
+    tutSkip: 'Überspringen',
+    tut1t: 'Aktionsreihenfolge',
+    tut1b: 'Keine Runden. Jede Figur hat ihren Aktionswert und zieht, wenn er voll ist. Der Streifen über dem Brett ist die Reihe.',
+    tut2t: 'Zeit leihen',
+    tut2b: 'Eine helle Figur zieht gratis. Eine dunkle auch, aber das ist Leihen: deine bereiten Figuren rutschen zurück.',
+    tut3t: 'Das Ziel der Nacht',
+    tut3b: 'Die obere Zeile nennt das Ziel und wie du verlierst. Zwei Sterne gewinnen; holt Schwarz zuerst zwei, endet die Nacht.',
+  },
+  pt: {
+    hintReady: 'Acesa = grátis · apagada = pedir tempo',
+    hintBorrow: 'Pedir tempo +{n} · suas peças prontas voltam à fila',
+    hintBlack: 'As negras estão agindo',
+    hintStuck: 'Esta peça não pode se mover agora',
+    warnStar: 'Mais uma estrela negra e a noite acaba',
+    warnActions: 'Restam {n} ações',
+    youWord: 'Você',
+    themWord: 'Negras',
+    tutNext: 'Próximo',
+    tutSkip: 'Pular',
+    tut1t: 'Ordem de ação',
+    tut1b: 'Não há turnos. Cada peça tem seu valor de ação e age quando enche. A faixa acima do tabuleiro é a fila.',
+    tut2t: 'Pedir tempo',
+    tut2b: 'Uma peça acesa joga de graça. Uma apagada também, mas isso é pedir tempo: suas peças prontas voltam para a fila.',
+    tut3t: 'O objetivo da noite',
+    tut3b: 'A linha do topo é o objetivo e também diz como se perde. Duas estrelas vencem; se as negras fizerem duas antes, a noite termina.',
+  },
+  ru: {
+    hintReady: 'Светится — бесплатно · тусклая — занять время',
+    hintBorrow: 'Занять время +{n} · готовые фигуры уходят назад',
+    hintBlack: 'Чёрные действуют',
+    hintStuck: 'Эта фигура сейчас не может ходить',
+    warnStar: 'Ещё одна звезда чёрных — и ночь кончится',
+    warnActions: 'Осталось {n} действий',
+    youWord: 'Вы',
+    themWord: 'Чёрные',
+    tutNext: 'Далее',
+    tutSkip: 'Пропустить',
+    tut1t: 'Порядок действий',
+    tut1b: 'Ходов по очереди нет. У каждой фигуры свой запас действия, она ходит, когда он полон. Полоса над доской — это очередь.',
+    tut2t: 'Занять время',
+    tut2b: 'Светящаяся фигура ходит бесплатно. Тусклая тоже может, но это заём: готовые союзники уходят назад в очередь.',
+    tut3t: 'Цель ночи',
+    tut3b: 'Верхняя строка — цель и условие поражения. Две звезды приносят победу; если чёрные соберут две раньше, ночь закончится.',
+  },
+};
+for (const id of Object.keys(EXTRA2)) Object.assign(L[id], EXTRA2[id]);
+
+/* 玩法页第 4 条：把「抢时」写进去，这是玩家最容易卡住的地方 */
+const RULE4 = {
+  en: 'Lit pieces move for free. Dim pieces can move too — that is borrowing time, and it pushes your ready pieces back in the queue.',
+  zh: '亮的棋子免费走。暗的也能走，但那是「抢时」：已就绪的队友会被推回队列。',
+  'zh-TW': '亮的棋子免費走。暗的也能走，但那是「搶時」：已就緒的隊友會被推回隊列。',
+  ja: '光る駒は無料で動ける。暗い駒も動けるが、それは先取りで、準備済みの味方が列の後ろに戻る。',
+  ko: '밝은 기물은 무료로 움직입니다. 어두운 기물도 움직일 수 있지만, 대기 중인 아군이 줄 뒤로 밀립니다.',
+  es: 'Las piezas iluminadas se mueven gratis. Las apagadas también, pero eso es pedir tiempo: tus piezas listas vuelven a la cola.',
+  fr: "Les pièces allumées jouent gratis. Les éteintes aussi, mais c'est un emprunt : vos pièces prêtes reculent dans la file.",
+  de: 'Helle Figuren ziehen gratis. Dunkle auch, aber das ist Zeit leihen: deine bereiten Figuren rutschen zurück.',
+  pt: 'Peças acesas jogam de graça. As apagadas também, mas isso é pedir tempo: suas peças prontas voltam à fila.',
+  ru: 'Светящиеся фигуры ходят бесплатно. Тусклые тоже, но это заём времени: готовые союзники уходят назад в очередь.',
+};
+for (const id of Object.keys(RULE4)) if (L[id] && L[id].rules) L[id].rules[3] = RULE4[id];
+
 
 export function normalizeLocale(raw) {
   const v = String(raw || '').toLowerCase().replace('_', '-');
@@ -998,13 +1199,43 @@ export function createUI(platform) {
     if (!v.result && !v.card) {
       const base = h - safe.bottom;
       const isWhite = v.turn === 'w';
+
+      // 危险提示：先于一切，说明「你再不动就要输了」
+      if (v.warn) {
+        const wtxt = v.warn.kind === 'star'
+          ? T().warnStar
+          : (T().warnActions || '').replace('{n}', String(v.warn.n));
+        ctx.save();
+        const tw = measure(wtxt, 11.5, '600');
+        roundRect(w / 2 - tw / 2 - 12, base - 136, tw + 24, 24, 12);
+        ctx.fillStyle = 'rgba(228,120,96,0.16)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(228,120,96,0.55)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+        text(wtxt, w / 2, base - 124, { size: 11.5, align: 'center', baseline: 'middle', color: '#f0a48c', weight: '600' });
+      }
+
       text(isWhite ? T().yourTurn : T().blackTurn, w / 2, base - 96, {
         size: 15, align: 'center', color: isWhite ? CREAM : DIM, serif: true, weight: '600',
       });
-      const sub = !isWhite ? '···'
-        : v.readyCount > 1 ? T().pick + ' · ' + v.canMove + ' ' + T().canMove
-          : T().pick;
-      text(sub, w / 2, base - 74, { size: 11, align: 'center', color: DIM });
+
+      // 一行说明现在能做什么：亮的是免费，暗的要抢时，抢时多少钱
+      const hint = v.hint || { kind: 'ready' };
+      let sub = T().hintReady;
+      if (!isWhite) sub = T().hintBlack;
+      else if (hint.kind === 'borrow') sub = T().hintBorrow.replace('{n}', hint.n.toFixed(1));
+      text(sub, w / 2, base - 74, {
+        size: 11, align: 'center',
+        color: hint.kind === 'borrow' && isWhite ? GOLD : DIM,
+        weight: hint.kind === 'borrow' && isWhite ? '600' : '400',
+      });
+
+      // 点了枚没路可走的棋子：给一句明确的反馈，不要静默
+      if (v.toast && v.toast.kind === 'stuck' && platform.now() < (v.toast.until || 0)) {
+        text(T().hintStuck, w / 2, base - 54, { size: 10.5, align: 'center', color: '#f0a48c', alpha: 0.9 });
+      }
 
       if (v.inCheck) {
         text(T().check, w / 2, safe.top + 130, { size: 11, align: 'center', color: '#ff6b7a', weight: '700', spacing: 2 });
@@ -1043,6 +1274,13 @@ export function createUI(platform) {
     text(T().goal, x, y - 6, { size: 9, color: GOLD, spacing: 1.7, alpha: 0.85, shadow: 5 });
 
     if (p.kind === 'pips') {
+      // 黑方的进度必须一直可见：这一夜的输法就是「黑方先摘到两颗」
+      text(T().themWord + ' ' + p.theirs + '/' + p.total, x, y + 4, {
+        size: 10, color: TEAL, shadow: 5, alpha: 0.92,
+      });
+      text(T().youWord + ' ' + p.mine + '/' + p.total, x + cw, y - 6, {
+        size: 10, align: 'right', color: GOLD, shadow: 5,
+      });
       for (let i = 0; i < p.total; i++) {
         const cx = x + cw - 12 - i * 22;
         const on = i < p.mine;
@@ -1050,10 +1288,6 @@ export function createUI(platform) {
           size: 15, align: 'center', color: on ? GOLD : 'rgba(244,232,205,0.32)', shadow: 5,
         });
       }
-      const lost = p.total - p.theirs;
-      text(p.mine + '/' + p.total, x + cw - p.total * 22 - 8, y - 4, {
-        size: 10, align: 'right', color: DIM, shadow: 5,
-      });
     } else {
       const val = Math.max(0, Math.min(1, p.value));
       ctx.save();
@@ -1129,9 +1363,15 @@ export function createUI(platform) {
       cy += 12;
     } else if (c.kind === 'fail') {
       parts.push(['big', cy + 42, T().lose, '#c9d2e6']); cy += 52;
-      const bl = wrap(c.brief || '', pw, 12, '400');
-      bl.slice(0, 3).forEach((ln, i) => parts.push(['text', cy + 16 + i * 19, ln]));
-      cy += Math.min(3, bl.length) * 19 + 24;
+      // 第一行必须是「为什么结束」，然后才是关卡说明
+      if (c.why) {
+        const wl = wrap(c.why, pw, 14, '600');
+        wl.slice(0, 3).forEach((ln, i) => parts.push(['reason', cy + 16 + i * 21, ln]));
+        cy += Math.min(3, wl.length) * 21 + 16;
+      }
+      const bl = wrap(c.brief || '', pw, 11.5, '400');
+      bl.slice(0, 3).forEach((ln, i) => parts.push(['text', cy + 14 + i * 18, ln]));
+      cy += Math.min(3, bl.length) * 18 + 22;
       parts.push(['btn', cy, 'retryNight', T().retry, 50]); cy += 50 + 10;
       parts.push(['btn', cy, 'home2', T().home, 44]); cy += 44 + 22;
     } else {
@@ -1176,6 +1416,8 @@ export function createUI(platform) {
         text(pt[2], w / 2, y0, { size: 12.5, align: 'center', color: 'rgba(244,232,205,0.78)' });
       } else if (pt[0] === 'why') {
         text(pt[2], w / 2, y0, { size: 11.5, align: 'center', color: DIM, spacing: 1.1 });
+      } else if (pt[0] === 'reason') {
+        text(pt[2], w / 2, y0, { size: 14, align: 'center', color: '#f0c9a4', weight: '600', serif: true });
       } else if (pt[0] === 'icon') {
         text(pt[2], w / 2 - (boonCount - 1) * 18 + pt[3] * 36, y0, {
           size: 18, align: 'center', color: GOLD, alpha: 0.9,
@@ -1315,6 +1557,55 @@ export function createUI(platform) {
   /* ---------------- 主绘制 ----------------
      弹层叠放顺序：升变 → 菜单 → 结算 → 语言 → 设置
      只有最上层的按钮可点，避免点穿到下面的 HUD 或首页按钮          */
+  /* ---------------- 入夜三页说明（第一次玩才出现） ---------------- */
+  function drawTut(v) {
+    const { w, h } = v;
+    const tut = v.tut;
+    const col = column(w);
+    const cw = Math.min(col.w - 24, 380);
+    const px = (w - cw) / 2;
+
+    ctx.fillStyle = 'rgba(3,6,14,0.86)';
+    ctx.fillRect(0, 0, w, h);
+
+    const texts = [
+      [T().tut1t, T().tut1b, '≡'],
+      [T().tut2t, T().tut2b, '✦'],
+      [T().tut3t, T().tut3b, '★'],
+    ];
+    const page = texts[Math.min(tut.i, texts.length - 1)];
+    const bodyLines = wrap(page[1], cw - 64, 14, '400');
+    const panelH = Math.min(h - 60, 250 + bodyLines.length * 22);
+    const py = (h - panelH) / 2;
+
+    ctx.save();
+    roundRect(px, py, cw, panelH, 22);
+    ctx.fillStyle = 'rgba(9,14,30,0.97)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(232,197,122,0.34)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(232,197,122,0.55)';
+    ctx.fillRect(w / 2 - 22, py + 14, 44, 1);
+
+    // 页码
+    text(String(tut.i + 1).padStart(2, '0') + ' / ' + String(tut.total).padStart(2, '0'),
+      w / 2, py + 40, { size: 9.5, align: 'center', color: GOLD, spacing: 2 });
+
+    text(page[2], w / 2, py + 84, { size: 26, align: 'center', color: GOLD, alpha: 0.9 });
+    text(page[0], w / 2, py + 124, { size: 22, align: 'center', serif: true, weight: '600', color: CREAM });
+    bodyLines.forEach((ln, i) => {
+      text(ln, w / 2, py + 158 + i * 22, { size: 14, align: 'center', color: 'rgba(244,232,205,0.82)' });
+    });
+
+    const last = tut.i >= tut.total - 1;
+    const by = py + panelH - 78;
+    button('tutNext', last ? T().begin : T().tutNext, px + 22, by, cw - 44, 50, { primary: true, size: 15.5, serif: true });
+    text(T().tutSkip, w / 2, by + 66, { size: 11, align: 'center', color: DIM });
+    hits.push({ id: 'tutSkip', x: w / 2 - 46, y: by + 52, w: 92, h: 28 });
+  }
+
   function draw(v) {
     const { w, h } = v;
     ctx.clearRect(0, 0, w, h);
@@ -1334,6 +1625,7 @@ export function createUI(platform) {
       if (v.menu) layers.push(drawMenu);
       if (v.result) layers.push(drawResult);
       if (v.card) layers.push(drawCard);
+      if (v.tut) layers.push(drawTut);
     }
     if (v.langMenu) layers.push(drawLang);
     if (v.opts) layers.push(drawOpts);

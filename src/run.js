@@ -146,8 +146,11 @@ export const NIGHTS = [
       'Без королей и мата: три звезды, две — победа. Любая фигура, вставшая на звезду, забирает её.',
     ),
     fen: '1n4n1/4p2p/8/8/8/8/P3P2P/1N4N1',
-    obj: { type: 'gather', stars: [S('d6'), S('e3'), S('d3')], target: 2 },
-    ai: 2,
+    // 三颗星都摆在「第一步就能踩到」的位置：e3 是 e2 兵向前一步，
+    // c3 / f3 是两只马的第一步。教学夜不该考走位，只该教「什么算摘到星」。
+    obj: { type: 'gather', stars: [S('c3'), S('f3'), S('e3')], target: 2 },
+    ai: 1,
+    bDelay: 3.5,   // 黑方起手多等 3.5 行动值，先把这一夜让给玩家学
   },
   {
     id: 'lantern',
@@ -166,7 +169,8 @@ export const NIGHTS = [
     ),
     fen: '7r/1p5p/2n5/8/P7/8/6PP/R1BQ3R',
     obj: { type: 'escort', lantern: 'a4', target: 1 },
-    ai: 2,
+    ai: 1,
+    bDelay: 2,
   },
   {
     id: 'hunt',
@@ -277,6 +281,7 @@ export function buildNight(run, index) {
   for (const p of st.pieces) {
     p.nextAt = initialOffset(p) + (p.sq & 7) * 0.22;
     if (p.color === 'w') p.nextAt -= 1.2; // 玩家先手
+    if (p.color === 'b' && spec.bDelay) p.nextAt += spec.bDelay;
   }
   st.now = 0;
 
@@ -440,5 +445,83 @@ export function usableFor(state, color, ready) {
   const pool = checked ? state.pieces.filter((p) => p.alive && p.color === color) : ready;
   return pool.filter((p) => p.alive && legalMoves(state, p).length > 0);
 }
+
+/* ---------- 输赢原因（结算卡必须说清楚为什么结束） ---------- */
+export const WHY = {
+  stars: N(
+    'Black gathered two stars before you did.',
+    '黑方先摘到两颗星，这一夜就结束了。',
+    '黑方先摘到兩顆星，這一夜就結束了。',
+    '黒が先に星を二つ集めた。',
+    '흑이 먼저 별 둘을 모았다.',
+    'Las negras reunieron dos estrellas antes que tú.',
+    'Les noirs ont réuni deux étoiles avant vous.',
+    'Schwarz sammelte zuerst zwei Sterne.',
+    'As negras juntaram duas estrelas antes de você.',
+    'Чёрные собрали две звезды раньше вас.',
+  ),
+  lantern: N(
+    'The lantern pawn was captured — the night went out.',
+    '提灯兵被吃掉了，这一夜就灭了。',
+    '提燈兵被吃掉了，這一夜就滅了。',
+    '提灯のポーンが取られ、夜が消えた。',
+    '등불 폰이 잡혀 밤이 꺼졌다.',
+    'Capturaron el peón farol y la noche se apagó.',
+    'Le pion lanterne a été pris — la nuit s\'est éteinte.',
+    'Der Laternenbauer wurde geschlagen — die Nacht erlosch.',
+    'O peão lanterna foi capturado — a noite apagou.',
+    'Фонарного пешку взяли — ночь погасла.',
+  ),
+  limit: N(
+    'You used up every action this night allowed.',
+    '这一夜给你的行动次数用完了。',
+    '這一夜給你的行動次數用完了。',
+    'この夜に許された手数を使い切った。',
+    '이 밤에 주어진 행동을 모두 썼다.',
+    'Agotaste las acciones de esta noche.',
+    'Vous avez épuisé les actions de cette nuit.',
+    'Du hast alle Aktionen dieser Nacht verbraucht.',
+    'Você gastou todas as ações desta noite.',
+    'Вы исчерпали все действия этой ночи.',
+  ),
+  stale: N(
+    'No piece could move — the night froze over.',
+    '没有棋子能动了，这一夜冻住了。',
+    '沒有棋子能動了，這一夜凍住了。',
+    '動ける駒がなくなり、夜が凍りついた。',
+    '움직일 기물이 없어 밤이 얼어붙었다.',
+    'Ninguna pieza podía moverse.',
+    'Plus aucune pièce ne pouvait bouger.',
+    'Keine Figur konnte mehr ziehen.',
+    'Nenhuma peça podia se mover.',
+    'Ни одна фигура не могла ходить.',
+  ),
+  mate: N(
+    'Your king was checkmated.',
+    '你的王被将死了。',
+    '你的王被將死了。',
+    'あなたのキングが詰まされた。',
+    '당신의 킹이 체크메이트되었다.',
+    'Tu rey recibió jaque mate.',
+    'Votre roi a été maté.',
+    'Dein König wurde matt gesetzt.',
+    'Seu rei levou xeque-mate.',
+    'Ваш король получил мат.',
+  ),
+  dawn: N(
+    'Dawn came — but not with you standing.',
+    '天亮了，但棋盘已经交出去了。',
+    '天亮了，但棋盤已經交出去了。',
+    '夜は明けたが、盤は渡した。',
+    '새벽이 왔지만, 판은 넘겨주었다.',
+    'Amaneció, pero el tablero ya no era tuyo.',
+    'L\'aube s\'est levée, mais le plateau était perdu.',
+    'Der Morgen kam — doch das Brett war verloren.',
+    'Amanheceu, mas o tabuleiro já era deles.',
+    'Рассвет пришёл — но доска была уже не ваша.',
+  ),
+};
+
+export const whyText = (why, lang) => (WHY[why] ? tx(WHY[why], lang) : '');
 
 export { S as sqOf, TEMPO };
