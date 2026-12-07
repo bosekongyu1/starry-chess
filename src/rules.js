@@ -66,7 +66,8 @@ export function createGame() {
     // 行动序
     now: 0,
     queue: [],       // 预备的行动事件 {piece, at}
-    result: null,    // null | {winner:'w'|'b'|'draw', reason:'mate'|'stale'|'fifty'|'material'|'resign'}
+    result: null,    // null | {winner:'w'|'b', reason:...} | {winner:null, reason:...}
+    reps: {},        // 局面指纹 → 出现次数（三次重复和棋）
     obj: null,       // 远征目标：{type, stars, lantern, target, ...}
     mods: null,      // 星象增益：{enemyTempo, swiftKnight, widePawn, ...}
     actions: 0,      // 已经发生的行动数（双方合计）
@@ -80,6 +81,7 @@ export function createGame() {
     add(s, { type: 'p', color: 'b', sq: 48 + f }, 0);
     add(s, { type: back[f], color: 'b', sq: 56 + f }, 0);
   }
+  countPosition(s);   // 开局局面也算一次：同一个局面出现三次即可判和
   return s;
 }
 
@@ -98,6 +100,7 @@ export function blankGame() {
     now: 0,
     queue: [],
     result: null,
+    reps: {},
     obj: null,
     mods: null,
     actions: 0,
@@ -118,6 +121,7 @@ export function loadFen(fen) {
       f++;
     }
   }
+  countPosition(s);
   return s;
 }
 
@@ -375,6 +379,89 @@ export function hasLegal(s, color) {
   return false;
 }
 
+/* ---------- 和棋判定：三次重复 / 五十步 / 子力不足 ---------- */
+
+/* 局面指纹：棋子摆放 + 易位权 + 有意义的吃过路兵格。
+   行动序里没有「轮到谁」，所以指纹里不含行棋方。
+   过路兵只在真能吃的时候才写进指纹，否则「吃过路兵的机会用掉了」
+   会把同一个局面算成两个，重复次数永远到不了三。 */
+export function positionKey(s) {
+  let k = '';
+  for (let sq = 0; sq < 64; sq++) {
+    const p = s.board[sq];
+    if (!p || !p.alive) { k += '.'; continue; }
+    k += p.color === 'w' ? p.type.toUpperCase() : p.type;
+  }
+  const c = s.castle;
+  k += '|' + (c.w.k ? 'K' : '') + (c.w.q ? 'Q' : '') + (c.b.k ? 'k' : '') + (c.b.q ? 'q' : '');
+  if (s.ep >= 0) {
+    // 只有敌方兵站在能吃过路兵的位置上，这个 ep 才算局面的一部分
+    const dir = s.lastMove && s.lastMove.piece && s.lastMove.piece.color === 'w' ? 1 : -1;
+    const f = s.ep & 7;
+    const r = s.ep >> 3;
+    let real = false;
+    for (const df of [-1, 1]) {
+      const p = at(s, (r + dir) * 8 + f + df);
+      if (p && p.alive && p.type === 'p') real = true;
+    }
+    if (real) k += '|ep' + f;
+  }
+  return k;
+}
+
+const BISHOP_SQ = (sq) => (fileOf(sq) + rankOf(sq)) % 2;
+
+/* 子力不足：双方只剩王；或王 + 单马/单象；或双方各一象且同色格。
+   没有王的残局（远征的摘星 / 护灯）不适用——那里本来就没有王。 */
+export function insufficientMaterial(s) {
+  const wk = kingOf(s, 'w');
+  const bk = kingOf(s, 'b');
+  if (!wk || !bk) return false;
+  const rest = s.pieces.filter((p) => p.alive && p.type !== 'k');
+  if (!rest.length) return true;
+  if (rest.length === 1) return rest[0].type === 'n' || rest[0].type === 'b';
+  if (rest.length === 2 && rest[0].type === 'b' && rest[1].type === 'b' && rest[0].color !== rest[1].color) {
+    return BISHOP_SQ(rest[0].sq) === BISHOP_SQ(rest[1].sq);
+  }
+  // 王 + 双马对王：将不死，属于死局
+  if (rest.length === 2 && rest[0].type === 'n' && rest[1].type === 'n' && rest[0].color === rest[1].color) {
+    return true;
+  }
+  return false;
+}
+
+/* 记一次局面出现，返回这是第几次 */
+export function countPosition(s) {
+  if (!s.reps) s.reps = {};
+  const k = positionKey(s);
+  s.reps[k] = (s.reps[k] || 0) + 1;
+  return s.reps[k];
+}
+
+/* 只做和棋判定，不改局面（将死 / 逼和已经在 applyMove 里定了） */
+export function settleDraw(s) {
+  if (s.result) return s.result;
+  if (insufficientMaterial(s)) { s.result = { winner: null, reason: 'material' }; return s.result; }
+  // 五十步（这里没有「回合」，所以按 100 个半回合算，即双方各 50 步）
+  if (s.halfmove >= 100) { s.result = { winner: null, reason: 'fifty' }; return s.result; }
+  const n = countPosition(s);
+  if (n >= 3) { s.result = { winner: null, reason: 'repetition' }; return s.result; }
+  return null;
+}
+
+/* 认输 / 双方同意和棋（UI 用） */
+export function resignGame(s, color) {
+  if (s.result) return s.result;
+  s.result = { winner: color === 'w' ? 'b' : 'w', reason: 'resign' };
+  return s.result;
+}
+
+export function agreeDraw(s) {
+  if (s.result) return s.result;
+  s.result = { winner: null, reason: 'agreement' };
+  return s.result;
+}
+
 /* ---------- 执行 ---------- */
 export function applyMove(s, move, promoType) {
   const piece = s.board[move.from];
@@ -433,9 +520,9 @@ export function applyMove(s, move, promoType) {
     if (captured.sq === homeRank * 8) s.castle[captured.color].q = false;
   }
 
-  // 升变
+  // 升变（只允许后 / 车 / 象 / 马，不能升成王）
   if (move.promo) {
-    const t = promoType || 'q';
+    const t = promoType === 'r' || promoType === 'b' || promoType === 'n' ? promoType : 'q';
     piece.type = t;
     info.promo = t;
   }
@@ -467,6 +554,8 @@ export function applyMove(s, move, promoType) {
     if (info.check) s.result = { winner: piece.color, reason: 'mate' };
     else s.result = { winner: null, reason: 'stale' };
   }
+  // 将死 / 逼和优先；都没发生才去看三次重复、五十步、子力不足
+  if (!s.result) settleDraw(s);
   return info;
 }
 
@@ -542,6 +631,7 @@ export function cloneState(s) {
     mods: s.mods ? Object.assign({}, s.mods) : null,
     actions: s.actions || 0,
     mine: s.mine || 0,
+    reps: Object.assign({}, s.reps || {}),
   };
   // 重建 board 指向副本里的棋子对象
   const byId = new Map(c.pieces.map((p) => [p.id, p]));

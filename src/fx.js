@@ -183,5 +183,15 @@ export function createFX(scene) {
     }
   }
 
-  return { spawn, update, get count() { return bursts.length + rings.length; } };
+  /* 终局庆祝：整盘洒一层星光，约一秒（只是粒子，不碰任何规则） */
+  function celebrate(positions) {
+    const spot = positions && positions.length ? positions : [{ x: 0, y: 0, z: 0 }];
+    for (let i = 0; i < spot.length; i++) {
+      const p = spot[i];
+      particles(p, { n: 12, spd: 1.1, up: 3.4, life: 1.05, size: 0.15, color: 0xffeab8 }, 0xfff3d0);
+      if (i % 2 === 0) shock(p, 0xffe9b0, 1.5, 0.55, 0.06);
+    }
+  }
+
+  return { spawn, celebrate, update, get count() { return bursts.length + rings.length; } };
 }

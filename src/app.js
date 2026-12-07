@@ -3,6 +3,7 @@
    ============================================================ */
 import {
   createGame, legalMoves, applyMove, applyAction, inCheck, cloneState, TEMPO,
+  resignGame, agreeDraw, evaluate,
 } from './rules.js';
 import { chooseMove, chooseAction, dangerMoves, tempoCost, initialOffset } from './ai.js';
 import {
@@ -123,6 +124,11 @@ export function start(platform) {
   let lastTapAt = 0;
   let lastTapX = 0;
   let lastTapY = 0;
+  let elapsed = 0;             // 本局净用时（秒）：弹层/玩法页/结算期间不计
+  let comboUntil = 0;          // 连吃提示的消失时刻
+  let comboCount = 0;          // 连续吃子手数
+  let comboColor = null;
+  let lessonSnap = null;       // 教学关：一步之前的样子，走错就退回去
   let timerHandle = null;
   let demo = null;             // { g, n, timer, actor }
   let aiPaused = false;        // 截图脚本用：暂停 AI 自动应招
@@ -132,12 +138,21 @@ export function start(platform) {
   let lesson = null;           // 教学关：{ i, step }
   let spec = null;             // 当前夜的关卡定义
   let card = null;             // 浮层卡：brief / clear / fail / done
+  let cardSeq = 0;             // 延时上卡的序号，防止旧卡盖到新的一夜上
+  let _stepN = 0;              // 验收用：step() 被调用次数与最近一次出口
   let nightTimer = null;
   let ambientStarted = false;  // 环境音是否已在用户手势里启动
 
   function later(fn, ms) {
     clearTimeout(timerHandle);
     timerHandle = setTimeout(fn, (ms || 0) * speedMul);
+  }
+
+  /* 任何盖住棋盘的界面（菜单 / 升变 / 玩法 / 设置 / 结算）都要把时钟和 AI 一起冻住，
+     关掉之后再接着走。以前打开「玩法」AI 照样在背后连走，回来已经输了。 */
+  function frozenNow() {
+    return view.screen !== 'game' || menuOpen || promoOpen || view.menu || view.promo
+      || view.opts || view.langMenu || view.result || !!card;
   }
 
   /* ---------- 时间轴 ---------- */
@@ -192,6 +207,24 @@ export function start(platform) {
     view.tally = tally;
     view.screen = 'game';
     view.opts = false;
+    /* 重开必须是全新的一块盘：任何上一局的残留都得清掉 */
+    elapsed = 0;
+    view.elapsed = 0;
+    checkCache = false;
+    comboCount = 0;
+    comboColor = null;
+    comboUntil = 0;
+    view.combo = null;
+    view.toast = null;
+    view.warn = null;
+    view.borrowFlash = null;
+    view.hint = { kind: 'ready' };
+    view.inCheck = false;
+    view.readyCount = 0;
+    lastTapAt = 0;
+    lastTapX = 0;
+    lastTapY = 0;
+    pendingPromo = null;
 
     for (const p of s.pieces) {
       p.nextAt = initialOffset(p) + (p.sq & 7) * 0.22;
@@ -222,6 +255,7 @@ export function start(platform) {
   }
 
   function openNight(index) {
+    cardSeq += 1;
     stopDemo();
     clearTimeout(timerHandle);
     burstColor = null;
@@ -275,6 +309,14 @@ export function start(platform) {
       brief: tx(spec.brief, ui.lang),
       difficulty: run.difficulty,
     };
+    // 教学关的指引线跟着镜头走：每帧重算 from/to 的屏幕坐标
+    if (lesson && view.lesson) {
+      const LL = LESSONS[lesson.i];
+      const st = LL.steps[Math.min(lesson.step, LL.steps.length - 1)];
+      view.lesson.fromAt = scene.sqScreen(sqOf(st.piece), W, H);
+      view.lesson.toAt = (st.to || []).map((n) => scene.sqScreen(sqOf(n), W, H));
+    }
+
     view.card = card;
     platform.audio.play('slam');
   }
@@ -294,6 +336,7 @@ export function start(platform) {
     platform.audio.play(win ? 'win' : 'slam');
     platform.vibrate(win ? 30 : 45);
     scene.setStars(s.obj);
+    if (win) celebrateBoard();
 
     if (!win) {
       // 输也要说清楚输在哪一步：结算卡第一行是原因，不是关卡简介
@@ -321,7 +364,14 @@ export function start(platform) {
     } else {
       card = { kind: 'clear', mine: s.mine, boons: pickBoons(), picked: -1 };
     }
-    view.card = card;
+    // 胜利：全盘星光先亮一会儿，再让结算卡盖上来（卡片会遮住庆祝）
+    const made = card;
+    const seq = ++cardSeq;
+    card = null;
+    view.card = null;
+    setTimeout(() => {
+      if (!card && !view.card && cardSeq === seq) { card = made; view.card = card; }
+    }, 950 * speedMul);
   }
 
   function pickBoons() {
@@ -349,6 +399,7 @@ export function start(platform) {
 
   function retryNight() {
     if (!run) return;
+    cardSeq += 1;
     card = null;
     view.card = null;
     openNight(run.night);
@@ -414,8 +465,11 @@ export function start(platform) {
   }
 
   function step() {
+    _stepN += 1;
     if (lesson) return;               // 教学关由玩家一步一步推进，引擎不介入
     if (card) return;
+    if (phase === 'over') return;      // 已经结算：别再开新一手，否则会盖掉结算卡
+    if (frozenNow()) { advance(260); return; }   // 被弹层挡住：原地等，解冻后自动续上
     if (s && s.result && run && ignoresStalemate(spec) && s.result.reason === 'stale') s.result = null;
     if (!s || s.result) { endGame(); return; }
     const alive = s.pieces.filter((p) => p.alive);
@@ -427,6 +481,8 @@ export function start(platform) {
       for (const p of alive) if (p.alive && p.nextAt < t) t = p.nextAt;
       if (t === Infinity) { endGame(); return; }
       if (t > s.now) s.now = t;
+      // 守夜：天亮在这一刻就可以结算，不必等玩家再动一步
+      if (run && s.obj && s.obj.type === 'hold' && s.now >= s.obj.target && checkRun()) return;
 
       const readyW = alive.filter((p) => p.alive && p.color === 'w' && p.nextAt <= s.now + 1e-6);
       const readyB = alive.filter((p) => p.alive && p.color === 'b' && p.nextAt <= s.now + 1e-6);
@@ -491,7 +547,9 @@ export function start(platform) {
     return state.pieces.filter((p) => p.alive && p.color === color && legalMoves(state, p).length > 0);
   }
 
+  let _bw = 0;
   function beginWhite(usable) {
+    _bw += 1;
     phase = 'white';
     checkCache = inCheck(s, 'w');
     // 就绪 = 免费；被将军时必须能应招，所以那时全部免费。
@@ -525,12 +583,20 @@ export function start(platform) {
     if (checkCache) placeCheckRing(s, 'b');
     buildTimeline();
     if (aiPaused) return;
-    /* 连走提速：行动序下 AI 偶尔会连走好几手，第 3 手起加快，避免玩家干等 */
+    scheduleAI(usable);
+  }
+
+  /* 连走提速：行动序下 AI 偶尔会连走好几手，第 3 手起加快，避免玩家干等。
+     被弹层挡住时只是把自己往后挪，不丢回合。 */
+  function scheduleAI(usable) {
     later(() => {
+      if (!s || s.result) { endGame(); return; }
+      if (frozenNow()) { scheduleAI(usable); return; }
       const lvl = run && spec
         ? Math.max(1, Math.min(4, (spec.ai || 2) + ((run.difficulty || 1) - 1)))
         : LEVEL;
-      const pick = chooseAction(s, 'b', usable, lvl);
+      const alive = usable.filter((p) => p.alive && legalMoves(s, p).length);
+      const pick = chooseAction(s, 'b', alive.length ? alive : usable, lvl);
       if (!pick) { endGame(); return; }
       doMove(pick.piece, pick.m);
     }, blackStreak >= 2 ? 210 : 420);
@@ -693,8 +759,14 @@ export function start(platform) {
     const actorColor = piece.color;
     if (burstColor === actorColor) burstCount += 1;
     else { burstColor = actorColor; burstCount = 1; }
+    if (lesson && !lessonSnap) lessonSnap = cloneState(s);
     const borrowCost = piece.color === 'w' && phase === 'white' ? borrowGapOf(piece) : 0;
     const info = applyAction(s, move, promoType); // 走子 + 回气 + 星象，一条路径
+
+    /* 通用和棋规则（五十步 / 三次重复 / 子力不足）对正式对局成立，
+       但教学局是残局题、远征夜有自己的胜负条件，都不该被它提前判和。 */
+    if (lesson) s.result = null;
+    else if (run && s.result && !s.result.winner) s.result = null;
 
     // 抢时：动用了还没就绪的棋子，已就绪的队友被推回队列
     if (borrowCost > 0) {
@@ -710,9 +782,22 @@ export function start(platform) {
       view.tally = tally;
       const cap = info.captured;
       fx.spawn(cap.type, scene.sqPos(targetSq), cap.color === 'w' ? 0xfff0cc : 0x9fd8ff);
-      platform.audio.play('capture');
-      platform.vibrate(18);
+      // 吃子分级：吃到大子（后/车）声音更重，吃小兵轻一点
+      const heavy = cap.type === 'q' || cap.type === 'r';
+      platform.audio.play(heavy ? 'captureBig' : 'capture');
+      platform.vibrate(heavy ? 26 : 16);
+      scene.shake(heavy ? 0.055 : 0.03);
+      // 连续两步吃子 → 中央闪一下「连吃！」
+      if (comboColor === info.piece.color) comboCount += 1;
+      else { comboColor = info.piece.color; comboCount = 1; }
+      if (comboCount >= 2 && info.piece.color === 'w') {
+        comboUntil = platform.now() + 1100;
+        view.combo = { n: comboCount, until: comboUntil };
+        platform.audio.play('combo');
+      }
     } else {
+      comboCount = 0;
+      comboColor = info.piece.color;
       platform.audio.play('move');
     }
 
@@ -727,8 +812,13 @@ export function start(platform) {
 
     const other = info.piece.color === 'w' ? 'b' : 'w';
     checkCache = inCheck(s, other);
-    if (checkCache) placeCheckRing(s, other);
-    else scene.checkRing.visible = false;
+    if (checkCache) {
+      placeCheckRing(s, other);
+      // 被将的那枚王发红脉冲：不看提示行也知道自己有事了
+      const k = s.pieces.find((p) => p.alive && p.type === 'k' && p.color === other);
+      if (k) scene.flashPiece(k.id);
+      platform.vibrate(12);
+    } else scene.checkRing.visible = false;
 
     buildTimeline();
     if (run) {
@@ -737,11 +827,11 @@ export function start(platform) {
       if (checkRun()) return;
     }
 
+    if (lesson) { later(() => afterLessonMove(move), 420); return; }
     if (s.result) {
       later(() => endGame(), 620);
       return;
     }
-    if (lesson) { later(() => afterLessonMove(move), 420); return; }
     advance(330);
   }
 
@@ -795,14 +885,37 @@ export function start(platform) {
     const win = r.winner === 'w';
     const draw = !r.winner;
     view.status = win ? 'win' : draw ? 'draw' : 'lose';
-    view.result = { win, draw, reason: r.reason };
+    const pay = {
+      win,
+      draw,
+      reason: r.reason,
+      giveUp: !!r.giveUp,
+      elapsed: Math.round(elapsed),
+      ply: view.ply,
+      w: tally.w,
+      b: tally.b,
+    };
+    view.result = pay;
     platform.audio.play(win ? 'win' : 'slam');
     platform.vibrate(win ? 30 : 40);
+    if (win) {
+      celebrateBoard();
+      // 将死的全盘星光先亮 900ms，再让结算卡盖上来
+      view.result = null;
+      setTimeout(() => { if (!view.result && phase === 'over') view.result = pay; }, 900 * speedMul);
+    }
 
     const rec = platform.storage.get('starry3d', { wins: 0, games: 0 });
     rec.games = (rec.games || 0) + 1;
     if (win) rec.wins = (rec.wins || 0) + 1;
     platform.storage.set('starry3d', rec);
+  }
+
+  /* 全盘星光：胜利/将死时整块棋盘亮一下，约一秒 */
+  function celebrateBoard() {
+    const spots = [];
+    for (let sq = 0; sq < 64; sq += 4) spots.push(scene.sqPos(sq));
+    fx.celebrate(spots);
   }
 
   /* ---------- 首页 ---------- */
@@ -837,6 +950,94 @@ export function start(platform) {
   }
 
   /* ---------- 输入 ---------- */
+  /* 点到盘外一点点也别浪费：取最近的格心（46px 内），手机上非常有用 */
+  function snapSquare(x, y) {
+    let best = -1;
+    let bd = Infinity;
+    for (let sq = 0; sq < 64; sq++) {
+      const pt = scene.sqScreen(sq, W, H);
+      const d = (pt[0] - x) * (pt[0] - x) + (pt[1] - y) * (pt[1] - y);
+      if (d < bd) { bd = d; best = sq; }
+    }
+    return bd <= 46 * 46 ? best : -1;
+  }
+
+  /* 一次点按的落点候选：棋子/星星给的格子，棋盘平面给的格子，最近格心兜底 */
+  function tapCandidates(hit, x, y) {
+    const list = [];
+    if (hit.on === 'piece' || hit.on === 'star') list.push(hit.sq);
+    if (hit.plane >= 0) list.push(hit.plane);
+    if (hit.sq >= 0) list.push(hit.sq);
+    const near = snapSquare(x, y);
+    if (near >= 0) list.push(near);
+    return list;
+  }
+
+  /* 点到的那一格上站着谁（子被 raycast 漏掉时的兜底：点格子也该选中它） */
+  function ownOnSquare(sq) {
+    if (!s || sq < 0) return null;
+    const p = s.board[sq];
+    return p && p.alive && p.color === 'w' ? p : null;
+  }
+
+  function tryTapBoard(x, y, isDouble) {
+    const hit = scene.pick(x, y, W, H);
+    let piece = hit.id >= 0 && s ? s.pieces.find((p) => p.id === hit.id && p.alive) : null;
+    if (!piece && hit.plane >= 0) piece = ownOnSquare(hit.plane);
+
+    // 1) 点到自己的棋子（点在头上也算）：选中 / 换选
+    if (piece && piece.color === 'w') {
+      if (legalMoves(s, piece).length) {
+        if (selected === piece) {
+          /* 已经选中它了。这时点它自己多半是在点它挡住的那一格（升变格、落点），
+             所以先当落点试一次，再当作「重复点自己」忽略。 */
+          for (const c of tapCandidates(hit, x, y)) {
+            const mv = moves.find((m) => m.to === c);
+            if (mv) { doMove(selected, mv); return; }
+          }
+          return;
+        }
+        select(piece);
+        platform.audio.play('move');
+        return;
+      }
+      /* 这枚棋子现在动不了。它多半只是挡住了身后那一格：
+         先把「它挡着的那一格」上的棋子当成真目标，再把那一格当成落点。 */
+      const under = hit.plane >= 0 && s.board[hit.plane] && s.board[hit.plane].alive
+        ? s.board[hit.plane] : null;
+      if (under && under !== piece && under.color === 'w' && legalMoves(s, under).length) {
+        if (selected !== under) select(under);
+        platform.audio.play('move');
+        return;
+      }
+      if (selected) {
+        for (const c of tapCandidates(hit, x, y)) {
+          const mv = moves.find((m) => m.to === c);
+          if (mv) { doMove(selected, mv); return; }
+        }
+      }
+      view.toast = { kind: 'stuck', until: platform.now() + 1700 };
+      scene.shake(0.02);
+      platform.vibrate(8);
+      return;
+    }
+
+    // 2) 已经选中了，点是落点
+    if (selected) {
+      for (const c of tapCandidates(hit, x, y)) {
+        const mv = moves.find((m) => m.to === c);
+        if (mv) { doMove(selected, mv); return; }
+      }
+      // 点空处取消选中；错点给一次轻微抖动，让「点到了但不行」有个回应
+      clearSelect();
+      scene.shake(0.018);
+      return;
+    }
+
+    // 3) 什么都没选中、也不是自己的棋子 → 双击回正（与右上角按钮同一行为）
+    if (isDouble) scene.resetCamera();
+  }
+
   platform.onInput((type, x, y, n) => {
     if (type === 'drag') { scene.orbit(n.dx, n.dy); return; }
     if (type === 'wheel') { scene.zoom(n); return; }
@@ -846,16 +1047,16 @@ export function start(platform) {
     if (!ambientStarted) { ambientStarted = true; platform.audio.ambient(); }
 
     const now = platform.now();
-    const isDouble = now - lastTapAt < 300 && Math.abs(x - lastTapX) < 30 && Math.abs(y - lastTapY) < 30;
+    const isDouble = now - lastTapAt < 320 && Math.abs(x - lastTapX) < 34 && Math.abs(y - lastTapY) < 34;
     lastTapAt = now;
     lastTapX = x;
     lastTapY = y;
 
-    const hit = ui.hit(x, y);
-    if (hit) { handleHit(hit); return; }
+    const hitBtn = ui.hit(x, y);
+    if (hitBtn) { handleHit(hitBtn); return; }
 
-    if (view.opts) { view.opts = false; return; }
-    if (view.langMenu) { view.langMenu = false; return; }
+    if (view.opts) { view.opts = false; resumeClock(); return; }
+    if (view.langMenu) { view.langMenu = false; resumeClock(); return; }
 
     if (view.screen === 'lessons') return;
 
@@ -866,38 +1067,50 @@ export function start(platform) {
     }
     if (view.screen !== 'game') return;
 
-    if (isDouble && !menuOpen && !promoOpen && !view.result) {
-      scene.resetCamera();
-      return;
-    }
-
-    if (menuOpen || promoOpen || view.result) return;
+    if (menuOpen || promoOpen || view.result || card) return;
+    if (lesson) { tryLessonTap(x, y); return; }
     if (phase !== 'white') return;
 
-    const sq = scene.squareAt(x, y, W, H);
-    if (sq < 0) return;
-
-    const p = s.board[sq];
-    if (p && p.alive && p.color === 'w') {
-      // 以前这里只认 readyIds，点别的棋子会被悄悄换成「该动的那枚」——
-      // 玩家点马却动了兵，这就是「不能自己选棋子」的来源。现在任意己方棋子都能点。
-      if (!legalMoves(s, p).length) {
-        view.toast = { kind: 'stuck', until: platform.now() + 1700 };
-        return;
-      }
-      if (selected === p) return;
-      select(p);
-      return;
-    }
-
-    if (selected) {
-      const mv = moves.find((m) => m.to === sq);
-      if (mv) { doMove(selected, mv); return; }
-      clearSelect();
-    }
+    tryTapBoard(x, y, isDouble);
   });
 
   /* ---------- 第一课：九个教学关 ---------- */
+  function lessonNudge() {
+    scene.shake(0.03);
+    view.toast = { kind: 'nudge', until: platform.now() + 1500 };
+    platform.audio.play('move');
+    platform.vibrate(10);
+  }
+
+  /* 教学关的点按：任意己方棋子都能点，点错给抖动，不会有「点了没反应」 */
+  function tryLessonTap(x, y) {
+    if (!lesson || !s) return;
+    const hit = scene.pick(x, y, W, H);
+    let piece = hit.id >= 0 ? s.pieces.find((p) => p.id === hit.id && p.alive) : null;
+    if (!piece && hit.plane >= 0) piece = ownOnSquare(hit.plane);
+    if (piece && piece.color === 'w') {
+      if (!legalMoves(s, piece).length) { lessonNudge(); return; }
+      if (selected === piece) {
+        for (const c of tapCandidates(hit, x, y)) {
+          const mv = moves.find((m) => m.to === c);
+          if (mv) { doMove(selected, mv); return; }
+        }
+        return;
+      }
+      select(piece);
+      platform.audio.play('move');
+      return;
+    }
+    // 落点优先于「点到黑子」：吃子本来就是点对方那枚
+    if (selected) {
+      for (const c of tapCandidates(hit, x, y)) {
+        const mv = moves.find((m) => m.to === c);
+        if (mv) { doMove(selected, mv); return; }
+      }
+    }
+    lessonNudge();
+  }
+
   const LESSON_KEY = 'sc_lessons';
 
   function lessonDoneList() {
@@ -989,6 +1202,11 @@ export function start(platform) {
     view.toast = null;
     view.borrowFlash = null;
     view.warn = null;
+    elapsed = 0;
+    view.elapsed = 0;
+    comboCount = 0;
+    comboColor = null;
+    view.combo = null;
     scene.syncPieces(s.pieces);
     scene.clearHighlights();
     scene.selRing.visible = false;
@@ -1029,6 +1247,21 @@ export function start(platform) {
       // 只有讲「行动序 / 抢时」的两关才需要导轨
       rail: L.id === 'walk' || L.id === 'borrow',
     };
+    /* 就绪光环：以前这里只把 phase 设成 white，从不设 readyIds，
+       课上写着「亮着的棋子已经就绪」，屏幕上却没有任何东西亮 —— 这就是「零反馈」。 */
+    const litSqs = (L.ready && L.ready.length ? L.ready : [step.piece]).map(sqOf);
+    readyIds = new Set();
+    for (const n of litSqs) {
+      const q = s.board[n];
+      if (q && q.alive && q.color === 'w') readyIds.add(q.id);
+    }
+    view.readyCount = readyIds.size;
+
+    // 星标已由 3D 层给出；2D 再补一条「从哪到哪」的指引，字和线一起说
+    view.lesson.fromSq = sqOf(step.piece);
+    view.lesson.toSqs = (step.to || []).map(sqOf);
+    view.lesson.hintKind = 'step';
+
     buildTimeline();
     const p = s.board[sqOf(step.piece)];
     if (p && p.alive) select(p);
@@ -1043,10 +1276,17 @@ export function start(platform) {
     const step = L.steps[Math.min(lesson.step, L.steps.length - 1)];
     const ok = stepDone(step, s, move) && (step.kind !== 'safe' || !inCheck(s, 'w'));
     if (!ok) {
-      view.toast = { kind: 'nudge', until: platform.now() + 1800 };
+      // 走错了：把这一步退回去，棋盘抖动 + 一句话，再重新点亮该动的那枚
+      if (lessonSnap) {
+        s = lessonSnap;
+        lessonSnap = null;
+        scene.syncPieces(s.pieces);
+      }
+      lessonNudge();
       applyLessonStep();
       return;
     }
+    lessonSnap = null;
     platform.audio.play('capture');
     if (lesson.step + 1 < L.steps.length) {
       lesson.step += 1;
@@ -1067,6 +1307,50 @@ export function start(platform) {
     platform.vibrate(24);
   }
 
+  /* 关掉弹层之后把行动序接上（这时才允许 AI 继续） */
+  function resumeClock() {
+    if (!s || view.result || card || lesson) return;
+    if (phase === 'white' || phase === 'black') step();
+  }
+
+  /* 认输：自由对弈算这局输了；远征里等于放弃这一夜 */
+  function resign() {
+    menuOpen = false;
+    view.menu = false;
+    if (!s) return;
+    if (run) {
+      finishNight(false, 'resign');
+      return;
+    }
+    resignGame(s, 'w');
+    s.result.giveUp = true;
+    endGame();
+  }
+
+  /* 求和：AI 看局面决定收不收（明显亏的时候才收），拒绝也给一句回话 */
+  function offerDraw() {
+    if (!s || view.result || phase === 'over') return;
+    menuOpen = false;
+    view.menu = false;
+    if (run) {
+      view.toast = { kind: 'noDraw', until: platform.now() + 2000 };
+      resumeClock();
+      return;
+    }
+    // 只有在明显落后、且棋局已经走开的时候才接受和棋：
+    // 开局就主动求和也能白拿半分的话，这个按钮就成了免输键。
+    const ev = evaluate(s, 'b');            // 正数 = 黑方占优
+    const accept = view.ply >= 24 && ev <= -60;
+    if (accept) {
+      agreeDraw(s);
+      endGame();
+      return;
+    }
+    view.toast = { kind: 'drawNo', until: platform.now() + 2000 };
+    platform.audio.play('slam');
+    resumeClock();
+  }
+
   function handleHit(id) {
     if (id === 'lessons') { openLessons(); return; }
     if (id === 'lessonsBack') { goHome(); return; }
@@ -1084,7 +1368,7 @@ export function start(platform) {
     if (id.startsWith('lang:')) { setLang(id.slice(5)); view.langMenu = false; return; }
     if (id === 'lang') { view.langMenu = !view.langMenu; return; }
     if (id === 'opts') { view.opts = true; return; }
-    if (id === 'optsClose') { view.opts = false; return; }
+    if (id === 'optsClose') { view.opts = false; resumeClock(); return; }
     if (id === 'qHigh') { setQuality('high'); return; }
     if (id === 'qLow') { setQuality('low'); return; }
     if (id === 'sOn') { setSound(true); return; }
@@ -1104,17 +1388,11 @@ export function start(platform) {
     if (id === 'retryNight') { retryNight(); return; }
     if (id === 'againRun') { startRun(run ? run.difficulty : 1); return; }
     if (id.startsWith('power:')) { usePower(id.slice(6)); return; }
-    if (id === 'wave') {
-      // 第二模式是独立页面（独立模块、独立渲染层），跳过去就行
-      stopDemo();
-      location.href = './wave.html';
-      return;
-    }
     if (id === 'how') { stopDemo(); view.howFrom = 'home'; view.screen = 'how'; return; }
     if (id === 'back') {
       if (view.langMenu) { view.langMenu = false; return; }
       if (view.screen === 'how') {
-        if (view.howFrom === 'game') view.screen = 'game';
+        if (view.howFrom === 'game') { view.screen = 'game'; resumeClock(); }
         else if (view.howFrom === 'lessons') openLessons();
         else showHome();
         return;
@@ -1124,7 +1402,9 @@ export function start(platform) {
     }
     if (id === 'reset') { scene.resetCamera(); return; }
     if (id === 'menu') { menuOpen = true; view.menu = true; return; }
-    if (id === 'resume') { menuOpen = false; view.menu = false; return; }
+    if (id === 'resume') { menuOpen = false; view.menu = false; resumeClock(); return; }
+    if (id === 'resign') { resign(); return; }
+    if (id === 'offerDraw') { offerDraw(); return; }
     if (id === 'restart') { if (run) retryNight(); else newGame(); return; }
     if (id === 'how2') { menuOpen = false; view.menu = false; view.howFrom = 'game'; view.screen = 'how'; return; }
     if (id === 'lessonMenu') { menuOpen = false; view.menu = false; openLessons(); return; }
@@ -1164,6 +1444,12 @@ export function start(platform) {
     const dt = Math.min(0.06, Math.max(0, (t - prev) / 1000));
     prev = t;
     view.t = t / 1000;
+
+    /* 用时：只有真在下棋时才走表。菜单 / 玩法 / 升变 / 结算都停表。 */
+    if (view.screen === 'game' && s && phase !== 'over' && !frozenNow()) elapsed += dt;
+    view.elapsed = elapsed;
+    if (view.combo && platform.now() > view.combo.until) view.combo = null;
+    if (view.toast && view.toast.until && platform.now() > view.toast.until) view.toast = null;
 
     if (view.screen === 'home') {
       homeT += dt;
@@ -1206,6 +1492,7 @@ export function start(platform) {
     view.readyCount = readyIds.size;
     view.canMove = readyIds.size;
     view.canUndo = history.length > 0 && !promoOpen && !menuOpen && !lesson;
+    view.canDraw = !!s && !lesson && !run && view.screen === 'game' && !view.result && phase !== 'over';
     view.inCheck = view.screen === 'game' ? checkCache : false;
     if (view.screen === 'game' && !view.result) {
       view.status = phase === 'black' ? 'black' : 'white';
@@ -1225,6 +1512,21 @@ export function start(platform) {
     setLang, setQuality, setSound, undo,
     // 仅用于自动化截图/验收：直接呈现某个弹层
     debug: {
+      press: (id) => { handleHit(id); return view.screen; },
+      hits: () => ui.buttons(),
+      view: () => view,
+      tapSq: (sq) => {
+        const [x, y] = scene.sqScreen(sq, W, H);
+        const p = scene.squareAt(x, y, W, H);
+        return { x, y, sq: p };
+      },
+      pickAt: (x, y) => scene.pick(x, y, W, H),
+      counters: () => ({ beginWhite: _bw, stepCalls: _stepN }),
+      /* 棋子头顶（比格心高一点）：触摸命中要能认出来 */
+      headSq: (sq) => {
+        const [x, y] = scene.sqScreen(sq, W, H);
+        return { x, y: y - 18, pick: scene.pick(x, y - 18, W, H) };
+      },
       result: (kind) => {
         view.result = { win: kind !== 'lose', draw: kind === 'draw', reason: kind === 'draw' ? 'stale' : 'mate' };
       },

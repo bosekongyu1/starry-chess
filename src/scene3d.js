@@ -543,7 +543,10 @@ export function createBoardScene(canvas, opts = {}) {
   pickPlane.position.y = 0.001;
   scene.add(pickPlane);
 
-  /* ---- 材质：白子 / 黑子 ---- */
+  /* ---- 材质：白子 / 黑子 ----
+     深格底色是 0x16233f，黑子必须明显比它亮，否则整排黑子在深色格上糊成一片。
+     除了提亮本体，还给黑子套一层金色外壳描边（BackSide 放大壳），
+     这样即使背光、即使缩小，轮廓也能一眼分辨。 */
   const ivory = new THREE.MeshPhysicalMaterial({
     color: 0xfff4de, roughness: 0.3, metalness: 0.04,
     clearcoat: 0.7, clearcoatRoughness: 0.3,
@@ -551,11 +554,35 @@ export function createBoardScene(canvas, opts = {}) {
   });
   const ivoryTrim = new THREE.MeshStandardMaterial({ color: 0xd8bd8c, roughness: 0.28, metalness: 0.7, emissive: 0x2a1e08, emissiveIntensity: 0.35 });
   const onyx = new THREE.MeshPhysicalMaterial({
-    color: 0x1b2440, roughness: 0.26, metalness: 0.32,
-    clearcoat: 0.9, clearcoatRoughness: 0.18,
-    emissive: 0x0d1d3d, emissiveIntensity: 0.55,
+    color: 0x46608f, roughness: 0.38, metalness: 0.18,
+    clearcoat: 0.55, clearcoatRoughness: 0.3,
+    emissive: 0x1d3563, emissiveIntensity: 0.85,
   });
-  const onyxTrim = new THREE.MeshStandardMaterial({ color: 0x6f8fc4, roughness: 0.22, metalness: 0.85, emissive: 0x1b3358, emissiveIntensity: 0.7 });
+  const onyxTrim = new THREE.MeshStandardMaterial({
+    color: 0xa9c8f2, roughness: 0.26, metalness: 0.75,
+    emissive: 0x2b4a80, emissiveIntensity: 0.95,
+  });
+  // 描边壳：只给黑子用，金色细线让暗色轮廓在深格上也能读出来
+  const hullMat = new THREE.MeshBasicMaterial({
+    color: 0xf0d49a, side: THREE.BackSide, transparent: true, opacity: 0.5, depthWrite: false,
+  });
+
+  /* 给一枚棋子套上描边：每个 mesh 同几何、放大一点点、只画背面 */
+  function addHull(group) {
+    const add = [];
+    group.traverse((o) => {
+      if (o.isMesh && o.geometry) add.push(o);
+    });
+    for (const o of add) {
+      const hull = new THREE.Mesh(o.geometry, hullMat);
+      hull.scale.setScalar(1.055);
+      hull.position.copy(o.position);
+      hull.rotation.copy(o.rotation);
+      hull.userData.hull = true;
+      hull.renderOrder = -1;
+      o.parent.add(hull);
+    }
+  }
 
   const proto = {};
   const tmpl = {};
@@ -564,6 +591,7 @@ export function createBoardScene(canvas, opts = {}) {
       w: buildPiece(t, { body: ivory, trim: ivoryTrim }),
       b: buildPiece(t, { body: onyx, trim: onyxTrim }),
     };
+    addHull(proto[t].b);
   }
 
   const piecesRoot = new THREE.Group();
@@ -595,9 +623,14 @@ export function createBoardScene(canvas, opts = {}) {
         // 每枚棋子独立材质：用颜色明暗表达「不该它走」，不改尺寸
         const mats = [];
         mesh.traverse((o) => {
-          if (o.isMesh && o.material) {
+          if (o.isMesh && o.material && !o.userData.hull) {
             o.material = o.material.clone();
-            mats.push({ m: o.material, c: o.material.color.clone(), e: o.material.emissiveIntensity });
+            mats.push({
+              m: o.material,
+              c: o.material.color.clone(),
+              e: o.material.emissiveIntensity,
+              ec: o.material.emissive ? o.material.emissive.clone() : null,
+            });
           }
         });
         group.add(mesh);
@@ -613,9 +646,14 @@ export function createBoardScene(canvas, opts = {}) {
         n.mesh = proto[p.type][p.color].clone(true);
         const mats = [];
         n.mesh.traverse((o) => {
-          if (o.isMesh && o.material) {
+          if (o.isMesh && o.material && !o.userData.hull) {
             o.material = o.material.clone();
-            mats.push({ m: o.material, c: o.material.color.clone(), e: o.material.emissiveIntensity });
+            mats.push({
+              m: o.material,
+              c: o.material.color.clone(),
+              e: o.material.emissiveIntensity,
+              ec: o.material.emissive ? o.material.emissive.clone() : null,
+            });
           }
         });
         n.mats = mats;
@@ -700,6 +738,8 @@ export function createBoardScene(canvas, opts = {}) {
   }
 
   // 选中光环
+  const CHECK_RED = new THREE.Color(0xff3344);
+
   const selRing = new THREE.Mesh(
     new THREE.RingGeometry(0.36, 0.46, 44),
     new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }),
@@ -767,7 +807,28 @@ export function createBoardScene(canvas, opts = {}) {
     const y = Math.sin(cam.phi) * r;
     const hz = Math.cos(cam.phi) * r;
     camera.position.set(Math.sin(cam.theta) * hz, y + 0.4, Math.cos(cam.theta) * hz);
+    // 走错位置时的镜头抖一下（纯表现，不影响任何判定）
+    if (shakeT > 0) {
+      const d = shakeT / SHAKE_TIME;
+      const s = shakeAmp * d * d;
+      camera.position.x += Math.sin(shakeT * 120) * s;
+      camera.position.y += Math.cos(shakeT * 97) * s * 0.6;
+    }
     camera.lookAt(cam.target);
+  }
+
+  const SHAKE_TIME = 0.3;
+  let shakeT = 0;
+  let shakeAmp = 0.16;
+  function shake(amp) {
+    shakeAmp = amp == null ? 0.16 : amp;
+    shakeT = SHAKE_TIME;
+  }
+
+  /* 被将军的王红脉冲 / 吃子的余韵：给单独一枚棋子打一下红光 */
+  function flashPiece(id) {
+    const n = nodes.get(id);
+    if (n) n.flash = 1;
   }
 
   function orbit(dx, dy) {
@@ -892,6 +953,50 @@ export function createBoardScene(canvas, opts = {}) {
     return r * 8 + f;
   }
 
+  /* 格心 → 屏幕坐标（自动化测试与教程箭头定位用） */
+  const _sv = new THREE.Vector3();
+  function sqScreen(sq, w, h) {
+    _sv.copy(sqPos(sq)).project(camera);
+    return [(_sv.x * 0.5 + 0.5) * w, (-_sv.y * 0.5 + 0.5) * h];
+  }
+
+  /* 点屏幕 → 落到哪儿。
+     先打棋子（棋子有高度，直接点身子也该算选中），再打星标（目标格的星星浮在半空），
+     最后才落到棋盘平面上。只打平面的话，点在棋子头顶会被投影到身后一格，
+     手机上尤其明显——「点了棋子不动」就是这么来的。 */
+  function pick(px, py, w, h) {
+    ndc.set((px / w) * 2 - 1, -(py / h) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+
+    // 棋盘平面先算出来：高个子棋子会挡住它身后那格，所以「点到哪一格」和
+    // 「点到哪枚子」是两件事，调用方两样都要，才能自己决定听谁的。
+    let planeSq = -1;
+    const hit = ray.intersectObject(pickPlane, false)[0];
+    if (hit) {
+      const f = Math.floor(hit.point.x + 4);
+      const r = Math.floor(4 - hit.point.z);
+      if (f >= 0 && f <= 7 && r >= 0 && r <= 7) planeSq = r * 8 + f;
+    }
+
+    const ph = ray.intersectObjects(piecesRoot.children, true)[0];
+    if (ph) {
+      let o = ph.object;
+      while (o && o.userData.pieceId == null && o.parent) o = o.parent;
+      if (o && o.userData.pieceId != null) {
+        const n = nodes.get(o.userData.pieceId);
+        if (n && n.piece) return { sq: n.piece.sq, id: o.userData.pieceId, on: 'piece', plane: planeSq };
+      }
+    }
+
+    const sh = ray.intersectObjects(starGroup.children, false)[0];
+    if (sh && sh.object.userData.sq != null) {
+      return { sq: sh.object.userData.sq, id: -1, on: 'star', plane: planeSq };
+    }
+
+    if (planeSq >= 0) return { sq: planeSq, id: -1, on: 'board', plane: planeSq };
+    return { sq: -1, id: -1, on: 'sky', plane: -1 };
+  }
+
   /* ---- 帧 ---- */
   let t = 0;
   /* ---- 夜色标记：未摘的星 · 护送灯 ---- */
@@ -942,6 +1047,7 @@ export function createBoardScene(canvas, opts = {}) {
       sp.visible = !!st;
       if (!st) return;
       sp.userData.ph = i * 1.6;
+      sp.userData.sq = st.sq;
       sp.position.copy(sqPos(st.sq)).setY(0.7);
     });
   }
@@ -965,6 +1071,7 @@ export function createBoardScene(canvas, opts = {}) {
 
   function update(dt, state) {
     t += dt;
+    if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
     applyCamera(dt);
     starMat.uniforms.uTime.value = t;
     if (paintedMat) paintedMat.uniforms.uTime.value = t;
@@ -998,15 +1105,23 @@ export function createBoardScene(canvas, opts = {}) {
       n.group.scale.setScalar(1);
       // 轮不到它行动的棋子靠颜色变暗表示，不动尺寸
       const want = state && state.dimIds && state.dimIds.has(id) ? 0.58 : 1;
-      if (Math.abs(n.dim - want) > 0.002) {
-        n.dim += (want - n.dim) * (1 - Math.exp(-dt * 8));
+      const flash = n.flash || 0;
+      const flashing = flash > 0.004 || n.flashWas;
+      if (Math.abs(n.dim - want) > 0.002 || flashing) {
+        if (Math.abs(n.dim - want) > 0.002) n.dim += (want - n.dim) * (1 - Math.exp(-dt * 8));
         const f = 0.45 + 0.55 * n.dim;         // 1 → 1.0，暗态 → 0.77
         const em = 0.35 + 0.65 * n.dim;
         for (const s of n.mats) {
           s.m.color.copy(s.c).multiplyScalar(f);
-          s.m.emissiveIntensity = s.e * em;
+          if (s.ec) {
+            s.m.emissive.copy(s.ec);
+            if (flash > 0.004) s.m.emissive.lerp(CHECK_RED, Math.min(1, flash));
+          }
+          s.m.emissiveIntensity = s.e * em * (1 + flash * 2.4);
         }
+        n.flashWas = flash > 0.004;
       }
+      if (n.flash) n.flash = Math.max(0, n.flash - dt * 2.1);
     }
 
     // 高亮呼吸
@@ -1068,7 +1183,7 @@ export function createBoardScene(canvas, opts = {}) {
 
   return {
     renderer, scene, camera, cam, boardGroup, piecesRoot, squares,
-    syncPieces, nodes, sqPos, squareAt, setSize, update, render,
+    syncPieces, nodes, sqPos, squareAt, sqScreen, pick, shake, flashPiece, setSize, update, render,
     orbit, zoom, resetCamera, flipCamera, clearHighlights, showHighlights,
     setView, resetView,
     setStars, setLantern,

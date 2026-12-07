@@ -74,7 +74,7 @@ const L = {
       'Several of your pieces can be ready at once — half the strategy is choosing which one acts now.',
       'A capture pushes the enemy timeline back, so a good strike earns you a free follow-up.',
     ],
-    cam: 'Drag to orbit · pinch to zoom · double-tap to reset',
+    cam: 'Drag to orbit · pinch to zoom · ⟳ resets the view',
   },
   zh: {
     kicker: '星 月 夜 · 棋',
@@ -130,7 +130,7 @@ const L = {
       '同一时刻可能有多枚己方棋子就绪，选择让谁先动，本身就是策略。',
       '吃掉对方棋子，会把它全队的时序往后推；一次好手能换回一段连走。',
     ],
-    cam: '单指拖动旋转 · 双指缩放 · 双击回正',
+    cam: '单指拖动旋转 · 双指缩放 · 点右上角 ⟳ 回正',
   },
   'zh-TW': {
     kicker: '星 月 夜 · 棋',
@@ -186,7 +186,7 @@ const L = {
       '同一時刻可能有多枚己方棋子就緒，選擇讓誰先動，本身就是策略。',
       '擊破對方棋子會把它全隊的時序往後推，一次好刀能換來一段連走。',
     ],
-    cam: '單指拖動旋轉 · 雙指縮放 · 雙擊回正',
+    cam: '單指拖動旋轉 · 雙指縮放 · 點右上角 ⟳ 回正',
   },
   ja: {
     kicker: '星 月 夜 · チェス',
@@ -242,7 +242,7 @@ const L = {
       '同時に複数の駒が行動可能なことも。どれを動かすかが勝負どころです。',
       '相手の駒を取ると、相手の時計がまとめて遅れます。決め手のあとにもう一手指せます。',
     ],
-    cam: 'ドラッグで回転 · ピンチで拡大 · ダブルタップで正面に戻る',
+    cam: 'ドラッグで回転 · ピンチで拡大 · ⟳ で正面に戻る',
   },
   ko: {
     kicker: '별밤 · 체스',
@@ -298,7 +298,7 @@ const L = {
       '여러 기물이 동시에 준비될 수 있습니다. 누구를 먼저 움직일지가 곧 전략입니다.',
       '상대 기물을 잡으면 상대의 시계가 통째로 밀립니다. 결정적인 한 수 뒤에 한 수를 더 둘 수 있습니다.',
     ],
-    cam: '드래그로 회전 · 핀치로 확대 · 두 번 탭하면 정면',
+    cam: '드래그로 회전 · 핀치로 확대 · ⟳ 로 정면',
   },
   es: {
     kicker: 'NOCHE ESTRELLADA · AJEDREZ',
@@ -353,7 +353,7 @@ const L = {
       'Puede haber varias piezas tuyas listas a la vez: elegir cuál actúa ya es estrategia.',
       'Capturar empuja el reloj del rival hacia atrás, así que un buen golpe te regala otra jugada.',
     ],
-    cam: 'Arrastra para girar · pellizca para acercar · doble toque para centrar',
+    cam: 'Arrastra para girar · pellizca para acercar · ⟳ centra la vista',
   },
   fr: {
     kicker: 'NUIT ÉTOILÉE · ÉCHECS',
@@ -408,7 +408,7 @@ const L = {
       'Plusieurs de vos pièces peuvent être prêtes en même temps : choisir laquelle joue fait partie de la stratégie.',
       'Une prise repousse l’horloge adverse, si bien qu’un bon coup vous offre un enchaînement.',
     ],
-    cam: 'Glissez pour tourner · pincez pour zoomer · double-touchez pour recentrer',
+    cam: 'Glissez pour tourner · pincez pour zoomer · ⟳ recentre la vue',
   },
   de: {
     kicker: 'STERNNACHT · SCHACH',
@@ -463,7 +463,7 @@ const L = {
       'Mehrere deiner Figuren können gleichzeitig bereit sein – welche zieht, ist Teil der Strategie.',
       'Ein Schlag schiebt die Uhr des Gegners zurück, ein guter Hieb schenkt dir also einen Anschlusszug.',
     ],
-    cam: 'Ziehen zum Drehen · Pinch zum Zoomen · Doppeltippen zum Zurücksetzen',
+    cam: 'Ziehen zum Drehen · Pinch zum Zoomen · ⟳ setzt die Ansicht zurück',
   },
   pt: {
     kicker: 'NOITE ESTRELADA · XADREZ',
@@ -518,7 +518,7 @@ const L = {
       'Várias peças suas podem estar prontas ao mesmo tempo: escolher qual age já é estratégia.',
       'Uma captura empurra o relógio do adversário para trás, então um bom golpe rende um lance extra.',
     ],
-    cam: 'Arraste para girar · pinça para ampliar · toque duplo para centralizar',
+    cam: 'Arraste para girar · pinça para ampliar · ⟳ centraliza a vista',
   },
   ru: {
     kicker: 'ЗВЁЗДНАЯ НОЧЬ · ШАХМАТЫ',
@@ -573,7 +573,7 @@ const L = {
       'Несколько ваших фигур могут быть готовы одновременно — выбор, кто идёт, уже стратегия.',
       'Взятие отбрасывает часы соперника назад, так что удачный удар даёт вам ещё один ход.',
     ],
-    cam: 'Проведите, чтобы вращать · щипок для масштаба · двойное касание — сброс',
+    cam: 'Проведите, чтобы вращать · щипок для масштаба · ⟳ сбрасывает вид',
   },
 };
 
@@ -798,7 +798,6 @@ for (const id of Object.keys(RULE4)) if (L[id] && L[id].rules) L[id].rules[3] = 
 /* 第一课（教学关）用到的词条 */
 const EXTRA3 = {
   en: {
-    waveMode: 'Wave Board',
     lessonsBtn: 'Lessons', lessonsTitle: 'First lessons',
     lessonsSub: 'Nine small boards. One idea each.',
     lessonsProg: '{n} / {m} done', lessonStart: 'Start',
@@ -807,7 +806,6 @@ const EXTRA3 = {
     lessonNudge: 'Not that square — follow the star', lessonNow: 'Try it',
   },
   zh: {
-    waveMode: '弦板驻波',
     lessonsBtn: '第一课', lessonsTitle: '第一课',
     lessonsSub: '九个小棋盘，每关只讲一件事。',
     lessonsProg: '已完成 {n}/{m}', lessonStart: '开始',
@@ -824,7 +822,6 @@ const EXTRA3 = {
     lessonNudge: '目標不是那一格——跟著星走', lessonNow: '試試看',
   },
   ja: {
-    waveMode: '弦板の定在波',
     lessonsBtn: 'レッスン', lessonsTitle: 'はじめのレッスン',
     lessonsSub: '9つの小さな盤。1つずつ覚えます。',
     lessonsProg: '{n} / {m} 完了', lessonStart: '開始',
@@ -833,7 +830,6 @@ const EXTRA3 = {
     lessonNudge: 'そのマスではありません。星を目指して。', lessonNow: 'やってみよう',
   },
   ko: {
-    waveMode: '현판 정상파',
     lessonsBtn: '레슨', lessonsTitle: '첫 레슨',
     lessonsSub: '아홉 개의 작은 판, 하나씩 배웁니다.',
     lessonsProg: '{n} / {m} 완료', lessonStart: '시작',
@@ -842,7 +838,6 @@ const EXTRA3 = {
     lessonNudge: '그 칸이 아닙니다. 별을 따라가세요.', lessonNow: '해 보세요',
   },
   es: {
-    waveMode: 'Tabla de ondas',
     lessonsBtn: 'Lecciones', lessonsTitle: 'Primeras lecciones',
     lessonsSub: 'Nueve tableros cortos. Una idea cada uno.',
     lessonsProg: '{n} / {m} hechas', lessonStart: 'Empezar',
@@ -851,7 +846,6 @@ const EXTRA3 = {
     lessonNudge: 'Esa casilla no — sigue la estrella', lessonNow: 'Pruébalo',
   },
   fr: {
-    waveMode: 'Table d’ondes',
     lessonsBtn: 'Leçons', lessonsTitle: 'Premières leçons',
     lessonsSub: 'Neuf petits plateaux. Une idée chacun.',
     lessonsProg: '{n} / {m} faites', lessonStart: 'Commencer',
@@ -860,7 +854,6 @@ const EXTRA3 = {
     lessonNudge: 'Pas cette case — suivez l’étoile', lessonNow: 'À vous',
   },
   de: {
-    waveMode: 'Wellenbrett',
     lessonsBtn: 'Lektionen', lessonsTitle: 'Erste Lektionen',
     lessonsSub: 'Neun kleine Bretter. Je eine Idee.',
     lessonsProg: '{n} / {m} fertig', lessonStart: 'Starten',
@@ -869,7 +862,6 @@ const EXTRA3 = {
     lessonNudge: 'Nicht dieses Feld — folge dem Stern', lessonNow: 'Probier es',
   },
   pt: {
-    waveMode: 'Tabuleiro de ondas',
     lessonsBtn: 'Lições', lessonsTitle: 'Primeiras lições',
     lessonsSub: 'Nove tabuleiros curtos. Uma ideia cada.',
     lessonsProg: '{n} / {m} feitas', lessonStart: 'Começar',
@@ -878,7 +870,6 @@ const EXTRA3 = {
     lessonNudge: 'Não essa casa — siga a estrela', lessonNow: 'Experimente',
   },
   ru: {
-    waveMode: 'Волновая доска',
     lessonsBtn: 'Уроки', lessonsTitle: 'Первые уроки',
     lessonsSub: 'Девять маленьких досок. По одной идее.',
     lessonsProg: '{n} / {m} готово', lessonStart: 'Начать',
@@ -888,6 +879,121 @@ const EXTRA3 = {
   },
 };
 for (const id of Object.keys(EXTRA3)) Object.assign(L[id], EXTRA3[id]);
+
+/* 第四批词条：结算账目、求和/认输、连吃、教程提示、和棋原因 */
+const EXTRA4 = {
+  en: {
+    combo: 'Double capture!',
+    hintWait: 'Nothing is ready yet — tap any of your pieces to borrow time',
+    lessonTapHint: 'Tap the piece with the halo, then the starred square',
+    drawOffer: 'Offer draw', resignBtn: 'Resign', resignWhy: 'You resigned',
+    elapsedWord: 'Time', movesWord: 'Moves', capturesWord: 'Captures',
+    repetition: 'Threefold repetition', material: 'Not enough material to mate',
+    agreement: 'Draw agreed',
+    drawNo: 'Black declines — the position is not equal',
+    noDraw: 'An expedition has no draws — only the goal',
+  },
+  zh: {
+    combo: '连吃！',
+    hintWait: '暂时没有就绪的棋子 · 点任意己方棋子可以抢时',
+    lessonTapHint: '点带光环的棋子，再点星星那一格',
+    drawOffer: '求和', resignBtn: '认输', resignWhy: '你认输了',
+    elapsedWord: '用时', movesWord: '步数', capturesWord: '吃子',
+    repetition: '三次重复局面', material: '子力不足，无法将死',
+    agreement: '双方同意和棋',
+    drawNo: '黑方拒绝 · 局面还没到和棋',
+    noDraw: '远征里没有和棋，只有达成或失败',
+  },
+  'zh-TW': {
+    combo: '連吃！',
+    hintWait: '暫時沒有就緒的棋子 · 點任意己方棋子可以搶時',
+    lessonTapHint: '點帶光環的棋子，再點星星那一格',
+    drawOffer: '求和', resignBtn: '認輸', resignWhy: '你認輸了',
+    elapsedWord: '用時', movesWord: '步數', capturesWord: '吃子',
+    repetition: '三次重複局面', material: '子力不足，無法將死',
+    agreement: '雙方同意和棋',
+    drawNo: '黑方拒絕 · 局面還沒到和棋',
+    noDraw: '遠征裡沒有和棋，只有達成或失敗',
+  },
+  ja: {
+    combo: '連続捕獲！',
+    hintWait: '手番の駒がありません。自分の駒をタップすると時間を借りられます',
+    lessonTapHint: '光る駒をタップし、星のマスをタップ',
+    drawOffer: '引き分けを提案', resignBtn: '投了', resignWhy: '投了しました',
+    elapsedWord: '時間', movesWord: '手数', capturesWord: '捕獲',
+    repetition: '同一局面が3回', material: '詰みに必要な駒が足りない',
+    agreement: '引き分けに合意',
+    drawNo: '黒は拒否。局面は互角ではない',
+    noDraw: '遠征に引き分けはない。目標を果たすか失敗するか',
+  },
+  ko: {
+    combo: '연속 잡기!',
+    hintWait: '준비된 기물이 없습니다. 아무 기물이나 눌러 시간을 빌리세요',
+    lessonTapHint: '빛나는 기물을 누르고 별 칸을 누르세요',
+    drawOffer: '무승부 제안', resignBtn: '기권', resignWhy: '기권했습니다',
+    elapsedWord: '시간', movesWord: '수', capturesWord: '잡은 수',
+    repetition: '같은 국면 3회', material: '메이트할 기물이 부족',
+    agreement: '무승부 합의',
+    drawNo: '흑이 거절했습니다. 아직 대등하지 않습니다',
+    noDraw: '원정에는 무승부가 없습니다. 목표 달성 아니면 실패',
+  },
+  es: {
+    combo: '¡Doble captura!',
+    hintWait: 'Ninguna pieza está lista: toca cualquiera de las tuyas para pedir tiempo',
+    lessonTapHint: 'Toca la pieza con el halo y luego la casilla con estrella',
+    drawOffer: 'Ofrecer tablas', resignBtn: 'Abandonar', resignWhy: 'Has abandonado',
+    elapsedWord: 'Tiempo', movesWord: 'Jugadas', capturesWord: 'Capturas',
+    repetition: 'Triple repetición', material: 'Material insuficiente para dar mate',
+    agreement: 'Tablas acordadas',
+    drawNo: 'Las negras rechazan: la posición no está igualada',
+    noDraw: 'En una expedición no hay tablas, solo el objetivo',
+  },
+  fr: {
+    combo: 'Double prise !',
+    hintWait: 'Aucune pièce prête : touchez l’une des vôtres pour emprunter du temps',
+    lessonTapHint: 'Touchez la pièce au halo, puis la case étoilée',
+    drawOffer: 'Proposer la nulle', resignBtn: 'Abandonner', resignWhy: 'Vous avez abandonné',
+    elapsedWord: 'Temps', movesWord: 'Coups', capturesWord: 'Prises',
+    repetition: 'Triple répétition', material: 'Matériel insuffisant pour mater',
+    agreement: 'Nulle conclue',
+    drawNo: 'Les noirs refusent : la position n’est pas égale',
+    noDraw: 'Une expédition ne connaît pas la nulle, seulement l’objectif',
+  },
+  de: {
+    combo: 'Doppelschlag!',
+    hintWait: 'Nichts ist bereit – tippe eine eigene Figur an, um Zeit zu leihen',
+    lessonTapHint: 'Tippe die Figur mit dem Hof an, dann das Sternfeld',
+    drawOffer: 'Remis anbieten', resignBtn: 'Aufgeben', resignWhy: 'Du hast aufgegeben',
+    elapsedWord: 'Zeit', movesWord: 'Züge', capturesWord: 'Schläge',
+    repetition: 'Dreifache Stellung', material: 'Zu wenig Material für Matt',
+    agreement: 'Remis vereinbart',
+    drawNo: 'Schwarz lehnt ab – die Stellung ist nicht ausgeglichen',
+    noDraw: 'Eine Expedition kennt kein Remis, nur das Ziel',
+  },
+  pt: {
+    combo: 'Captura dupla!',
+    hintWait: 'Nenhuma peça pronta: toque em qualquer peça sua para pedir tempo',
+    lessonTapHint: 'Toque na peça com o halo e depois na casa com a estrela',
+    drawOffer: 'Propor empate', resignBtn: 'Desistir', resignWhy: 'Você desistiu',
+    elapsedWord: 'Tempo', movesWord: 'Jogadas', capturesWord: 'Capturas',
+    repetition: 'Tripla repetição', material: 'Material insuficiente para dar mate',
+    agreement: 'Empate acordado',
+    drawNo: 'As pretas recusam: a posição não está igualada',
+    noDraw: 'Numa expedição não há empates, só o objetivo',
+  },
+  ru: {
+    combo: 'Двойной захват!',
+    hintWait: 'Готовых фигур нет — нажмите любую свою, чтобы занять время',
+    lessonTapHint: 'Нажмите фигуру с ореолом, затем клетку со звездой',
+    drawOffer: 'Предложить ничью', resignBtn: 'Сдаться', resignWhy: 'Вы сдались',
+    elapsedWord: 'Время', movesWord: 'Ходы', capturesWord: 'Взятия',
+    repetition: 'Троекратное повторение', material: 'Недостаточно материала для мата',
+    agreement: 'Ничья по согласию',
+    drawNo: 'Чёрные отказываются — позиция не равна',
+    noDraw: 'В походе ничьих нет — только цель',
+  },
+};
+for (const id of Object.keys(EXTRA4)) Object.assign(L[id], EXTRA4[id]);
 
 
 
@@ -1141,17 +1247,15 @@ export function createUI(platform) {
       text(T().demoHint, w / 2, tagY + tag.length * lh + 10, { size: 10.5, align: 'center', color: TEAL, alpha: 0.85 });
     }
 
-    // 底部按钮：第一课在最前，学完再进远征；最下面是第二模式入口
+    // 底部按钮：第一课在最前，学完再进远征。第二模式的入口已撤下（文件保留）。
     const lp = v.lessonProg && v.lessonProg !== '0/0' ? '   ' + v.lessonProg : '';
     button('lessons', T().lessonsBtn + lp, col.x + 24, by, col.w - 48, 52,
       { primary: true, size: 17, serif: true });
     const halfW = (col.w - 56) / 2;
     button('start', T().start, col.x + 24, by + 64, halfW, 44, { size: 13 });
     button('free', T().free, col.x + 32 + halfW, by + 64, halfW, 44, { size: 13 });
-    button('wave', '∿  ' + T().waveMode, col.x + 24, by + 120, col.w - 48, 44,
-      { size: 13.5, color: TEAL });
-    text(T().how, w / 2, by + 184, { size: 11, align: 'center', color: TEAL, alpha: 0.9, spacing: 0.8 });
-    hits.push({ id: 'how', x: w / 2 - 70, y: by + 170, w: 140, h: 28 });
+    text(T().how, w / 2, by + 134, { size: 11.5, align: 'center', color: TEAL, alpha: 0.9, spacing: 0.8 });
+    hits.push({ id: 'how', x: w / 2 - 80, y: by + 120, w: 160, h: 30 });
   }
 
   /* ---------------- 设置（画质 / 音效） ---------------- */
@@ -1307,6 +1411,18 @@ export function createUI(platform) {
 
     if (v.night && !v.result) goalBar(v, col.x + 24, safe.top + 66, col.w - 48);
 
+    // 连吃：画面正中闪一下就走，不挡视线
+    if (v.combo && platform.now() < (v.combo.until || 0)) {
+      const k = 1 - (v.combo.until - platform.now()) / 1100;
+      const a = k < 0.18 ? k / 0.18 : k > 0.7 ? (1 - k) / 0.3 : 1;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, a));
+      text(T().combo + ' ×' + v.combo.n, w / 2, h * 0.44, {
+        size: 30, align: 'center', baseline: 'middle', color: GOLD, serif: true, weight: '700', shadow: 12,
+      });
+      ctx.restore();
+    }
+
     if (!v.result && !v.card) {
       const base = h - safe.bottom;
       const isWhite = v.turn === 'w';
@@ -1328,19 +1444,35 @@ export function createUI(platform) {
         text(wtxt, w / 2, base - 124, { size: 11.5, align: 'center', baseline: 'middle', color: '#f0a48c', weight: '600' });
       }
 
-      text(v.lesson ? T().lessonNow : (isWhite ? T().yourTurn : T().blackTurn), w / 2, base - 96, {
+      // 抬头与说明必须说同一件事：一个喊「轮到你了」、一个喊「黑方正在行动」是最伤人的矛盾
+      const headTxt = v.lesson ? T().lessonNow : (isWhite ? T().yourTurn : T().blackTurn);
+      text(headTxt, w / 2, base - 96, {
         size: 15, align: 'center', color: isWhite ? CREAM : DIM, serif: true, weight: '600',
       });
 
-      // 一行说明现在能做什么：亮的是免费，暗的要抢时，抢时多少钱
       const hint = v.hint || { kind: 'ready' };
-      let sub = T().hintReady;
-      if (!isWhite) sub = T().hintBlack;
-      else if (hint.kind === 'borrow') sub = T().hintBorrow.replace('{n}', hint.n.toFixed(1));
-      text(sub, w / 2, base - 74, {
-        size: 11, align: 'center',
-        color: hint.kind === 'borrow' && isWhite ? GOLD : DIM,
-        weight: hint.kind === 'borrow' && isWhite ? '600' : '400',
+      let sub;
+      let subColor = DIM;
+      let subWeight = '400';
+      if (v.lesson) {
+        sub = T().lessonTapHint;
+        subColor = TEAL;
+      } else if (!isWhite) {
+        sub = T().hintBlack;
+      } else if (!v.readyCount) {
+        sub = T().hintWait;
+      } else if (hint.kind === 'borrow') {
+        sub = T().hintBorrow.replace('{n}', hint.n.toFixed(1));
+        subColor = GOLD;
+        subWeight = '600';
+      } else {
+        sub = T().hintReady;
+      }
+      // 按可用宽度换行：长句不再被面板边缘切掉半截
+      wrap(sub, Math.min(col.w - 32, 400), 11, subWeight).slice(0, 3).forEach((ln, i) => {
+        text(ln, w / 2, base - 74 + i * 15, {
+          size: 11, align: 'center', color: subColor, weight: subWeight,
+        });
       });
 
       // 点了枚没路可走的棋子：给一句明确的反馈，不要静默
@@ -1616,19 +1748,44 @@ export function createUI(platform) {
     const { w, h } = v;
     const col = column(w);
     const cw = Math.min(col.w - 24, 360);
-    const { py, panelH } = sheet(w, h, cw, 320);
+    const { py, panelH } = sheet(w, h, cw, 356);
 
     const title = v.result.win ? T().win : v.result.draw ? T().draw : T().lose;
-    text(title, w / 2, py + 96, {
+    text(title, w / 2, py + 92, {
       size: 52, align: 'center', serif: true, weight: '600',
       color: v.result.win ? GOLD : v.result.draw ? CREAM : '#c9d2e6',
     });
-    const reason = v.result.reason === 'mate' ? T().mate
-      : v.result.reason === 'stale' ? T().stale
-        : v.result.reason === 'fifty' ? T().fifty
-          : v.result.reason === 'resign' ? T().resign : '';
-    if (reason) text(reason, w / 2, py + 130, { size: 11.5, align: 'center', color: DIM, spacing: 1.6 });
-    text(T().moves + ' ' + v.ply, w / 2, py + 164, { size: 13, align: 'center', color: CREAM, alpha: 0.85 });
+
+    // 一句话说清怎么结束的：将死 / 逼和 / 五十步 / 三次重复 / 子力不足 / 协议和 / 认输
+    const rr = v.result.reason;
+    const reason = v.result.giveUp ? T().resign
+      : rr === 'mate' ? T().mate
+        : rr === 'stale' ? T().stale
+          : rr === 'fifty' ? T().fifty
+            : rr === 'repetition' ? T().repetition
+              : rr === 'material' ? T().material
+                : rr === 'agreement' ? T().agreement
+                  : rr === 'resign' ? T().resign : '';
+    if (reason) text(reason, w / 2, py + 126, { size: 11.5, align: 'center', color: DIM, spacing: 1.6 });
+
+    // 一局的账：用时 / 步数 / 双方吃子数
+    const secs = Math.max(0, v.result.elapsed || 0);
+    const clock = Math.floor(secs / 60) + ':' + String(Math.floor(secs % 60)).padStart(2, '0');
+    const cells = [
+      [T().elapsedWord, clock],
+      [T().movesWord, String(v.ply || 0)],
+      [T().capturesWord, (v.result.w || 0) + ' : ' + (v.result.b || 0)],
+    ];
+    const sx = (w - cw) / 2;
+    const cwid = cw / 3;
+    cells.forEach((c, i) => {
+      const cx = sx + cwid * i + cwid / 2;
+      text(c[1], cx, py + 184, { size: 19, align: 'center', color: CREAM, serif: true, weight: '600' });
+      text(c[0], cx, py + 204, { size: 9.5, align: 'center', color: DIM, spacing: 1.2 });
+    });
+    ctx.fillStyle = 'rgba(232,197,122,0.22)';
+    ctx.fillRect(sx + cwid, py + 166, 1, 40);
+    ctx.fillRect(sx + cwid * 2, py + 166, 1, 40);
 
     const bx = (w - cw) / 2 + 22;
     const bw = cw - 44;
@@ -1640,21 +1797,29 @@ export function createUI(platform) {
     const { w, h } = v;
     const col = column(w);
     const cw = Math.min(col.w - 24, 360);
-    const { py, panelH } = sheet(w, h, cw, 360);
-    text(T().pause, w / 2, py + 56, { size: 20, align: 'center', serif: true, color: CREAM, weight: '600' });
+    // 自由对弈才有「求和 / 认输」；远征里认输 = 放弃这一夜，和棋不存在
+    const canDraw = !!v.canDraw;
+    const { py, panelH } = sheet(w, h, cw, canDraw ? 420 : 360);
+    text(T().pause, w / 2, py + 52, { size: 20, align: 'center', serif: true, color: CREAM, weight: '600' });
 
     const bx = (w - cw) / 2 + 22;
     const bw = cw - 44;
-    let by = py + 96;
+    let by = py + 88;
     button('resume', T().resume, bx, by, bw, 48, { primary: true, size: 15 });
     by += 58;
-    button('restart', T().restart, bx, by, bw, 44, { size: 14 });
-    by += 54;
-    const hw = (bw - 10) / 2;
-    button('how2', T().how, bx, by, hw, 44, { size: 13 });
-    button('lessonMenu', T().lessonsBtn, bx + hw + 10, by, hw, 44, { size: 13 });
-    by += 54;
-    button('home2', T().home, bx, by, bw, 44, { size: 14 });
+    if (canDraw) {
+      const hw = (bw - 10) / 2;
+      button('offerDraw', T().drawOffer, bx, by, hw, 42, { size: 12.5 });
+      button('resign', T().resignBtn, bx + hw + 10, by, hw, 42, { size: 12.5 });
+      by += 52;
+    }
+    button('restart', T().restart, bx, by, bw, 42, { size: 14 });
+    by += 52;
+    const hw2 = (bw - 10) / 2;
+    button('how2', T().how, bx, by, hw2, 42, { size: 13 });
+    button('lessonMenu', T().lessonsBtn, bx + hw2 + 10, by, hw2, 42, { size: 13 });
+    by += 52;
+    button('home2', T().home, bx, by, bw, 42, { size: 14 });
   }
 
   function drawPromo(v) {
