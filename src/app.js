@@ -9,6 +9,7 @@ import {
   createRun, buildNight, checkObjective, objectiveProgress, ignoresStalemate,
   tickRespawn, rememberHomes, NIGHTS, BOONS, tx, whyText,
 } from './run.js';
+import { LESSONS, buildLesson, stepDone, sqOf } from './lessons.js';
 import { createBoardScene } from './scene3d.js';
 import { createFX } from './fx.js';
 import { createUI, normalizeLocale } from './ui.js';
@@ -88,7 +89,8 @@ export function start(platform) {
     borrow: 0,
     borrowFlash: null,
     toast: null,
-    tut: null,
+    lesson: null,
+    lessons: null,
     howFrom: 'home',
     w: W, h: H,
     safe: platform.safe,
@@ -127,6 +129,7 @@ export function start(platform) {
   let history = [];            // 悔棋快照（存“轮到我方行动之前”的局面）
   let speedMul = 1;            // 验收脚本用：压缩等待时间
   let run = null;              // 远征状态（null = 自由对弈）
+  let lesson = null;           // 教学关：{ i, step }
   let spec = null;             // 当前夜的关卡定义
   let card = null;             // 浮层卡：brief / clear / fail / done
   let nightTimer = null;
@@ -150,7 +153,14 @@ export function start(platform) {
   }
 
   function buildTimeline() {
-    view.timeline = s ? timelineOf(s) : [];
+    if (!s) { view.timeline = []; return; }
+    if (lesson) {
+      const list = s.pieces.filter((p) => p.alive && p.color === 'w')
+        .sort((a, b) => a.nextAt - b.nextAt).slice(0, 6);
+      view.timeline = list.map((p) => ({ type: p.type, color: p.color, d: Math.max(0, p.nextAt - s.now) }));
+      return;
+    }
+    view.timeline = timelineOf(s);
   }
 
   /* ---------- 新对局 ---------- */
@@ -159,6 +169,8 @@ export function start(platform) {
     clearTimeout(timerHandle);
     run = null;
     spec = null;
+    lesson = null;
+    view.lesson = null;
     card = null;
     view.card = null;
     view.night = null;
@@ -192,13 +204,10 @@ export function start(platform) {
     scene.lastMarks.forEach((m) => { m.visible = false; });
     scene.cam.thetaT = 0;
     scene.cam.phiT = 0.66;
-    scene.cam.radiusT = scene.baseDistance;
-    scene.setZoomed(false);
+    scene.setView(1, 0);
     scene.setStars(null);
     scene.setLantern(null);
     platform.audio.play('slam');
-    phase = 'idle';
-    if (!tutorialDone()) { openTutorial(); return; }
     phase = 'white';
     advance(160);
   }
@@ -241,7 +250,8 @@ export function start(platform) {
     view.tally = tally;
     view.screen = 'game';
     view.canUndo = false;
-    view.tut = null;
+    lesson = null;
+    view.lesson = null;
     view.toast = null;
     view.borrow = 0;
     view.borrowFlash = null;
@@ -254,8 +264,7 @@ export function start(platform) {
     scene.lastMarks.forEach((m) => { m.visible = false; });
     scene.cam.thetaT = 0;
     scene.cam.phiT = 0.66;
-    scene.cam.radiusT = scene.baseDistance;
-    scene.setZoomed(false);
+    scene.setView(1, 0);
     scene.setStars(s.obj);
     scene.setLantern(s.obj && s.obj.lantern);
     refreshNight();
@@ -274,7 +283,6 @@ export function start(platform) {
     card = null;
     view.card = null;
     if (!s) return;
-    if (!tutorialDone()) { openTutorial(); return; }
     advance(120);
   }
 
@@ -406,6 +414,7 @@ export function start(platform) {
   }
 
   function step() {
+    if (lesson) return;               // 教学关由玩家一步一步推进，引擎不介入
     if (card) return;
     if (s && s.result && run && ignoresStalemate(spec) && s.result.reason === 'stale') s.result = null;
     if (!s || s.result) { endGame(); return; }
@@ -732,6 +741,7 @@ export function start(platform) {
       later(() => endGame(), 620);
       return;
     }
+    if (lesson) { later(() => afterLessonMove(move), 420); return; }
     advance(330);
   }
 
@@ -807,6 +817,7 @@ export function start(platform) {
     view.langMenu = false;
     view.screen = 'home';
     view.opts = false;
+    view.lessonProg = lessonDoneCount() + '/' + LESSONS.length;
     menuOpen = false;
     promoOpen = false;
     startDemo();
@@ -815,6 +826,8 @@ export function start(platform) {
   function goHome() {
     run = null;
     spec = null;
+    lesson = null;
+    view.lesson = null;
     card = null;
     view.card = null;
     view.night = null;
@@ -844,6 +857,8 @@ export function start(platform) {
     if (view.opts) { view.opts = false; return; }
     if (view.langMenu) { view.langMenu = false; return; }
 
+    if (view.screen === 'lessons') return;
+
     // 首页：点任意处结束演示，直接进入对局
     if (view.screen === 'home') {
       newGame();
@@ -856,7 +871,7 @@ export function start(platform) {
       return;
     }
 
-    if (menuOpen || promoOpen || view.result || view.tut) return;
+    if (menuOpen || promoOpen || view.result) return;
     if (phase !== 'white') return;
 
     const sq = scene.squareAt(x, y, W, H);
@@ -882,30 +897,190 @@ export function start(platform) {
     }
   });
 
-  /* ---------- 新手引导：第一次进棋盘先讲三句 ---------- */
-  function tutorialDone() {
-    return !!platform.storage.get('sc_tut2', false);
+  /* ---------- 第一课：九个教学关 ---------- */
+  const LESSON_KEY = 'sc_lessons';
+
+  function lessonDoneList() {
+    const rec = platform.storage.get(LESSON_KEY, null);
+    return rec && Array.isArray(rec.done) ? rec.done : [];
   }
-  function openTutorial() {
-    view.tut = { i: 0, total: 3 };
+
+  let lessonDoneCache = null;
+
+  function lessonDoneCount() {
+    if (lessonDoneCache == null) lessonDoneCache = lessonDoneList().length;
+    return lessonDoneCache;
   }
-  function closeTutorial() {
-    view.tut = null;
-    platform.storage.set('sc_tut2', true);
-    if (phase === 'idle') {
-      phase = 'white';
-      advance(120);
+
+  function markLessonDone(i) {
+    const done = lessonDoneList();
+    if (!done.includes(i)) {
+      done.push(i);
+      platform.storage.set(LESSON_KEY, { done });
+      lessonDoneCache = done.length;
     }
   }
 
-  function handleHit(id) {
-    if (id === 'tutNext') {
-      if (!view.tut) return;
-      if (view.tut.i >= view.tut.total - 1) { closeTutorial(); return; }
-      view.tut.i += 1;
+  function refreshLessonsView() {
+    const done = lessonDoneList();
+    view.lessons = {
+      done: done.length,
+      total: LESSONS.length,
+      items: LESSONS.map((L, i) => ({
+        i,
+        type: L.type,
+        title: tx(L.title, ui.lang),
+        sub: tx(L.sub, ui.lang),
+        done: done.includes(i),
+        fresh: i === done.length,
+      })),
+    };
+  }
+
+  function openLessons() {
+    stopDemo();
+    clearTimeout(timerHandle);
+    lesson = null;
+    view.lesson = null;
+    phase = 'idle';
+    view.menu = false;
+    menuOpen = false;
+    view.opts = false;
+    view.langMenu = false;
+    view.screen = 'lessons';
+    refreshLessonsView();
+  }
+
+  function startLesson(i) {
+    stopDemo();
+    clearTimeout(timerHandle);
+    run = null;
+    spec = null;
+    card = null;
+    view.card = null;
+    view.night = null;
+    view.result = null;
+    view.promo = false;
+    view.menu = false;
+    view.opts = false;
+    view.langMenu = false;
+    menuOpen = false;
+    promoOpen = false;
+    pendingPromo = null;
+    lesson = { i: Math.max(0, Math.min(LESSONS.length - 1, i)), step: 0 };
+    history = [];
+    view.canUndo = false;
+    view.ply = 0;
+    view.screen = 'game';
+    buildLessonState();
+  }
+
+  function buildLessonState() {
+    if (!lesson) return;
+    const built = buildLesson(lesson.i);
+    s = built.state;
+    lesson.step = 0;
+    tally = { w: 0, b: 0 };
+    history = [];
+    view.canUndo = false;
+    view.ply = 0;
+    view.tally = tally;
+    view.result = null;
+    view.toast = null;
+    view.borrowFlash = null;
+    view.warn = null;
+    scene.syncPieces(s.pieces);
+    scene.clearHighlights();
+    scene.selRing.visible = false;
+    scene.checkRing.visible = false;
+    scene.lastMarks.forEach((m) => { m.visible = false; });
+    scene.cam.thetaT = 0;
+    scene.cam.phiT = 0.7;
+    scene.setView(1.2, 0.5);
+    scene.setLantern(null);
+    platform.audio.play('slam');
+    applyLessonStep();
+  }
+
+  /* 一步一提示：星标指向本步要去的地方，同时替玩家选好该动的棋子 */
+  function applyLessonStep() {
+    if (!lesson || !s) return;
+    const L = LESSONS[lesson.i];
+    const step = L.steps[Math.min(lesson.step, L.steps.length - 1)];
+    phase = 'white';
+    checkCache = inCheck(s, 'w');
+    scene.checkRing.visible = checkCache;
+    if (checkCache) placeCheckRing(s, 'w');
+
+    scene.setStars(step.to && step.kind !== 'safe'
+      ? { stars: step.to.map((n) => ({ sq: sqOf(n), by: null })) }
+      : null);
+
+    view.lesson = {
+      i: lesson.i,
+      total: LESSONS.length,
+      step: lesson.step + 1,
+      steps: L.steps.length,
+      type: L.type,
+      title: tx(L.title, ui.lang),
+      sub: tx(L.sub, ui.lang),
+      aim: tx(step.aim, ui.lang),
+      last: lesson.step + 1 >= L.steps.length,
+      // 只有讲「行动序 / 抢时」的两关才需要导轨
+      rail: L.id === 'walk' || L.id === 'borrow',
+    };
+    buildTimeline();
+    const p = s.board[sqOf(step.piece)];
+    if (p && p.alive) select(p);
+    else clearSelect();
+  }
+
+  function afterLessonMove(move) {
+    if (!lesson || !s) return;
+    // 教学局里时间不流动：每步之后所有白子重新就绪，免得提示行一直喊抢时
+    for (const p of s.pieces) if (p.alive && p.color === 'w') p.nextAt = s.now;
+    const L = LESSONS[lesson.i];
+    const step = L.steps[Math.min(lesson.step, L.steps.length - 1)];
+    const ok = stepDone(step, s, move) && (step.kind !== 'safe' || !inCheck(s, 'w'));
+    if (!ok) {
+      view.toast = { kind: 'nudge', until: platform.now() + 1800 };
+      applyLessonStep();
       return;
     }
-    if (id === 'tutSkip') { closeTutorial(); return; }
+    platform.audio.play('capture');
+    if (lesson.step + 1 < L.steps.length) {
+      lesson.step += 1;
+      applyLessonStep();
+      return;
+    }
+    markLessonDone(lesson.i);
+    refreshLessonsView();
+    view.lessonProg = lessonDoneCount() + '/' + LESSONS.length;
+    card = {
+      kind: 'lwin',
+      i: lesson.i,
+      name: tx(L.title, ui.lang),
+      next: lesson.i + 1 < LESSONS.length,
+    };
+    view.card = card;
+    platform.audio.play('win');
+    platform.vibrate(24);
+  }
+
+  function handleHit(id) {
+    if (id === 'lessons') { openLessons(); return; }
+    if (id === 'lessonsBack') { goHome(); return; }
+    if (id.startsWith('lesson:')) { startLesson(Number(id.slice(7))); return; }
+    if (id === 'lnext') {
+      const n = lesson ? lesson.i + 1 : 0;
+      card = null;
+      view.card = null;
+      if (n < LESSONS.length) startLesson(n); else openLessons();
+      return;
+    }
+    if (id === 'lskip') { handleHit('lnext'); return; }
+    if (id === 'lretry') { card = null; view.card = null; buildLessonState(); return; }
+    if (id === 'lback') { card = null; view.card = null; openLessons(); return; }
     if (id.startsWith('lang:')) { setLang(id.slice(5)); view.langMenu = false; return; }
     if (id === 'lang') { view.langMenu = !view.langMenu; return; }
     if (id === 'opts') { view.opts = true; return; }
@@ -934,6 +1109,7 @@ export function start(platform) {
       if (view.langMenu) { view.langMenu = false; return; }
       if (view.screen === 'how') {
         if (view.howFrom === 'game') view.screen = 'game';
+        else if (view.howFrom === 'lessons') openLessons();
         else showHome();
         return;
       }
@@ -945,6 +1121,7 @@ export function start(platform) {
     if (id === 'resume') { menuOpen = false; view.menu = false; return; }
     if (id === 'restart') { if (run) retryNight(); else newGame(); return; }
     if (id === 'how2') { menuOpen = false; view.menu = false; view.howFrom = 'game'; view.screen = 'how'; return; }
+    if (id === 'lessonMenu') { menuOpen = false; view.menu = false; openLessons(); return; }
     if (id === 'home2') { menuOpen = false; goHome(); return; }
     if (id === 'again') { newGame(); return; }
     if (id === 'home') { goHome(); return; }
@@ -994,7 +1171,10 @@ export function start(platform) {
         if (!demo.actor) for (const p of state.pieces) if (p.alive) dimIds.add(p.id);
         else for (const p of state.pieces) if (p.alive && !readyIds.has(p.id)) dimIds.add(p.id);
       } else if (view.screen === 'game' && !view.result) {
-        if (phase === 'white') {
+        if (lesson) {
+          // 教学局里黑方是睡着的：压暗它，让玩家知道这会儿只看白子
+          for (const p of state.pieces) if (p.alive && p.color === 'b') dimIds.add(p.id);
+        } else if (phase === 'white') {
           // 现在任意己方棋子都能点，所以不再按「就绪」压暗；
           // 只把离得很远（抢时已经封顶）的棋子压一点，给个层次。
           for (const p of state.pieces) {
@@ -1019,7 +1199,7 @@ export function start(platform) {
     if (run && view.screen === 'game') refreshNight();
     view.readyCount = readyIds.size;
     view.canMove = readyIds.size;
-    view.canUndo = history.length > 0 && !promoOpen && !menuOpen;
+    view.canUndo = history.length > 0 && !promoOpen && !menuOpen && !lesson;
     view.inCheck = view.screen === 'game' ? checkCache : false;
     if (view.screen === 'game' && !view.result) {
       view.status = phase === 'black' ? 'black' : 'white';
@@ -1053,6 +1233,9 @@ export function start(platform) {
       card: () => card,
       hit: (id) => { handleHit(id); return card ? card.kind : null; },
       night: () => ({ ...(view.night || {}) }),
+      lesson: (i) => { startLesson(i == null ? 0 : i); return { i: lesson.i, step: lesson.step }; },
+      lessonInfo: () => ({ ...(view.lesson || {}) }),
+      lessons: () => ({ ...(view.lessons || {}) }),
       obj: () => (s ? s.obj : null),
       sel: (sq) => {
         const p = s && s.board[sq];

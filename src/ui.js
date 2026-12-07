@@ -795,6 +795,93 @@ const RULE4 = {
 };
 for (const id of Object.keys(RULE4)) if (L[id] && L[id].rules) L[id].rules[3] = RULE4[id];
 
+/* 第一课（教学关）用到的词条 */
+const EXTRA3 = {
+  en: {
+    lessonsBtn: 'Lessons', lessonsTitle: 'First lessons',
+    lessonsSub: 'Nine small boards. One idea each.',
+    lessonsProg: '{n} / {m} done', lessonStart: 'Start',
+    lessonSkip: 'Skip', lessonRetry: 'Restart', lessonNext: 'Next lesson',
+    lessonAll: 'All lessons', lessonLearned: 'Lesson learned',
+    lessonNudge: 'Not that square — follow the star', lessonNow: 'Try it',
+  },
+  zh: {
+    lessonsBtn: '第一课', lessonsTitle: '第一课',
+    lessonsSub: '九个小棋盘，每关只讲一件事。',
+    lessonsProg: '已完成 {n}/{m}', lessonStart: '开始',
+    lessonSkip: '跳过', lessonRetry: '重来', lessonNext: '下一课',
+    lessonAll: '全部课', lessonLearned: '学会了',
+    lessonNudge: '目标不是那一格——跟着星走', lessonNow: '试试看',
+  },
+  'zh-TW': {
+    lessonsBtn: '第一課', lessonsTitle: '第一課',
+    lessonsSub: '九個小棋盤，每關只講一件事。',
+    lessonsProg: '已完成 {n}/{m}', lessonStart: '開始',
+    lessonSkip: '跳過', lessonRetry: '重來', lessonNext: '下一課',
+    lessonAll: '全部課', lessonLearned: '學會了',
+    lessonNudge: '目標不是那一格——跟著星走', lessonNow: '試試看',
+  },
+  ja: {
+    lessonsBtn: 'レッスン', lessonsTitle: 'はじめのレッスン',
+    lessonsSub: '9つの小さな盤。1つずつ覚えます。',
+    lessonsProg: '{n} / {m} 完了', lessonStart: '開始',
+    lessonSkip: 'スキップ', lessonRetry: 'やり直す', lessonNext: '次のレッスン',
+    lessonAll: 'レッスン一覧', lessonLearned: '覚えました',
+    lessonNudge: 'そのマスではありません。星を目指して。', lessonNow: 'やってみよう',
+  },
+  ko: {
+    lessonsBtn: '레슨', lessonsTitle: '첫 레슨',
+    lessonsSub: '아홉 개의 작은 판, 하나씩 배웁니다.',
+    lessonsProg: '{n} / {m} 완료', lessonStart: '시작',
+    lessonSkip: '건너뛰기', lessonRetry: '다시', lessonNext: '다음 레슨',
+    lessonAll: '레슨 목록', lessonLearned: '익혔습니다',
+    lessonNudge: '그 칸이 아닙니다. 별을 따라가세요.', lessonNow: '해 보세요',
+  },
+  es: {
+    lessonsBtn: 'Lecciones', lessonsTitle: 'Primeras lecciones',
+    lessonsSub: 'Nueve tableros cortos. Una idea cada uno.',
+    lessonsProg: '{n} / {m} hechas', lessonStart: 'Empezar',
+    lessonSkip: 'Saltar', lessonRetry: 'Reiniciar', lessonNext: 'Siguiente lección',
+    lessonAll: 'Todas', lessonLearned: 'Aprendido',
+    lessonNudge: 'Esa casilla no — sigue la estrella', lessonNow: 'Pruébalo',
+  },
+  fr: {
+    lessonsBtn: 'Leçons', lessonsTitle: 'Premières leçons',
+    lessonsSub: 'Neuf petits plateaux. Une idée chacun.',
+    lessonsProg: '{n} / {m} faites', lessonStart: 'Commencer',
+    lessonSkip: 'Passer', lessonRetry: 'Recommencer', lessonNext: 'Leçon suivante',
+    lessonAll: 'Toutes', lessonLearned: 'Acquis',
+    lessonNudge: 'Pas cette case — suivez l’étoile', lessonNow: 'À vous',
+  },
+  de: {
+    lessonsBtn: 'Lektionen', lessonsTitle: 'Erste Lektionen',
+    lessonsSub: 'Neun kleine Bretter. Je eine Idee.',
+    lessonsProg: '{n} / {m} fertig', lessonStart: 'Starten',
+    lessonSkip: 'Überspringen', lessonRetry: 'Neu', lessonNext: 'Nächste Lektion',
+    lessonAll: 'Alle', lessonLearned: 'Gelernt',
+    lessonNudge: 'Nicht dieses Feld — folge dem Stern', lessonNow: 'Probier es',
+  },
+  pt: {
+    lessonsBtn: 'Lições', lessonsTitle: 'Primeiras lições',
+    lessonsSub: 'Nove tabuleiros curtos. Uma ideia cada.',
+    lessonsProg: '{n} / {m} feitas', lessonStart: 'Começar',
+    lessonSkip: 'Pular', lessonRetry: 'Reiniciar', lessonNext: 'Próxima lição',
+    lessonAll: 'Todas', lessonLearned: 'Aprendido',
+    lessonNudge: 'Não essa casa — siga a estrela', lessonNow: 'Experimente',
+  },
+  ru: {
+    lessonsBtn: 'Уроки', lessonsTitle: 'Первые уроки',
+    lessonsSub: 'Девять маленьких досок. По одной идее.',
+    lessonsProg: '{n} / {m} готово', lessonStart: 'Начать',
+    lessonSkip: 'Пропустить', lessonRetry: 'Заново', lessonNext: 'Следующий урок',
+    lessonAll: 'Все', lessonLearned: 'Усвоено',
+    lessonNudge: 'Не это поле — идите к звезде', lessonNow: 'Попробуйте',
+  },
+};
+for (const id of Object.keys(EXTRA3)) Object.assign(L[id], EXTRA3[id]);
+
+
+
 
 export function normalizeLocale(raw) {
   const v = String(raw || '').toLowerCase().replace('_', '-');
@@ -1043,13 +1130,16 @@ export function createUI(platform) {
       text(T().demoHint, w / 2, tagY + tag.length * lh + 10, { size: 10.5, align: 'center', color: TEAL, alpha: 0.85 });
     }
 
-    // 底部按钮
-    const by = h - safe.bottom - 132;
-    button('start', T().start, col.x + 24, by, col.w - 48, 52, { primary: true, size: 17, serif: true });
+    // 底部按钮：第一课在最前，学完再进远征
+    const by = h - safe.bottom - 146;
+    const lp = v.lessonProg && v.lessonProg !== '0/0' ? '   ' + v.lessonProg : '';
+    button('lessons', T().lessonsBtn + lp, col.x + 24, by, col.w - 48, 52,
+      { primary: true, size: 17, serif: true });
     const halfW = (col.w - 56) / 2;
-    button('how', T().how, col.x + 24, by + 64, halfW, 44, { size: 13 });
+    button('start', T().start, col.x + 24, by + 64, halfW, 44, { size: 13 });
     button('free', T().free, col.x + 32 + halfW, by + 64, halfW, 44, { size: 13 });
-    text(T().note, w / 2, by + 132, { size: 10, align: 'center', color: DIM, alpha: 0.75 });
+    text(T().how, w / 2, by + 128, { size: 11, align: 'center', color: TEAL, alpha: 0.9, spacing: 0.8 });
+    hits.push({ id: 'how', x: w / 2 - 70, y: by + 114, w: 140, h: 28 });
   }
 
   /* ---------------- 设置（画质 / 音效） ---------------- */
@@ -1164,7 +1254,10 @@ export function createUI(platform) {
     text('‹', col.x + 20, safe.top + 32, { size: 30, color: CREAM, baseline: 'middle' });
     hits.push({ id: 'back', x: col.x + 6, y: safe.top + 6, w: 44, h: 44 });
 
-    if (v.night) {
+    if (v.lesson) {
+      text(T().lessonsBtn + ' ' + (v.lesson.i + 1) + '/' + v.lesson.total,
+        col.x + 54, safe.top + 26, { size: 12, color: GOLD, spacing: 1.1 });
+    } else if (v.night) {
       text(nightLabel(v.night, T()), col.x + 54, safe.top + 26, { size: 12, color: GOLD, spacing: 1.1 });
       text(v.night.objTitle, col.x + 54, safe.top + 43, { size: 9.5, color: DIM, spacing: 0.5 });
     } else {
@@ -1185,8 +1278,14 @@ export function createUI(platform) {
     });
     if (canUndo) hits.push({ id: 'undo', x: col.x + col.w - 142, y: safe.top + 6, w: 44, h: 44 });
 
-    // 导轨：单独一行，不再与棋子重叠
-    rail(v, col.x + 24, col.w - 48, safe.top + (v.night ? 100 : 78));
+    // 导轨：单独一行，不再与棋子重叠。教学关里只有讲「行动序 / 抢时」的两关需要它
+    if (!v.lesson) {
+      rail(v, col.x + 24, col.w - 48, safe.top + (v.night ? 100 : 78));
+    }
+    if (v.lesson) {
+      drawCoach(v);
+
+    }
 
     g = ctx.createLinearGradient(0, h - 200, 0, h);
     g.addColorStop(0, 'rgba(4,7,18,0)');
@@ -1217,7 +1316,7 @@ export function createUI(platform) {
         text(wtxt, w / 2, base - 124, { size: 11.5, align: 'center', baseline: 'middle', color: '#f0a48c', weight: '600' });
       }
 
-      text(isWhite ? T().yourTurn : T().blackTurn, w / 2, base - 96, {
+      text(v.lesson ? T().lessonNow : (isWhite ? T().yourTurn : T().blackTurn), w / 2, base - 96, {
         size: 15, align: 'center', color: isWhite ? CREAM : DIM, serif: true, weight: '600',
       });
 
@@ -1236,13 +1335,17 @@ export function createUI(platform) {
       if (v.toast && v.toast.kind === 'stuck' && platform.now() < (v.toast.until || 0)) {
         text(T().hintStuck, w / 2, base - 54, { size: 10.5, align: 'center', color: '#f0a48c', alpha: 0.9 });
       }
+      if (v.toast && v.toast.kind === 'nudge' && platform.now() < (v.toast.until || 0)) {
+        text(T().lessonNudge, w / 2, base - 54, { size: 10.5, align: 'center', color: '#f0c9a4', alpha: 0.95 });
+      }
 
       if (v.inCheck) {
         text(T().check, w / 2, safe.top + 130, { size: 11, align: 'center', color: '#ff6b7a', weight: '700', spacing: 2 });
       }
     }
 
-    // 击破计数
+    // 击破计数（教学关没有对手可言，不摆这一行）
+    if (v.lesson) return;
     const ty = h - safe.bottom - 34;
     text(T().captured, col.x + 24, ty, { size: 9.5, color: DIM, spacing: 1.2 });
     const tx = col.x + 24 + measure(T().captured, 9.5, '400') + 22;
@@ -1361,6 +1464,13 @@ export function createUI(platform) {
         cy += 114;
       });
       cy += 12;
+    } else if (c.kind === 'lwin') {
+      parts.push(['big', cy + 40, '✦', GOLD]); cy += 46;
+      parts.push(['label', cy + 10, T().lessonLearned]); cy += 24;
+      parts.push(['name', cy + 26, c.name]); cy += 38;
+      if (c.next) { parts.push(['btn', cy, 'lnext', T().lessonNext, 50]); cy += 50 + 10; }
+      parts.push(['btn', cy, 'lretry', T().lessonRetry, 44]); cy += 44 + 10;
+      parts.push(['btn', cy, 'lback', T().lessonAll, 44]); cy += 44 + 22;
     } else if (c.kind === 'fail') {
       parts.push(['big', cy + 42, T().lose, '#c9d2e6']); cy += 52;
       // 第一行必须是「为什么结束」，然后才是关卡说明
@@ -1443,7 +1553,7 @@ export function createUI(platform) {
         });
       } else if (pt[0] === 'btn') {
         button(pt[2], pt[3], px, y0, pw, pt[4], {
-          primary: pt[2] === 'cardOk' || pt[2] === 'retryNight' || pt[2] === 'againRun',
+          primary: pt[2] === 'cardOk' || pt[2] === 'retryNight' || pt[2] === 'againRun' || pt[2] === 'lnext',
           size: pt[4] > 46 ? 15.5 : 13.5,
           serif: pt[4] > 46,
         });
@@ -1528,7 +1638,9 @@ export function createUI(platform) {
     by += 58;
     button('restart', T().restart, bx, by, bw, 44, { size: 14 });
     by += 54;
-    button('how2', T().how, bx, by, bw, 44, { size: 14 });
+    const hw = (bw - 10) / 2;
+    button('how2', T().how, bx, by, hw, 44, { size: 13 });
+    button('lessonMenu', T().lessonsBtn, bx + hw + 10, by, hw, 44, { size: 13 });
     by += 54;
     button('home2', T().home, bx, by, bw, 44, { size: 14 });
   }
@@ -1557,53 +1669,161 @@ export function createUI(platform) {
   /* ---------------- 主绘制 ----------------
      弹层叠放顺序：升变 → 菜单 → 结算 → 语言 → 设置
      只有最上层的按钮可点，避免点穿到下面的 HUD 或首页按钮          */
-  /* ---------------- 入夜三页说明（第一次玩才出现） ---------------- */
-  function drawTut(v) {
-    const { w, h } = v;
-    const tut = v.tut;
+
+  /* ---------------- 第一课：课程列表 ----------------
+     九个小棋盘，一屏放得下：3 列表格，学完的打勾，下一节会呼吸 */
+  function drawLessons(v) {
+    const { w, h, safe } = v;
     const col = column(w);
-    const cw = Math.min(col.w - 24, 380);
-    const px = (w - cw) / 2;
+    const data = v.lessons;
+    if (!data) return;
 
     ctx.fillStyle = 'rgba(3,6,14,0.86)';
     ctx.fillRect(0, 0, w, h);
 
-    const texts = [
-      [T().tut1t, T().tut1b, '≡'],
-      [T().tut2t, T().tut2b, '✦'],
-      [T().tut3t, T().tut3b, '★'],
-    ];
-    const page = texts[Math.min(tut.i, texts.length - 1)];
-    const bodyLines = wrap(page[1], cw - 64, 14, '400');
-    const panelH = Math.min(h - 60, 250 + bodyLines.length * 22);
-    const py = (h - panelH) / 2;
+    const top = safe.top + 10;
+    text('‹', col.x + 20, top + 26, { size: 30, color: CREAM, baseline: 'middle' });
+    hits.push({ id: 'lessonsBack', x: col.x + 4, y: top, w: 44, h: 44 });
+
+    text(T().lessonsTitle, w / 2, top + 30, { size: 23, align: 'center', serif: true, weight: '600', color: CREAM });
+    text(T().lessonsSub, w / 2, top + 52, { size: 10.5, align: 'center', color: DIM, alpha: 0.9 });
+    text(T().lessonsProg.replace('{n}', data.done).replace('{m}', data.total),
+      w / 2, top + 72, { size: 9.5, align: 'center', color: GOLD, spacing: 1.6, alpha: 0.9 });
+
+    // 进度细线
+    const pw0 = col.w - 64;
+    const px0 = col.x + 32;
+    ctx.save();
+    roundRect(px0, top + 84, pw0, 3, 1.5);
+    ctx.fillStyle = 'rgba(244,232,205,0.16)';
+    ctx.fill();
+    roundRect(px0, top + 84, Math.max(3, pw0 * (data.done / Math.max(1, data.total))), 3, 1.5);
+    ctx.fillStyle = 'rgba(232,197,122,0.9)';
+    ctx.fill();
+    ctx.restore();
+
+    const gap = 10;
+    const cols = 3;
+    const cw = (col.w - 32 - gap * (cols - 1)) / cols;
+    const y0 = top + 100;
+    const avail = h - y0 - safe.bottom - 12;
+    const ch = Math.max(74, Math.min(112, (avail - gap * 2) / 3));
+    const x0 = col.x + 16;
+
+    data.items.forEach((it, i) => {
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      const x = x0 + c * (cw + gap);
+      const y = y0 + r * (ch + gap);
+      const fresh = it.fresh && !it.done;
+      const breathe = fresh ? 0.5 + Math.sin((v.t || 0) * 2.4) * 0.5 : 0;
+
+      ctx.save();
+      roundRect(x, y, cw, ch, 14);
+      ctx.fillStyle = it.done ? 'rgba(232,197,122,0.10)' : 'rgba(9,14,30,0.88)';
+      ctx.fill();
+      ctx.strokeStyle = fresh
+        ? 'rgba(232,197,122,' + (0.5 + breathe * 0.45) + ')'
+        : it.done ? 'rgba(232,197,122,0.5)' : 'rgba(244,232,205,0.14)';
+      ctx.lineWidth = fresh ? 1.6 : 1;
+      ctx.stroke();
+      ctx.restore();
+
+      text(String(i + 1).padStart(2, '0'), x + 11, y + 17, {
+        size: 8.5, color: GOLD, spacing: 1.2, alpha: it.done ? 0.55 : 0.85,
+      });
+
+      text(glyph(it.type), x + cw / 2, y + ch * 0.40, {
+        size: Math.min(30, cw * 0.34), align: 'center', baseline: 'middle',
+        color: it.done ? GOLD : CREAM, alpha: it.done ? 0.95 : 0.9,
+      });
+
+      const nameLines = wrap(it.title, cw - 12, 11, '600').slice(0, 1);
+      text(nameLines[0], x + cw / 2, y + ch - 34, {
+        size: 11.5, align: 'center', color: CREAM, weight: '600',
+      });
+      const subLines = wrap(it.sub, cw - 14, 8.5, '400').slice(0, 2);
+      subLines.forEach((ln, k) => {
+        text(ln, x + cw / 2, y + ch - 19 + k * 11, {
+          size: 8.5, align: 'center', color: 'rgba(244,232,205,0.55)',
+        });
+      });
+
+      if (it.done) {
+        text('✓', x + cw - 14, y + 18, { size: 12, align: 'center', color: GOLD, weight: '700' });
+      }
+
+      hits.push({ id: 'lesson:' + i, x, y, w: cw, h: ch });
+    });
+  }
+
+  /* ---------------- 第一课：棋盘上方的教练卡 ---------------- */
+  function coachBox(v) {
+    const col = column(v.w);
+    const cw = Math.min(col.w - 24, 420);
+    return { cw, x: (v.w - cw) / 2, lines: wrap(v.lesson.aim, cw - 64, 11.5, '400').slice(0, 4) };
+  }
+
+  function coachH(v) {
+    return 50 + coachBox(v).lines.length * 16 + 22;
+  }
+
+  function drawCoach(v) {
+    const { safe } = v;
+    const L2 = v.lesson;
+    const { cw, x, lines } = coachBox(v);
+    const y = safe.top + 54;
+    const ph = coachH(v);
+    const pad = 16;
 
     ctx.save();
-    roundRect(px, py, cw, panelH, 22);
-    ctx.fillStyle = 'rgba(9,14,30,0.97)';
+    roundRect(x, y, cw, ph, 16);
+    ctx.fillStyle = 'rgba(9,14,30,0.94)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(232,197,122,0.34)';
+    ctx.strokeStyle = 'rgba(232,197,122,0.3)';
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = 'rgba(232,197,122,0.55)';
-    ctx.fillRect(w / 2 - 22, py + 14, 44, 1);
+    ctx.fillStyle = 'rgba(232,197,122,0.8)';
+    ctx.fillRect(x + 0.5, y + 14, 2, ph - 28);
 
-    // 页码
-    text(String(tut.i + 1).padStart(2, '0') + ' / ' + String(tut.total).padStart(2, '0'),
-      w / 2, py + 40, { size: 9.5, align: 'center', color: GOLD, spacing: 2 });
-
-    text(page[2], w / 2, py + 84, { size: 26, align: 'center', color: GOLD, alpha: 0.9 });
-    text(page[0], w / 2, py + 124, { size: 22, align: 'center', serif: true, weight: '600', color: CREAM });
-    bodyLines.forEach((ln, i) => {
-      text(ln, w / 2, py + 158 + i * 22, { size: 14, align: 'center', color: 'rgba(244,232,205,0.82)' });
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x + 32, y + 27, 15, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(232,197,122,0.14)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(232,197,122,0.5)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+    text(glyph(L2.type), x + 32, y + 28, {
+      size: 15, align: 'center', baseline: 'middle', color: GOLD, weight: '600',
     });
 
-    const last = tut.i >= tut.total - 1;
-    const by = py + panelH - 78;
-    button('tutNext', last ? T().begin : T().tutNext, px + 22, by, cw - 44, 50, { primary: true, size: 15.5, serif: true });
-    text(T().tutSkip, w / 2, by + 66, { size: 11, align: 'center', color: DIM });
-    hits.push({ id: 'tutSkip', x: w / 2 - 46, y: by + 52, w: 92, h: 28 });
+    text(L2.title, x + 56, y + 34, { size: 15, serif: true, weight: '600', color: CREAM });
+
+    lines.forEach((ln, i) => {
+      text(ln, x + pad, y + 56 + i * 16, { size: 11.5, color: 'rgba(244,232,205,0.82)' });
+    });
+
+    const fy = y + ph - 14;
+    for (let i = 0; i < L2.steps; i++) {
+      ctx.beginPath();
+      ctx.arc(x + pad + 4 + i * 12, fy, i === L2.step - 1 ? 3.4 : 2.4, 0, Math.PI * 2);
+      ctx.fillStyle = i < L2.step ? 'rgba(232,197,122,0.95)' : 'rgba(244,232,205,0.26)';
+      ctx.fill();
+    }
+
+    text(T().lessonSkip, x + cw - pad, fy + 1, {
+      size: 9.5, align: 'right', baseline: 'middle', color: DIM,
+    });
+    hits.push({ id: 'lskip', x: x + cw - pad - 66, y: fy - 12, w: 66, h: 24 });
+
+    text(T().lessonRetry, x + cw - pad - 76, fy + 1, {
+      size: 9.5, align: 'right', baseline: 'middle', color: DIM,
+    });
+    hits.push({ id: 'lretry', x: x + cw - pad - 76 - 56, y: fy - 12, w: 56, h: 24 });
+    void pad;
   }
 
   function draw(v) {
@@ -1615,6 +1835,8 @@ export function createUI(platform) {
       if (!v.langMenu) drawHome(v);
     } else if (v.screen === 'how') {
       drawHow(v);
+    } else if (v.screen === 'lessons') {
+      drawLessons(v);
     } else if (v.screen === 'game') {
       drawGame(v);
     }
@@ -1625,7 +1847,6 @@ export function createUI(platform) {
       if (v.menu) layers.push(drawMenu);
       if (v.result) layers.push(drawResult);
       if (v.card) layers.push(drawCard);
-      if (v.tut) layers.push(drawTut);
     }
     if (v.langMenu) layers.push(drawLang);
     if (v.opts) layers.push(drawOpts);

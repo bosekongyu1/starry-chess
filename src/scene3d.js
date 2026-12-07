@@ -795,6 +795,20 @@ export function createBoardScene(canvas, opts = {}) {
   const fitPts = [];
   for (const sx of [-4, 4]) for (const sz of [-4, 4]) for (const sy of [0, 0.95]) fitPts.push(new THREE.Vector3(sx, sy, sz));
 
+  /* 教学关：把棋盘整体缩小一点并往下压，给上方的教练卡让出位置，
+     否则 8·7 线（黑子所在的那两排）会被卡片挡住 */
+  function setView(f, dy) {
+    const k = f || 1;
+    cam.target.y = 0.35 + (dy || 0);
+    userZoomed = k !== 1;
+    cam.radiusT = baseDistance * k;
+  }
+  function resetView() {
+    cam.target.y = 0.35;
+    userZoomed = false;
+    cam.radiusT = baseDistance;
+  }
+
   function fitDistance() {
     fitCam.fov = camera.fov;
     fitCam.aspect = camera.aspect;
@@ -1056,6 +1070,7 @@ export function createBoardScene(canvas, opts = {}) {
     renderer, scene, camera, cam, boardGroup, piecesRoot, squares,
     syncPieces, nodes, sqPos, squareAt, setSize, update, render,
     orbit, zoom, resetCamera, flipCamera, clearHighlights, showHighlights,
+    setView, resetView,
     setStars, setLantern,
     debugMarks: () => ({
       hl: hlPool.filter((m) => m.visible).map((m) => [+m.position.x.toFixed(2), +m.position.z.toFixed(2)]),

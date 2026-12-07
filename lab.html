@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#05070f">
+<title>实验台 · 推盘 / 活棋子</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --ink:#05070f; --gold:#d8b46a; --cream:#efe2c4;
+    --line:rgba(216,180,106,.22);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:var(--ink);
+    -webkit-text-size-adjust:100%;text-size-adjust:100%;
+    -webkit-user-select:none;user-select:none;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}
+  body{position:fixed;inset:0;overscroll-behavior:none}
+
+  #app{position:absolute;inset:0}
+  #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+  #scrim{position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(to bottom,
+      rgba(4,7,16,.86) 0%, rgba(4,7,16,.5) 11%, rgba(4,7,16,.12) 26%,
+      rgba(4,7,16,0) 46%, rgba(4,7,16,.3) 74%, rgba(4,7,16,.82) 92%, rgba(4,7,16,.94) 100%)}
+
+  #ui{position:absolute;inset:0;pointer-events:none}
+  .mode{position:absolute;inset:0}
+  .mode.hide{display:none}
+
+  /* ---- 顶部 ---- */
+  #tabs{position:absolute;top:max(12px,env(safe-area-inset-top));left:0;right:0;
+    display:flex;justify-content:center;gap:2px;pointer-events:none;z-index:5}
+  #tabs .pill{display:flex;gap:2px;padding:3px;border-radius:999px;
+    background:rgba(7,11,22,.62);border:1px solid rgba(216,180,106,.18);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  #tabs button{pointer-events:auto;appearance:none;border:0;background:transparent;
+    color:rgba(239,226,196,.52);font-size:12.5px;letter-spacing:.14em;
+    padding:7px 17px;border-radius:999px;font-family:inherit;transition:.18s}
+  #tabs button.on{color:#1a1206;background:linear-gradient(180deg,#e8cd93,#c9a458);
+    box-shadow:0 2px 10px rgba(216,180,106,.28)}
+  #back{position:absolute;top:max(16px,env(safe-area-inset-top));left:16px;z-index:6;
+    pointer-events:auto;color:rgba(239,226,196,.4);font-size:11px;letter-spacing:.12em;
+    text-decoration:none}
+  #back:hover{color:var(--gold)}
+
+  /* ---- 行动序导轨 ---- */
+  .bar{position:absolute;left:0;right:0;top:calc(max(12px,env(safe-area-inset-top)) + 48px);
+    display:flex;justify-content:center;align-items:center;min-height:40px}
+  .rail{display:flex;gap:7px;align-items:flex-end}
+  .rk{position:relative;width:33px;height:33px;border-radius:50%;
+    display:grid;place-items:center;font-size:16px;line-height:1;
+    background:radial-gradient(circle at 34% 26%,#22304f,#0a1020 78%);
+    border:1px solid rgba(216,180,106,.24);transition:.28s cubic-bezier(.2,.9,.3,1.2)}
+  .rk .g{position:relative;top:-.5px}
+  .rk.w .g{color:var(--cream)}
+  .rk.b .g{color:#a9bdf0}
+  .rk.now{transform:translateY(-4px) scale(1.1);
+    border-color:rgba(216,180,106,.85);
+    box-shadow:0 0 0 3px rgba(216,180,106,.09),0 6px 20px rgba(216,180,106,.3)}
+  .rk.now .g{color:#ffe6ab}
+  .rk i{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);
+    height:2px;border-radius:2px;background:rgba(216,180,106,.55);
+    width:calc(var(--w) * 24px + 2px)}
+
+  /* ---- 提示 ---- */
+  .say{position:absolute;left:20px;right:20px;
+    top:calc(var(--bb, 520px) + 22px);text-align:center}
+  .alive .say{top:calc(var(--bt, 120px) - 42px)}
+  @media (max-aspect-ratio: 1/1){
+    .alive .say{top:calc(var(--bb, 520px) + 20px)}
+  }
+  .say b{display:block;font-family:Georgia,"Songti SC",serif;font-weight:600;
+    font-size:14.5px;letter-spacing:.1em;color:var(--cream)}
+  .say b.dark{color:#9fb4e4}
+  .say span{display:block;margin-top:5px;font-size:11.5px;letter-spacing:.06em;
+    color:rgba(239,226,196,.5)}
+  .stats{display:flex;gap:22px;justify-content:center;font-size:11.5px;
+    letter-spacing:.08em;color:rgba(239,226,196,.62)}
+  .stats b{color:var(--gold)}
+  .stats b.dark{color:#9fb4e4}
+
+  .pwr{position:absolute;left:0;right:0;bottom:196px;text-align:center;
+    font-size:11px;letter-spacing:.3em;color:var(--gold);opacity:0;transition:opacity .15s}
+
+  /* ---- 号令 ---- */
+  .tokens{position:absolute;left:14px;right:14px;bottom:calc(56px + env(safe-area-inset-bottom));
+    display:flex;gap:8px;pointer-events:auto}
+  .tk{flex:1;appearance:none;border:1px solid rgba(255,255,255,.07);border-radius:14px;
+    background:rgba(7,11,22,.66);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;
+    font-family:inherit;color:inherit;transition:.18s}
+  .tk i{font-style:normal;font-size:16px;line-height:1;color:var(--c)}
+  .tk b{font-size:12px;color:var(--cream);letter-spacing:.14em;font-weight:500}
+  .tk small{font-size:9px;color:rgba(239,226,196,.42);letter-spacing:.04em}
+  .tk.on{border-color:var(--c);background:rgba(20,28,48,.9);
+    box-shadow:0 0 0 1px var(--c) inset,0 8px 26px rgba(0,0,0,.55)}
+  .tk.on i{text-shadow:0 0 12px var(--c)}
+
+  /* ---- 底注 ---- */
+  #labfoot{position:absolute;left:20px;right:20px;
+    bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;
+    font-size:10px;letter-spacing:.1em;color:rgba(239,226,196,.34)}
+
+  /* ---- 结算 ---- */
+  .card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(330px,calc(100% - 44px));padding:26px 22px 22px;text-align:center;
+    border-radius:18px;border:1px solid rgba(216,180,106,.24);
+    background:linear-gradient(180deg,rgba(19,28,51,.97),rgba(8,13,26,.98));
+    box-shadow:0 30px 70px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.4);
+    pointer-events:auto;z-index:8;animation:pop .32s cubic-bezier(.2,.9,.3,1.2)}
+  .card.hide{display:none}
+  @keyframes pop{from{opacity:0;transform:translate(-50%,-46%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+  .card .eyebrow{font-size:10px;letter-spacing:.34em;color:var(--gold);opacity:.85}
+  .card h2{font-family:Georgia,"Songti SC",serif;font-weight:600;font-size:20px;
+    line-height:1.4;color:var(--cream);margin:9px 0 10px}
+  .card p{font-size:12px;line-height:1.75;color:rgba(239,226,196,.6)}
+  .card button{margin-top:18px;width:100%;appearance:none;cursor:pointer;
+    padding:12px;border-radius:999px;border:1px solid rgba(216,180,106,.5);
+    background:rgba(216,180,106,.1);color:#f0d49b;font-family:inherit;
+    font-size:13px;letter-spacing:.2em}
+  .card button:active{background:rgba(216,180,106,.2)}
+
+  @media (min-width:820px){
+    html,body{background:radial-gradient(circle at 50% 28%,#0b1428 0%,#04060e 72%)}
+    #app{inset:auto;top:14px;bottom:14px;left:50%;transform:translateX(-50%);
+      width:min(486px,96vw);border-radius:20px;overflow:hidden;
+      box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 1px rgba(232,197,122,.12)}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div id="scrim"></div>
+  <div id="ui">
+    <a id="back" href="./index.html">星夜弈</a>
+    <div id="tabs"><div class="pill">
+      <button data-mode="push" class="on">推 盘</button>
+      <button data-mode="alive">活 棋 子</button>
+    </div></div>
+    <div id="modeA" class="mode"></div>
+    <div id="modeB" class="mode hide"></div>
+    <footer id="labfoot" data-labfoot></footer>
+  </div>
+</div>
+<script type="module" src="./src/lab/main.js"></script>
+</body>
+</html>
