@@ -15,6 +15,7 @@ clock. Pawns and knights act constantly; queens and kings act rarely.
 ![Home screen with the action-order demo](docs/screenshots/demo.png)
 ![Mid-game](docs/screenshots/game.png)
 ![A capture](docs/screenshots/capture.png)
+![Settings — quality and sound](docs/screenshots/settings.png)
 
 ## What makes it different
 
@@ -30,6 +31,15 @@ clock. Pawns and knights act constantly; queens and kings act rarely.
 1. Tap a glowing piece, then a glowing square. Every legal move is a standard chess move.
 2. After you move, the action order advances to the next piece on the timeline at the top.
 3. Capture to knock the enemy timeline backwards. Checkmate still wins the game.
+
+## Controls
+
+- **Undo** — the `↺` button in the top bar rewinds to just before your last move (the opponent's
+  reply is rolled back with it).
+- **Settings** — top-left on the home screen. **Quality**: High (shadows, up to 2x render
+  resolution) or Low (no shadows, 1x — for older phones). **Sound**: on/off. Both are remembered;
+  the first launch picks Low automatically on small high-DPI phones.
+- **Camera** — drag to orbit, pinch or scroll to zoom, double-tap to reset.
 
 ## Run it
 
@@ -120,6 +130,13 @@ The first launch follows the browser language; the choice is stored in `localSto
 1. 点亮棋子，再点亮落点，走法与标准国际象棋一致。
 2. 落子后，顶部行动序推进到下一枚棋子。
 3. 吃子能推慢对方的时间轴；将死依然获胜。
+
+## 操作
+
+- **悔棋**：顶栏的 `↺` 回到你上一步之前（对手的应招一起撤回）。
+- **设置**：首页左上角。画质 高（阴影 + 最高 2 倍渲染分辨率）/ 低（关阴影、1 倍分辨率，给老手机）；
+  音效 开 / 关。两项都记住，首次进入按设备自动选。
+- **视角**：拖动旋转、双指或滚轮缩放、双击复位。
 
 ## 运行
 

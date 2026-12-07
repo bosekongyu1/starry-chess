@@ -98,15 +98,34 @@ export function createPlatform() {
 
   /* 音频 */
   const pool = {};
+  let muted = false;
+  /* 每种音效保留 4 个实例轮转，避免连续落子时无限 new Audio */
   function sfx(name) {
+    if (muted) return null;
     try {
-      const a = new Audio(`./audio/${name}.mp3`);
+      const bag = (pool[name] = pool[name] || []);
+      let a = bag.find((x) => x.paused || x.ended);
+      if (!a) {
+        if (bag.length >= 4) { a = bag[0]; bag.push(bag.shift()); }
+        else { a = new Audio(`./audio/${name}.mp3`); bag.push(a); }
+      }
       a.volume = name === 'night' ? 0.35 : 0.7;
+      try { a.currentTime = 0; } catch (e) {}
       a.play().catch(() => {});
       return a;
     } catch (e) { return null; }
   }
   let ambient = null;
+
+  function startAmbient() {
+    if (muted) return;
+    try {
+      if (!ambient) ambient = new Audio('./audio/night.mp3');
+      ambient.loop = true;
+      ambient.volume = 0.3;
+      ambient.play().catch(() => {});
+    } catch (e) {}
+  }
 
   return {
     type: 'browser',
@@ -138,16 +157,12 @@ export function createPlatform() {
     audio: {
       play: sfx,
       setEnabled(v) {
-        if (!v && ambient) { ambient.pause(); ambient = null; }
+        muted = !v;
+        if (muted && ambient) { try { ambient.pause(); } catch (e) {} ambient = null; }
+        if (!muted) startAmbient();
       },
-      ambient() {
-        try {
-          if (!ambient) ambient = new Audio('./audio/night.mp3');
-          ambient.loop = true;
-          ambient.volume = 0.3;
-          ambient.play().catch(() => {});
-        } catch (e) {}
-      },
+      get enabled() { return !muted; },
+      ambient: startAmbient,
     },
     storage: {
       get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },

@@ -1,7 +1,7 @@
 /* ============================================================
    主控：行动序推进 / 首页演示 / 输入 / 渲染循环 / 语言
    ============================================================ */
-import { createGame, legalMoves, applyMove, inCheck } from './rules.js';
+import { createGame, legalMoves, applyMove, inCheck, cloneState, TEMPO } from './rules.js';
 import { chooseMove, tempoCost, initialOffset } from './ai.js';
 import { createBoardScene } from './scene3d.js';
 import { createFX } from './fx.js';
@@ -13,15 +13,49 @@ const DEMO_STEPS = 8;        // 首页演示步数
 export function start(platform) {
   const ui = createUI(platform);
 
+  let blackStreak = 0;         // AI 连走计数（仅用于播放节奏）
   let W = platform.width;
   let H = platform.height;
 
+  /* ---- 画质 / 音效（本地记忆；首次按设备给默认值） ---- */
+  function autoQuality() {
+    try {
+      const raw = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+      const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8;
+      const mobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+      if (platform.type !== 'browser') return 'low';
+      if (raw >= 2.5 || cores <= 4) return 'low';
+      if (mobile && raw >= 2) return 'low';
+      return 'high';
+    } catch (e) { return 'high'; }
+  }
+
+  let quality = platform.storage.get('starry3d.q', null) || autoQuality();
+  let sound = platform.storage.get('starry3d.snd', true) !== false;
+
   const scene = createBoardScene(platform.glCanvas, {
     antialias: platform.type === 'browser',
-    shadows: true,
+    shadows: quality === 'high',
+    quality,
     stars: platform.type === 'browser' ? 700 : 420,
   });
   const fx = createFX(scene.scene);
+
+  function setQuality(q) {
+    quality = q === 'low' ? 'low' : 'high';
+    scene.setQuality(quality);
+    platform.storage.set('starry3d.q', quality);
+    view.quality = quality;
+    return quality;
+  }
+
+  function setSound(on) {
+    sound = !!on;
+    platform.audio.setEnabled(sound);
+    platform.storage.set('starry3d.snd', sound);
+    view.sound = sound;
+    return sound;
+  }
 
   const view = {
     screen: 'home',
@@ -37,6 +71,11 @@ export function start(platform) {
     inCheck: false,
     demo: false,
     langMenu: false,
+    opts: false,
+    quality,
+    sound,
+    canUndo: false,
+    t: 0,
     howFrom: 'home',
     w: W, h: H,
     safe: platform.safe,
@@ -68,10 +107,13 @@ export function start(platform) {
   let timerHandle = null;
   let demo = null;             // { g, n, timer, actor }
   let aiPaused = false;        // 截图脚本用：暂停 AI 自动应招
+  let history = [];            // 悔棋快照（存“轮到我方行动之前”的局面）
+  let speedMul = 1;            // 验收脚本用：压缩等待时间
+  let ambientStarted = false;  // 环境音是否已在用户手势里启动
 
   function later(fn, ms) {
     clearTimeout(timerHandle);
-    timerHandle = setTimeout(fn, ms);
+    timerHandle = setTimeout(fn, (ms || 0) * speedMul);
   }
 
   /* ---------- 时间轴 ---------- */
@@ -81,7 +123,9 @@ export function start(platform) {
       if (Math.abs(a.nextAt - b.nextAt) > 1e-6) return a.nextAt - b.nextAt;
       return a.color === 'w' ? -1 : 1;
     });
-    return sorted.slice(0, 6).map((p) => ({ type: p.type, color: p.color }));
+    return sorted.slice(0, 6).map((p) => ({
+      type: p.type, color: p.color, d: Math.max(0, p.nextAt - state.now),
+    }));
   }
 
   function buildTimeline() {
@@ -96,6 +140,8 @@ export function start(platform) {
     tally = { w: 0, b: 0 };
     selected = null;
     moves = [];
+    history = [];
+    view.canUndo = false;
     pendingPromo = null;
     menuOpen = false;
     promoOpen = false;
@@ -107,6 +153,7 @@ export function start(platform) {
     view.ply = 0;
     view.tally = tally;
     view.screen = 'game';
+    view.opts = false;
 
     for (const p of s.pieces) {
       p.nextAt = initialOffset(p) + (p.sq & 7) * 0.22;
@@ -148,13 +195,15 @@ export function start(platform) {
       if (readyW.length) {
         const usable = usablePieces(s, 'w', readyW);
         if (usable.length) { beginWhite(usable); return; }
-        for (const p of readyW) p.nextAt = s.now + 1.2;
+        const wait = stallWait(readyW);
+        for (const p of readyW) p.nextAt = s.now + wait;
         continue;
       }
       if (readyB.length) {
         const usable = usablePieces(s, 'b', readyB);
         if (usable.length) { beginBlack(usable); return; }
-        for (const p of readyB) p.nextAt = s.now + 1.2;
+        const wait = stallWait(readyB);
+        for (const p of readyB) p.nextAt = s.now + wait;
         continue;
       }
       let nt = Infinity;
@@ -162,6 +211,14 @@ export function start(platform) {
       if (nt === Infinity) { endGame(); return; }
       s.now = nt;
     }
+  }
+
+  /* 一整批棋子都无法行动时的等待时长：按最便宜那枚的行动值折算，
+     避免它们每 1.2 就回来占位、把 step() 的循环跑满 */
+  function stallWait(list) {
+    let cheapest = 5;
+    for (const p of list) cheapest = Math.min(cheapest, TEMPO[p.type] || 5);
+    return Math.max(2.5, cheapest * 0.6);
   }
 
   /* 被将军时允许任何能应招的棋子（避免时序死锁） */
@@ -196,11 +253,12 @@ export function start(platform) {
     if (checkCache) placeCheckRing(s, 'b');
     buildTimeline();
     if (aiPaused) return;
+    /* 连走提速：行动序下 AI 偶尔会连走好几手，第 3 手起加快，避免玩家干等 */
     later(() => {
       const pick = chooseMove(s, 'b', usable, LEVEL);
       if (!pick) { endGame(); return; }
       doMove(pick.piece, pick.m);
-    }, 420);
+    }, blackStreak >= 2 ? 210 : 420);
   }
 
   function placeCheckRing(state, color) {
@@ -329,13 +387,16 @@ export function start(platform) {
   }
 
   function doMove(piece, move, promoType) {
+    blackStreak = piece.color === 'b' ? blackStreak + 1 : 0;
     if (!s || s.result) return;
     if (move.promo && !promoType) {
+      if (!pendingPromo && piece.color === 'w' && phase === 'white') pushHistory();
       pendingPromo = { piece, move };
       promoOpen = true;
       view.promo = true;
       return;
     }
+    if (!pendingPromo && piece.color === 'w' && phase === 'white') pushHistory();
     promoOpen = false;
     view.promo = false;
     pendingPromo = null;
@@ -385,6 +446,41 @@ export function start(platform) {
     advance(330);
   }
 
+  /* ---------- 悔棋 ---------- */
+  function pushHistory() {
+    history.push({ st: cloneState(s), ply: view.ply, tally: { w: tally.w, b: tally.b } });
+    if (history.length > 60) history.shift();
+    view.canUndo = true;
+  }
+
+  function undo() {
+    if (!history.length || promoOpen || menuOpen || !s) return false;
+    clearTimeout(timerHandle);
+    const snap = history.pop();
+    s = snap.st;
+    tally = snap.tally;
+    view.tally = tally;
+    view.ply = snap.ply;
+    view.result = null;
+    view.canUndo = history.length > 0;
+    phase = 'white';
+    selected = null;
+    moves = [];
+    pendingPromo = null;
+    promoOpen = false;
+    view.promo = false;
+    checkCache = inCheck(s, 'w');
+    scene.syncPieces(s.pieces);
+    scene.clearHighlights();
+    scene.selRing.visible = false;
+    scene.checkRing.visible = false;
+    scene.lastMarks.forEach((m) => { m.visible = false; });
+    buildTimeline();
+    platform.audio.play('move');
+    step();
+    return true;
+  }
+
   function endGame() {
     if (!s || phase === 'over') return;
     phase = 'over';
@@ -415,6 +511,7 @@ export function start(platform) {
     view.promo = false;
     view.langMenu = false;
     view.screen = 'home';
+    view.opts = false;
     menuOpen = false;
     promoOpen = false;
     startDemo();
@@ -430,6 +527,9 @@ export function start(platform) {
     if (type === 'wheel') { scene.zoom(n); return; }
     if (type !== 'tap') return;
 
+    // 移动端禁止自动播放，环境音要等到第一次点击（有手势）才放得出来
+    if (!ambientStarted) { ambientStarted = true; platform.audio.ambient(); }
+
     const now = platform.now();
     const isDouble = now - lastTapAt < 300 && Math.abs(x - lastTapX) < 30 && Math.abs(y - lastTapY) < 30;
     lastTapAt = now;
@@ -439,6 +539,7 @@ export function start(platform) {
     const hit = ui.hit(x, y);
     if (hit) { handleHit(hit); return; }
 
+    if (view.opts) { view.opts = false; return; }
     if (view.langMenu) { view.langMenu = false; return; }
 
     // 首页：点任意处结束演示，直接进入对局
@@ -486,6 +587,13 @@ export function start(platform) {
   function handleHit(id) {
     if (id.startsWith('lang:')) { setLang(id.slice(5)); view.langMenu = false; return; }
     if (id === 'lang') { view.langMenu = !view.langMenu; return; }
+    if (id === 'opts') { view.opts = true; return; }
+    if (id === 'optsClose') { view.opts = false; return; }
+    if (id === 'qHigh') { setQuality('high'); return; }
+    if (id === 'qLow') { setQuality('low'); return; }
+    if (id === 'sOn') { setSound(true); return; }
+    if (id === 'sOff') { setSound(false); return; }
+    if (id === 'undo') { undo(); return; }
     if (id === 'start') { newGame(); return; }
     if (id === 'how') { stopDemo(); view.howFrom = 'home'; view.screen = 'how'; return; }
     if (id === 'back') {
@@ -538,6 +646,7 @@ export function start(platform) {
     const t = platform.now();
     const dt = Math.min(0.06, Math.max(0, (t - prev) / 1000));
     prev = t;
+    view.t = t / 1000;
 
     if (view.screen === 'home') {
       homeT += dt;
@@ -570,6 +679,7 @@ export function start(platform) {
 
     view.readyCount = readyIds.size;
     view.canMove = readyIds.size;
+    view.canUndo = history.length > 0 && !promoOpen && !menuOpen;
     view.inCheck = view.screen === 'game' ? checkCache : false;
     if (view.screen === 'game' && !view.result) {
       view.status = phase === 'black' ? 'black' : 'white';
@@ -586,7 +696,7 @@ export function start(platform) {
 
   return {
     newGame, scene, platform, fx,
-    setLang,
+    setLang, setQuality, setSound, undo,
     // 仅用于自动化截图/验收：直接呈现某个弹层
     debug: {
       result: (kind) => {
@@ -596,11 +706,59 @@ export function start(platform) {
       menu: () => { view.menu = true; menuOpen = true; },
       close: () => { view.result = null; view.promo = false; view.menu = false; menuOpen = false; },
       pauseAI: (v) => { aiPaused = !!v; if (aiPaused) clearTimeout(timerHandle); },
+      speed: (k) => { speedMul = Math.max(0, k); return speedMul; },
+      tap: (x, y) => {
+        const hit = ui.hit(x, y);
+        if (hit) { handleHit(hit); return hit; }
+        return null;
+      },
+      buttons: () => ui.buttons(),
+      legal: (from) => {
+        const p = s && s.board[from];
+        if (!p || !p.alive) return [];
+        return legalMoves(s, p).map((m) => ({ to: m.to, promo: !!m.promo, capture: m.capture }));
+      },
+      force: (list, now) => {
+        if (!s) return false;
+        for (const p of s.pieces) p.alive = false;
+        s.board = new Array(64).fill(null);
+        const spare = {};
+        for (const p of s.pieces) {
+          const k = p.type + p.color;
+          (spare[k] = spare[k] || []).push(p);
+        }
+        for (const it of list) {
+          const pool = spare[it.t + it.c];
+          const p = pool && pool.length ? pool.shift() : null;
+          if (!p) continue;
+          p.alive = true;
+          p.type = it.t;
+          p.sq = it.sq;
+          p.moved = true;
+          p.nextAt = it.at == null ? (now || 0) : it.at;
+          s.board[it.sq] = p;
+        }
+        s.now = now || 0;
+        s.result = null;
+        s.ep = -1;
+        s.castle = { w: { k: false, q: false }, b: { k: false, q: false } };
+        scene.syncPieces(s.pieces);
+        scene.clearHighlights();
+        scene.lastMarks.forEach((m) => { m.visible = false; });
+        checkCache = inCheck(s, 'w');
+        buildTimeline();
+        phase = 'idle';
+        selected = null;
+        moves = [];
+        clearSelect();
+        step();
+        return true;
+      },
       move: (from, to, promo) => {
         if (!s || !s.board[from]) return false;
         const mv = legalMoves(s, s.board[from]).find((m) => m.to === to);
         if (!mv) return false;
-        doMove(s.board[from], mv, promo || 'q');
+        doMove(s.board[from], mv, promo);
         return true;
       },
     },
@@ -613,6 +771,10 @@ export function start(platform) {
       demoStep: demo ? demo.n : 0,
       lang: ui.lang,
       langMenu: view.langMenu,
+      opts: view.opts,
+      quality: scene.quality,
+      sound,
+      canUndo: history.length > 0,
       ready: [...readyIds],
       selected: selected ? selected.sq : -1,
       moves: moves.map((m) => m.to),

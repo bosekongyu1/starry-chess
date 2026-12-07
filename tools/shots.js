@@ -21,10 +21,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
 
+  /* 等模块加载完 */
+  async function boot(tries = 20) {
+    for (let i = 0; i < tries; i++) {
+      if (await p.evaluate(() => !!(window.__game && window.__game.state))) return true;
+      await sleep(800);
+    }
+    const body = await p.evaluate(() => document.body.innerText.slice(0, 300));
+    throw new Error('app did not boot: ' + p.url() + ' | body: ' + body + ' | errs: ' + errs.join(' ~ '));
+  }
+
   /* 1. 首页：行动序演示 */
   await p.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await boot();
   await sleep(1000);
   await p.evaluate(() => window.__game.setLang('en'));
+  await p.evaluate(() => window.__game.setQuality('high'));
   await sleep(4200);
   await p.screenshot({ path: path.join(OUT, 'screenshots', 'demo.png') });
 
@@ -36,6 +48,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.evaluate(() => window.__game.debug.move(6, 21));       // Ng1-f3
   await sleep(2600);
   await p.screenshot({ path: path.join(OUT, 'screenshots', 'game.png') });
+
+  /* 2b. 菜单与设置面板 */
+  const click = async (id) => p.evaluate((id) => {
+    const b = window.__game.debug.buttons().find((x) => x.id === id);
+    if (!b) return null;
+    return window.__game.debug.tap(b.x + b.w / 2, b.y + b.h / 2);
+  }, id);
+
+  await click('menu');
+  await sleep(500);
+  await p.screenshot({ path: path.join(OUT, 'screenshots', 'menu.png') });
+  await click('resume');
+  await sleep(300);
+  await click('back');
+  await sleep(900);
+  await click('opts');
+  await sleep(600);
+  await p.screenshot({ path: path.join(OUT, 'screenshots', 'settings.png') });
+  await click('optsClose');
+  await sleep(300);
 
   /* 3. 吃子特效：手动摆出 exd5 的一刀 */
   await p.evaluate(() => {
@@ -69,8 +101,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   /* 4. demo.gif：录首页演示 */
   await p.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await boot();
   await sleep(1600);
   await p.evaluate(() => window.__game.setLang('en'));
+  await p.evaluate(() => window.__game.setQuality('high'));
   const frames = [];
   for (let i = 0; i < 16; i++) {
     frames.push(await p.screenshot({ encoding: 'base64' }));

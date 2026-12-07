@@ -9,6 +9,9 @@ import { createPlatform } from './src/plat-browser.js';
     window.__game = api;
   } catch (e) {
     console.error('BOOT FAIL', e && e.stack ? e.stack : e);
-    document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;color:#ff6b7a;font:12px monospace;padding:24px;background:#05070f;white-space:pre-wrap">' + String(e && e.message) + '</div>');
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;color:#ff6b7a;font:12px monospace;padding:24px;background:#05070f;white-space:pre-wrap';
+    box.textContent = String(e && e.stack ? e.stack : e);
+    document.body.appendChild(box);
   }
 })();

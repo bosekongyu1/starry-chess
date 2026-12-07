@@ -200,6 +200,8 @@ function buildPiece(type, mats) {
 
 /* ---------------- 场景 ---------------- */
 export function createBoardScene(canvas, opts = {}) {
+  /* 画质：low 关阴影、渲染倍率封顶 1x */
+  let quality = opts.quality === 'low' ? 'low' : 'high';
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: opts.antialias !== false,
@@ -207,7 +209,7 @@ export function createBoardScene(canvas, opts = {}) {
     powerPreference: 'high-performance',
   });
   renderer.setClearColor(0x05070f, 1);
-  renderer.shadowMap.enabled = opts.shadows !== false;
+  renderer.shadowMap.enabled = opts.shadows !== false && quality === 'high';
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
   if ('toneMapping' in renderer) {
@@ -302,7 +304,7 @@ export function createBoardScene(canvas, opts = {}) {
   scene.add(new THREE.HemisphereLight(0x8fb4ff, 0x0a1020, 0.85));
   const moonLight = new THREE.DirectionalLight(0xd9e6ff, 1.5);
   moonLight.position.set(-7, 12, 5);
-  moonLight.castShadow = opts.shadows !== false;
+  moonLight.castShadow = opts.shadows !== false && quality === 'high';
   if (moonLight.shadow) {
     moonLight.shadow.mapSize.set(1024, 1024);
     moonLight.shadow.camera.left = -7;
@@ -494,6 +496,21 @@ export function createBoardScene(canvas, opts = {}) {
   checkRing.visible = false;
   scene.add(checkRing);
 
+  /* 就绪光环：此刻可以行动、还没走的棋子 */
+  const readyRings = [];
+  const readyMat = new THREE.MeshBasicMaterial({
+    color: 0x8ef0d8, transparent: true, opacity: 0.42, side: THREE.DoubleSide,
+    depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const readyGeo = new THREE.RingGeometry(0.46, 0.58, 40);
+  for (let i = 0; i < 8; i++) {
+    const m = new THREE.Mesh(readyGeo, readyMat);
+    m.rotation.x = -Math.PI / 2;
+    m.visible = false;
+    scene.add(m);
+    readyRings.push(m);
+  }
+
   // 上一步标记
   const lastMarks = [];
   const lastMat = new THREE.MeshBasicMaterial({ color: 0x8fb4ff, transparent: true, opacity: 0.16, depthWrite: false });
@@ -583,8 +600,37 @@ export function createBoardScene(canvas, opts = {}) {
     return Math.max(7.5, Math.min(40, r));
   }
 
+  /* ---- 画质分档：high = 阴影 + 最高 2x 分辨率；low = 无阴影 + 最高 1x ---- */
+  let lastW = 0;
+  let lastH = 0;
+  let lastDpr = 1;
+
+  function applyQuality() {
+    const on = quality === 'high';
+    renderer.shadowMap.enabled = on;
+    if (moonLight) moonLight.castShadow = on;
+    // 切换阴影会改变着色器分支，需要让材质重新编译，否则会残留/缺失阴影贴图
+    scene.traverse((o) => {
+      const m = o.material;
+      if (!m) return;
+      if (Array.isArray(m)) m.forEach((x) => { x.needsUpdate = true; });
+      else m.needsUpdate = true;
+    });
+    if (lastW) setSize(lastW, lastH, lastDpr);
+  }
+
+  function setQuality(level) {
+    const next = level === 'low' ? 'low' : 'high';
+    if (next === quality) return quality;
+    quality = next;
+    applyQuality();
+    return quality;
+  }
+
   function setSize(w, h, dpr) {
-    renderer.setPixelRatio(Math.min(dpr || 1, 2));
+    lastW = w; lastH = h; lastDpr = dpr || 1;
+    const cap = quality === 'high' ? 2 : 1;
+    renderer.setPixelRatio(Math.min(dpr || 1, cap));
     renderer.setSize(w, h, false);
     camera.aspect = w / Math.max(1, h);
     camera.fov = w < h ? 50 : 44;
@@ -627,7 +673,8 @@ export function createBoardScene(canvas, opts = {}) {
       }
       const p = n.piece;
       const isSel = state && state.selectedId === id;
-      const lift = isSel ? 0.16 + Math.sin(t * 3) * 0.03 : (p && !p.ready && state && state.readyIds && !state.readyIds.has(id) ? 0 : 0);
+      const isReady = !!(state && state.readyIds && state.readyIds.has(id));
+      const lift = isSel ? 0.16 + Math.sin(t * 3) * 0.03 : (isReady ? 0.05 + Math.sin(t * 2.4 + id) * 0.018 : 0);
       n.group.position.y += ((lift) - n.group.position.y) * (1 - Math.exp(-dt * 10));
       n.mesh.rotation.y += (isSel ? 1 : 0) * 0 + (isSel ? dt * 0.9 : 0);
       const dim = state && state.dimIds && state.dimIds.has(id) ? 0.55 : 1;
@@ -645,6 +692,23 @@ export function createBoardScene(canvas, opts = {}) {
       checkRing.material.opacity = 0.5 + Math.sin(t * 4.2) * 0.3;
       checkRing.scale.setScalar(1 + Math.sin(t * 4.2) * 0.05);
     }
+
+    // 就绪光环跟随棋子
+    readyMat.opacity = 0.34 + Math.sin(t * 3.1) * 0.14;
+    let ri = 0;
+    if (state && state.readyIds && state.readyIds.size) {
+      for (const id of state.readyIds) {
+        const n = nodes.get(id);
+        const ring = readyRings[ri];
+        if (!n) continue;
+        if (!ring) break;
+        ring.visible = true;
+        ring.position.set(n.group.position.x, 0.018, n.group.position.z);
+        ring.scale.setScalar(1 + Math.sin(t * 3.1 + ri * 1.7) * 0.05);
+        ri += 1;
+      }
+    }
+    for (; ri < readyRings.length; ri++) readyRings[ri].visible = false;
     renderer.render(scene, camera);
   }
 
@@ -656,9 +720,11 @@ export function createBoardScene(canvas, opts = {}) {
     renderer, scene, camera, cam, boardGroup, piecesRoot, squares,
     syncPieces, nodes, sqPos, squareAt, setSize, update, render,
     orbit, zoom, resetCamera, flipCamera, clearHighlights, showHighlights,
+    setQuality,
+    get quality() { return quality; },
     get baseDistance() { return baseDistance; },
     setZoomed(v) { userZoomed = v; },
-    selRing, checkRing, lastMarks,
+    selRing, checkRing, lastMarks, readyRings,
     moonLight,
     dispose() { renderer.dispose(); },
   };

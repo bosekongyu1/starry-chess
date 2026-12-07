@@ -445,6 +445,22 @@ const L = {
 
 const ORDER = ['en', 'zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de', 'pt', 'ru'];
 
+/* 设置面板用到的少量词条，单独补齐，避免改动上面的大字典 */
+const EXTRA = {
+  en: { opts: 'SETTINGS', quality: 'Quality', qHigh: 'High', qLow: 'Low', sound: 'Sound', on: 'On', off: 'Off' },
+  zh: { opts: '设置', quality: '画质', qHigh: '高', qLow: '低', sound: '音效', on: '开', off: '关' },
+  'zh-TW': { opts: '設定', quality: '畫質', qHigh: '高', qLow: '低', sound: '音效', on: '開', off: '關' },
+  ja: { opts: '設定', quality: '画質', qHigh: '高', qLow: '低', sound: 'サウンド', on: 'オン', off: 'オフ' },
+  ko: { opts: '설정', quality: '화질', qHigh: '높음', qLow: '낮음', sound: '소리', on: '켬', off: '끔' },
+  es: { opts: 'AJUSTES', quality: 'Calidad', qHigh: 'Alta', qLow: 'Baja', sound: 'Sonido', on: 'Sí', off: 'No' },
+  fr: { opts: 'RÉGLAGES', quality: 'Qualité', qHigh: 'Haute', qLow: 'Basse', sound: 'Son', on: 'Oui', off: 'Non' },
+  de: { opts: 'EINSTELLUNGEN', quality: 'Qualität', qHigh: 'Hoch', qLow: 'Niedrig', sound: 'Ton', on: 'An', off: 'Aus' },
+  pt: { opts: 'AJUSTES', quality: 'Qualidade', qHigh: 'Alta', qLow: 'Baixa', sound: 'Som', on: 'Ligado', off: 'Desligado' },
+  ru: { opts: 'НАСТРОЙКИ', quality: 'Качество', qHigh: 'Высокое', qLow: 'Низкое', sound: 'Звук', on: 'Вкл', off: 'Выкл' },
+};
+for (const id of Object.keys(EXTRA)) Object.assign(L[id], EXTRA[id]);
+
+
 export function normalizeLocale(raw) {
   const v = String(raw || '').toLowerCase().replace('_', '-');
   if (v.startsWith('zh')) {
@@ -567,17 +583,46 @@ export function createUI(platform) {
   }
 
   /* ---------------- 行动序导轨（对局与演示共用） ----------------
-     标签单独占一行，棋子排在其下一行，互不遮挡                     */
+     标签单独占一行，棋子排在其下一行；轴线 + 相对时刻让顺序一眼可读 */
   function rail(v, x, cw, y) {
     text(T().order, x, y, { size: 9.5, color: GOLD, spacing: 1.8, alpha: 0.92 });
     const items = v.timeline || [];
     const gap = Math.min(36, (cw - 26) / 6);
     const cy = y + 22;
-    for (let i = 0; i < items.length; i++) {
+    const last = Math.min(items.length, 6) - 1;
+
+    // 轴线：从左（现在）向右（稍后）
+    if (last > 0) {
+      const lx0 = x + 13;
+      const lx1 = x + 13 + last * gap;
+      const lg = ctx.createLinearGradient(lx0, 0, lx1, 0);
+      lg.addColorStop(0, 'rgba(232,197,122,0.55)');
+      lg.addColorStop(1, 'rgba(232,197,122,0.08)');
+      ctx.strokeStyle = lg;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(lx0, cy);
+      ctx.lineTo(lx1, cy);
+      ctx.stroke();
+    }
+
+    const pulse = 0.5 + Math.sin((v.t || 0) * 3) * 0.5;
+
+    for (let i = 0; i < items.length && i <= last; i++) {
       const it = items[i];
       const cx = x + 13 + i * gap;
       if (cx + 13 > x + cw) break;
-      const r = i === 0 ? 13 : 11;
+      const r = i === 0 ? 13 : 10.5;
+
+      // 即将行动的那一枚：外扩一层呼吸光环
+      if (i === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 3.5 + pulse * 2.5, 0, Math.PI * 2);
+        ctx.strokeStyle = it.color === 'w' ? 'rgba(232,197,122,0.85)' : 'rgba(127,240,216,0.85)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fillStyle = it.color === 'w' ? 'rgba(248,236,212,0.96)' : 'rgba(26,36,64,0.96)';
@@ -586,12 +631,21 @@ export function createUI(platform) {
       ctx.strokeStyle = i === 0 ? (it.color === 'w' ? GOLD : TEAL) : 'rgba(232,197,122,0.3)';
       ctx.stroke();
       text(glyph(it.type), cx, cy + 0.5, {
-        size: i === 0 ? 12 : 10,
+        size: i === 0 ? 12 : 9.5,
         align: 'center',
         baseline: 'middle',
         color: it.color === 'w' ? '#1a1408' : CREAM,
         weight: '600',
       });
+
+      // 相对行动值：第一个就是现在，后面的数字越大越晚
+      if (it.d != null) {
+        const d = it.d < 0.05 ? '0' : (it.d < 10 ? (Math.round(it.d * 10) / 10).toFixed(1) : String(Math.round(it.d)));
+        text(d, cx, cy + r + 11, {
+          size: 8.5, align: 'center', baseline: 'middle',
+          color: it.color === 'w' ? GOLD : TEAL, alpha: i === 0 ? 1 : 0.72,
+        });
+      }
     }
   }
 
@@ -621,6 +675,10 @@ export function createUI(platform) {
     text(lang.toUpperCase(), w - col.x - 12, top + 22, { size: 11.5, align: 'right', color: GOLD, alpha: 0.9 });
     hits.push({ id: 'lang', x: lx - 62, y: top + 2, w: 62, h: 30 });
 
+    // 设置入口（画质 / 音效）
+    text(T().opts, col.x + 12, top + 22, { size: 10, color: GOLD, alpha: 0.85, spacing: 1.2 });
+    hits.push({ id: 'opts', x: col.x + 6, y: top + 2, w: measure(T().opts, 10, '400') + 16, h: 30 });
+
     // 演示中：行动序导轨 + 点题句
     if (v.demo) {
       rail(v, col.x + 24, col.w - 48, top + 104);
@@ -641,6 +699,47 @@ export function createUI(platform) {
     button('how', T().how, col.x + 24, by + 64, col.w - 48, 44, { size: 13.5 });
     text(T().note, w / 2, by + 132, { size: 10, align: 'center', color: DIM, alpha: 0.75 });
   }
+
+  /* ---------------- 设置（画质 / 音效） ---------------- */
+  function seg(id, label, x, y, w, h, on) {
+    ctx.save();
+    roundRect(x, y, w, h, 11);
+    ctx.fillStyle = on ? 'rgba(232,197,122,0.18)' : 'rgba(10,16,34,0.55)';
+    ctx.fill();
+    ctx.strokeStyle = on ? 'rgba(232,197,122,0.9)' : 'rgba(244,232,205,0.16)';
+    ctx.lineWidth = on ? 1.4 : 1;
+    ctx.stroke();
+    ctx.restore();
+    text(label, x + w / 2, y + h / 2 + 1, {
+      size: 14, align: 'center', baseline: 'middle',
+      color: on ? GOLD : CREAM, weight: on ? '600' : '400',
+    });
+    hits.push({ id, x, y, w, h });
+  }
+
+  function drawOpts(v) {
+    const { w, h } = v;
+    const col = column(w);
+    const cw = Math.min(col.w - 24, 360);
+    const { py, panelH } = sheet(w, h, cw, 330);
+    text(T().opts, w / 2, py + 56, { size: 18, align: 'center', serif: true, color: CREAM, weight: '600' });
+
+    const bx = (w - cw) / 2 + 22;
+    const bw = cw - 44;
+    const half = (bw - 10) / 2;
+    const sh = 46;
+
+    text(T().quality, bx, py + 102, { size: 11, color: DIM, spacing: 1.2 });
+    seg('qHigh', T().qHigh, bx, py + 114, half, sh, v.quality === 'high');
+    seg('qLow', T().qLow, bx + half + 10, py + 114, half, sh, v.quality === 'low');
+
+    text(T().sound, bx, py + 194, { size: 11, color: DIM, spacing: 1.2 });
+    seg('sOn', T().on, bx, py + 206, half, sh, v.sound);
+    seg('sOff', T().off, bx + half + 10, py + 206, half, sh, !v.sound);
+
+    button('optsClose', T().back, bx, py + panelH - 66, bw, 46, { size: 14 });
+  }
+
 
   /* ---------------- 语言菜单 ---------------- */
   function drawLang(v) {
@@ -720,6 +819,14 @@ export function createUI(platform) {
     hits.push({ id: 'reset', x: col.x + col.w - 54, y: safe.top + 6, w: 44, h: 44 });
     text('≡', col.x + col.w - 62, safe.top + 30, { size: 17, color: CREAM, align: 'right', baseline: 'middle', alpha: 0.85 });
     hits.push({ id: 'menu', x: col.x + col.w - 98, y: safe.top + 6, w: 44, h: 44 });
+
+    // 悔棋：回到自己上一次行动之前
+    const canUndo = !!v.canUndo && !v.result && !v.menu && !v.promo;
+    text('↺', col.x + col.w - 106, safe.top + 29, {
+      size: 19, color: canUndo ? CREAM : DIM, align: 'right', baseline: 'middle',
+      alpha: canUndo ? 0.9 : 0.3,
+    });
+    if (canUndo) hits.push({ id: 'undo', x: col.x + col.w - 142, y: safe.top + 6, w: 44, h: 44 });
 
     // 导轨：单独一行，不再与棋子重叠
     rail(v, col.x + 24, col.w - 48, safe.top + 78);
@@ -850,7 +957,9 @@ export function createUI(platform) {
     }
   }
 
-  /* ---------------- 主绘制 ---------------- */
+  /* ---------------- 主绘制 ----------------
+     弹层叠放顺序：升变 → 菜单 → 结算 → 语言 → 设置
+     只有最上层的按钮可点，避免点穿到下面的 HUD 或首页按钮          */
   function draw(v) {
     const { w, h } = v;
     ctx.clearRect(0, 0, w, h);
@@ -858,15 +967,28 @@ export function createUI(platform) {
 
     if (v.screen === 'home') {
       if (!v.langMenu) drawHome(v);
-      if (v.langMenu) drawLang(v);
     } else if (v.screen === 'how') {
       drawHow(v);
     } else if (v.screen === 'game') {
       drawGame(v);
-      if (v.promo) drawPromo(v);
-      if (v.menu) drawMenu(v);
-      if (v.result) drawResult(v);
-      if (v.langMenu) drawLang(v);
+    }
+
+    const layers = [];
+    if (v.screen === 'game') {
+      if (v.promo) layers.push(drawPromo);
+      if (v.menu) layers.push(drawMenu);
+      if (v.result) layers.push(drawResult);
+    }
+    if (v.langMenu) layers.push(drawLang);
+    if (v.opts) layers.push(drawOpts);
+
+    if (layers.length) {
+      let topStart = hits.length;
+      for (const fn of layers) {
+        topStart = hits.length;
+        fn(v);
+      }
+      hits.splice(0, topStart);
     }
   }
 
@@ -880,6 +1002,7 @@ export function createUI(platform) {
 
   return {
     draw, hit, setLang, T,
+    buttons: () => hits.map((b) => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h })),
     get lang() { return lang; },
     langName: () => (LANGS.find((l) => l.id === lang) || LANGS[0]).name,
   };
