@@ -1,13 +1,19 @@
 /* ============================================================
    主控：行动序推进 / 首页演示 / 输入 / 渲染循环 / 语言
    ============================================================ */
-import { createGame, legalMoves, applyMove, inCheck, cloneState, TEMPO } from './rules.js';
-import { chooseMove, tempoCost, initialOffset } from './ai.js';
+import {
+  createGame, legalMoves, applyMove, applyAction, inCheck, cloneState, TEMPO,
+} from './rules.js';
+import { chooseMove, chooseAction, dangerMoves, tempoCost, initialOffset } from './ai.js';
+import {
+  createRun, buildNight, checkObjective, objectiveProgress, ignoresStalemate,
+  tickRespawn, rememberHomes, NIGHTS, BOONS, tx,
+} from './run.js';
 import { createBoardScene } from './scene3d.js';
 import { createFX } from './fx.js';
 import { createUI, normalizeLocale } from './ui.js';
 
-const LEVEL = 2;             // 唯一难度：棋手
+const LEVEL = 2;             // 自由对弈的 AI 强度
 const DEMO_STEPS = 8;        // 首页演示步数
 
 export function start(platform) {
@@ -111,6 +117,10 @@ export function start(platform) {
   let aiPaused = false;        // 截图脚本用：暂停 AI 自动应招
   let history = [];            // 悔棋快照（存“轮到我方行动之前”的局面）
   let speedMul = 1;            // 验收脚本用：压缩等待时间
+  let run = null;              // 远征状态（null = 自由对弈）
+  let spec = null;             // 当前夜的关卡定义
+  let card = null;             // 浮层卡：brief / clear / fail / done
+  let nightTimer = null;
   let ambientStarted = false;  // 环境音是否已在用户手势里启动
 
   function later(fn, ms) {
@@ -138,6 +148,11 @@ export function start(platform) {
   function newGame() {
     stopDemo();
     clearTimeout(timerHandle);
+    run = null;
+    spec = null;
+    card = null;
+    view.card = null;
+    view.night = null;
     s = createGame();
     tally = { w: 0, b: 0 };
     selected = null;
@@ -170,8 +185,181 @@ export function start(platform) {
     scene.cam.phiT = 0.66;
     scene.cam.radiusT = scene.baseDistance;
     scene.setZoomed(false);
+    scene.setStars(null);
+    scene.setLantern(null);
     platform.audio.play('slam');
     advance(160);
+  }
+
+  /* ---------- 星轨远征 ---------- */
+  function startRun(difficulty) {
+    stopDemo();
+    clearTimeout(timerHandle);
+    run = createRun();
+    run.difficulty = difficulty == null ? 1 : difficulty;
+    openNight(0);
+  }
+
+  function openNight(index) {
+    stopDemo();
+    clearTimeout(timerHandle);
+    run.night = index;
+    const built = buildNight(run, index);
+    s = built.state;
+    spec = built.spec;
+    rememberHomes(s);
+    tally = { w: 0, b: 0 };
+    selected = null;
+    moves = [];
+    history = [];
+    pendingPromo = null;
+    menuOpen = false;
+    promoOpen = false;
+    phase = 'idle';
+    aiPaused = false;
+    checkCache = false;
+    view.result = null;
+    view.menu = false;
+    view.promo = false;
+    view.langMenu = false;
+    view.opts = false;
+    view.ply = 0;
+    view.tally = tally;
+    view.screen = 'game';
+    view.canUndo = false;
+
+    scene.syncPieces(s.pieces);
+    scene.clearHighlights();
+    scene.selRing.visible = false;
+    scene.checkRing.visible = false;
+    scene.lastMarks.forEach((m) => { m.visible = false; });
+    scene.cam.thetaT = 0;
+    scene.cam.phiT = 0.66;
+    scene.cam.radiusT = scene.baseDistance;
+    scene.setZoomed(false);
+    scene.setStars(s.obj);
+    scene.setLantern(s.obj && s.obj.lantern);
+    refreshNight();
+
+    card = {
+      kind: 'brief',
+      name: tx(spec.name, ui.lang),
+      brief: tx(spec.brief, ui.lang),
+      difficulty: run.difficulty,
+    };
+    view.card = card;
+    platform.audio.play('slam');
+  }
+
+  function beginNight() {
+    card = null;
+    view.card = null;
+    if (!s) return;
+    advance(120);
+  }
+
+  function finishNight(win) {
+    if (!run || phase === 'over') return;
+    phase = 'over';
+    clearSelect();
+    scene.checkRing.visible = false;
+    platform.audio.play(win ? 'win' : 'slam');
+    platform.vibrate(win ? 30 : 45);
+    scene.setStars(s.obj);
+
+    if (!win) {
+      card = { kind: 'fail', brief: tx(spec.brief, ui.lang) };
+      view.card = card;
+      return;
+    }
+    run.cleared = Math.max(run.cleared, run.night + 1);
+    const last = run.night + 1 >= NIGHTS.length;
+    if (last) {
+      card = {
+        kind: 'done',
+        cleared: run.cleared,
+        total: NIGHTS.length,
+        boons: run.boons
+          .map((id) => BOONS.find((b) => b.id === id))
+          .filter(Boolean)
+          .map((b) => ({ icon: b.icon, name: tx(b.name, ui.lang) })),
+      };
+    } else {
+      card = { kind: 'clear', mine: s.mine, boons: pickBoons(), picked: -1 };
+    }
+    view.card = card;
+  }
+
+  function pickBoons() {
+    const owned = new Set(run.boons);
+    const pool = BOONS.filter((b) => b.charge || !owned.has(b.id));
+    const shuffled = pool.map((b) => ({ b, r: Math.random() })).sort((a, b) => a.r - b.r).map((x) => x.b);
+    return shuffled.slice(0, 2).map((b) => ({
+      id: b.id,
+      icon: b.icon,
+      name: tx(b.name, ui.lang),
+      desc: tx(b.desc, ui.lang),
+    }));
+  }
+
+  function takeBoon(i) {
+    if (!card || card.kind !== 'clear' || !card.boons) return;
+    const b = card.boons[i];
+    if (!b) return;
+    if (!run.boons.includes(b.id)) run.boons.push(b.id);
+    platform.audio.play('capture');
+    card = null;
+    view.card = null;
+    openNight(run.night + 1);
+  }
+
+  function retryNight() {
+    if (!run) return;
+    card = null;
+    view.card = null;
+    openNight(run.night);
+  }
+
+  /* 每一步之后：复活 / 星标 / 目标判定 */
+  function checkRun() {
+    if (!run || !s) return false;
+    const born = tickRespawn(s, spec);
+    if (born) {
+      scene.syncPieces(s.pieces);
+      scene.setStars(s.obj);
+      platform.audio.play('capture');
+    }
+    const r = checkObjective(s, spec);
+    if (r) { finishNight(r.win); return true; }
+    return false;
+  }
+
+  function refreshNight() {
+    if (!run || !spec || !s) { view.night = null; return; }
+    const powers = BOONS.filter((b) => b.charge && run.boons.includes(b.id))
+      .map((b) => ({ id: b.charge, icon: b.icon, charge: run.charges[b.charge] || 0 }));
+    view.night = {
+      i: run.night + 1,
+      total: NIGHTS.length,
+      objTitle: tx(spec.name, ui.lang),
+      brief: tx(spec.brief, ui.lang),
+      prog: objectiveProgress(s, spec),
+      powers,
+    };
+  }
+
+  function usePower(kind) {
+    if (!run || !s || !run.charges || !run.charges[kind]) return;
+    run.charges[kind] = 0;
+    if (kind === 'borrow') {
+      for (const p of s.pieces) if (p.alive && p.color === 'w') p.nextAt -= 4;
+    } else {
+      for (const p of s.pieces) if (p.alive && p.color === 'b') p.nextAt += 5;
+    }
+    platform.audio.play('capture');
+    platform.vibrate(12);
+    buildTimeline();
+    refreshNight();
   }
 
   /* ---------- 行动序推进 ---------- */
@@ -180,6 +368,8 @@ export function start(platform) {
   }
 
   function step() {
+    if (card) return;
+    if (s && s.result && run && ignoresStalemate(spec) && s.result.reason === 'stale') s.result = null;
     if (!s || s.result) { endGame(); return; }
     const alive = s.pieces.filter((p) => p.alive);
     if (!alive.length) { endGame(); return; }
@@ -257,7 +447,10 @@ export function start(platform) {
     if (aiPaused) return;
     /* 连走提速：行动序下 AI 偶尔会连走好几手，第 3 手起加快，避免玩家干等 */
     later(() => {
-      const pick = chooseMove(s, 'b', usable, LEVEL);
+      const lvl = run && spec
+        ? Math.max(1, Math.min(4, (spec.ai || 2) + ((run.difficulty || 1) - 1)))
+        : LEVEL;
+      const pick = chooseAction(s, 'b', usable, lvl);
       if (!pick) { endGame(); return; }
       doMove(pick.piece, pick.m);
     }, blackStreak >= 2 ? 210 : 420);
@@ -376,7 +569,7 @@ export function start(platform) {
   function select(piece) {
     selected = piece;
     moves = legalMoves(s, piece);
-    scene.showHighlights(moves);
+    scene.showHighlights(moves, dangerMoves(s, piece, moves));
     scene.selRing.visible = true;
     scene.selRing.position.copy(scene.sqPos(piece.sq)).setY(0.02);
   }
@@ -404,7 +597,7 @@ export function start(platform) {
     pendingPromo = null;
 
     const targetSq = move.to;
-    const info = applyMove(s, move, promoType);
+    const info = applyAction(s, move, promoType); // 走子 + 回气 + 星象，一条路径
 
     if (info.captured) {
       tally[info.piece.color] += 1;
@@ -426,20 +619,17 @@ export function start(platform) {
     clearSelect();
     readyIds = new Set();
 
-    const cost = tempoCost(info.piece, info.captured, info.check);
-    info.piece.nextAt = s.now + cost;
-    if (info.captured) {
-      for (const p of s.pieces) {
-        if (p.alive && p.color !== info.piece.color) p.nextAt += 1.5;
-      }
-    }
-
     const other = info.piece.color === 'w' ? 'b' : 'w';
     checkCache = inCheck(s, other);
     if (checkCache) placeCheckRing(s, other);
     else scene.checkRing.visible = false;
 
     buildTimeline();
+    if (run) {
+      scene.setStars(s.obj);
+      refreshNight();
+      if (checkRun()) return;
+    }
 
     if (s.result) {
       later(() => endGame(), 620);
@@ -484,6 +674,12 @@ export function start(platform) {
   }
 
   function endGame() {
+    if (run) {
+      if (!s || phase === 'over') return;
+      const r = checkObjective(s, spec) || { win: false };
+      finishNight(r.win);
+      return;
+    }
     if (!s || phase === 'over') return;
     phase = 'over';
     clearSelect();
@@ -520,6 +716,13 @@ export function start(platform) {
   }
 
   function goHome() {
+    run = null;
+    spec = null;
+    card = null;
+    view.card = null;
+    view.night = null;
+    if (scene.setStars) scene.setStars(null);
+    if (scene.setLantern) scene.setLantern(null);
     showHome();
   }
 
@@ -596,7 +799,20 @@ export function start(platform) {
     if (id === 'sOn') { setSound(true); return; }
     if (id === 'sOff') { setSound(false); return; }
     if (id === 'undo') { undo(); return; }
-    if (id === 'start') { newGame(); return; }
+    if (id === 'start') { startRun(1); return; }
+    if (id === 'free') { newGame(); return; }
+    if (id === 'cardOk') { beginNight(); return; }
+    if (id.startsWith('diff:')) {
+      if (card && card.kind === 'brief') {
+        card.difficulty = Number(id.slice(5));
+        run.difficulty = card.difficulty;
+      }
+      return;
+    }
+    if (id.startsWith('boon:')) { takeBoon(Number(id.slice(5))); return; }
+    if (id === 'retryNight') { retryNight(); return; }
+    if (id === 'againRun') { startRun(run ? run.difficulty : 1); return; }
+    if (id.startsWith('power:')) { usePower(id.slice(6)); return; }
     if (id === 'how') { stopDemo(); view.howFrom = 'home'; view.screen = 'how'; return; }
     if (id === 'back') {
       if (view.langMenu) { view.langMenu = false; return; }
@@ -611,7 +827,7 @@ export function start(platform) {
     if (id === 'reset') { scene.resetCamera(); return; }
     if (id === 'menu') { menuOpen = true; view.menu = true; return; }
     if (id === 'resume') { menuOpen = false; view.menu = false; return; }
-    if (id === 'restart') { newGame(); return; }
+    if (id === 'restart') { if (run) retryNight(); else newGame(); return; }
     if (id === 'how2') { menuOpen = false; view.menu = false; view.howFrom = 'game'; view.screen = 'how'; return; }
     if (id === 'home2') { menuOpen = false; goHome(); return; }
     if (id === 'again') { newGame(); return; }
@@ -679,6 +895,8 @@ export function start(platform) {
 
     platform.composite(platform.glCanvas);
 
+    view.card = card;
+    if (run && view.screen === 'game') refreshNight();
     view.readyCount = readyIds.size;
     view.canMove = readyIds.size;
     view.canUndo = history.length > 0 && !promoOpen && !menuOpen;
@@ -709,6 +927,25 @@ export function start(platform) {
       close: () => { view.result = null; view.promo = false; view.menu = false; menuOpen = false; },
       pauseAI: (v) => { aiPaused = !!v; if (aiPaused) clearTimeout(timerHandle); },
       speed: (k) => { speedMul = Math.max(0, k); return speedMul; },
+      startRun: (d) => { startRun(d == null ? 1 : d); return { run, spec }; },
+      run: () => run,
+      spec: () => spec,
+      card: () => card,
+      hit: (id) => { handleHit(id); return card ? card.kind : null; },
+      night: () => ({ ...(view.night || {}) }),
+      obj: () => (s ? s.obj : null),
+      sel: (sq) => {
+        const p = s && s.board[sq];
+        if (!p || !p.alive) return null;
+        select(p);
+        const dg = dangerMoves(s, p, moves);
+        return { to: moves.map((m) => m.to), danger: [...dg] };
+      },
+      pieces: () => (s ? s.pieces.filter((p) => p.alive).map((p) => [p.type, p.color, p.sq, +p.nextAt.toFixed(2)]) : []),
+      win: () => { finishNight(true); return card && card.kind; },
+      lose: () => { finishNight(false); return card && card.kind; },
+      nextNight: () => { openNight(run.night + 1); return run.night; },
+      diff: (k) => { card.difficulty = k; run.difficulty = k; return k; },
       tap: (x, y) => {
         const hit = ui.hit(x, y);
         if (hit) { handleHit(hit); return hit; }

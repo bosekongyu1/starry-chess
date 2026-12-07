@@ -49,6 +49,18 @@ const L = {
     promo: 'Promotion',
     back: 'Back',
     lang: 'Language',
+    free: 'Free play',
+    nightWord: 'NIGHT',
+    goal: 'GOAL',
+    begin: 'Enter the night',
+    retry: 'Retry this night',
+    boonPick: 'Choose a star sign',
+    runDone: 'Dawn breaks',
+    clearedWord: 'Nights cleared',
+    againRun: 'New expedition',
+    d0: 'Calm',
+    d1: 'Deep night',
+    d2: 'Eclipse',
     mate: 'Checkmate',
     stale: 'Stalemate',
     fifty: 'Fifty-move draw',
@@ -56,6 +68,7 @@ const L = {
     names: { p: 'Pawn', n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen', k: 'King' },
     letters: { p: 'P', n: 'N', b: 'B', r: 'R', q: 'Q', k: 'K' },
     rules: [
+      'Expedition: five nights, each with its own goal — gather stars, escort the lantern, take the queen, hold out, mate. Between nights you pick a star sign that rewrites one rule.',
       'No turns. Every piece carries its own action value — pawns and knights act often, the queen and king rarely.',
       'Time only moves when you move. After your move the action order advances to the next piece.',
       'Several of your pieces can be ready at once — half the strategy is choosing which one acts now.',
@@ -91,6 +104,19 @@ const L = {
     promo: '兵的升变',
     back: '返回',
     lang: '语言',
+    free: '自由对弈',
+    nightWord: '第',
+    nightWord2: '夜',
+    goal: '目标',
+    begin: '入夜',
+    retry: '重试本夜',
+    boonPick: '选一张星象',
+    runDone: '天亮了',
+    clearedWord: '通过夜数',
+    againRun: '再来一次远征',
+    d0: '平静',
+    d1: '深夜',
+    d2: '月蚀',
     mate: '将死',
     stale: '无子可动',
     fifty: '五十步和棋',
@@ -98,6 +124,7 @@ const L = {
     names: { p: '兵', n: '马', b: '象', r: '车', q: '后', k: '王' },
     letters: { p: '兵', n: '马', b: '象', r: '车', q: '后', k: '王' },
     rules: [
+      '远征：五个夜晚，各有各的目标——摘星、护灯、猎后、守夜、月蚀。每过一夜可选一张星象，改写一条规则。',
       '不是回合制。每枚棋子都有自己的行动值——兵与马动得勤，后与王最慢。',
       '你不动，时间就停住。落子之后，行动序才推进到下一枚棋子。',
       '同一时刻可能有多枚己方棋子就绪，选择让谁先动，本身就是策略。',
@@ -133,6 +160,19 @@ const L = {
     promo: '兵的升變',
     back: '返回',
     lang: '語言',
+    free: '自由對弈',
+    nightWord: '第',
+    nightWord2: '夜',
+    goal: '目標',
+    begin: '入夜',
+    retry: '重試本夜',
+    boonPick: '選一張星象',
+    runDone: '天亮了',
+    clearedWord: '通過夜數',
+    againRun: '再來一次遠征',
+    d0: '平靜',
+    d1: '深夜',
+    d2: '月蝕',
     mate: '將死',
     stale: '無子可動',
     fifty: '五十步和棋',
@@ -140,6 +180,7 @@ const L = {
     names: { p: '兵', n: '馬', b: '象', r: '車', q: '后', k: '王' },
     letters: { p: '兵', n: '馬', b: '象', r: '車', q: '后', k: '王' },
     rules: [
+      '遠征：五個夜晚，各有各的目標——摘星、護燈、獵后、守夜、月蝕。每過一夜可選一張星象，改寫一條規則。',
       '不是回合制。每枚棋子都有自己的行動值——兵與馬動得勤，后與王最慢。',
       '你不動，時間就停住。落子之後，行動序才推進到下一枚棋子。',
       '同一時刻可能有多枚己方棋子就緒，選擇讓誰先動，本身就是策略。',
@@ -175,6 +216,19 @@ const L = {
     promo: 'プロモーション',
     back: '戻る',
     lang: '言語',
+    free: 'フリー対局',
+    nightWord: '',
+    nightWord2: '夜目',
+    goal: '目的',
+    begin: '夜に入る',
+    retry: 'この夜をやり直す',
+    boonPick: '星象を一枚選ぶ',
+    runDone: '夜明け',
+    clearedWord: 'クリアした夜',
+    againRun: '新しい遠征',
+    d0: '静夜',
+    d1: '深い夜',
+    d2: '月蝕',
     mate: 'チェックメイト',
     stale: 'ステイルメイト',
     fifty: '50手ルールによる引き分け',
@@ -182,6 +236,7 @@ const L = {
     names: { p: 'ポーン', n: 'ナイト', b: 'ビショップ', r: 'ルーク', q: 'クイーン', k: 'キング' },
     letters: { p: '兵', n: '馬', b: '象', r: '車', q: '后', k: '王' },
     rules: [
+      '遠征：五つの夜、それぞれ別の目的——星集め、提灯護送、クイーン捕獲、夜明かし、詰み。夜ごとに星象を一枚選び、ルールを書き換える。',
       '手番制ではありません。駒ごとに行動値があり、ポーンやナイトは頻繁に、クイーンやキングは滅多に動けません。',
       'あなたが動かすまで時間は止まっています。指した後、行動順が次の駒へ進みます。',
       '同時に複数の駒が行動可能なことも。どれを動かすかが勝負どころです。',
@@ -217,6 +272,19 @@ const L = {
     promo: '프로모션',
     back: '뒤로',
     lang: '언어',
+    free: '자유 대국',
+    nightWord: '',
+    nightWord2: '번째 밤',
+    goal: '목표',
+    begin: '밤에 들다',
+    retry: '이 밤 다시',
+    boonPick: '별자리 하나 선택',
+    runDone: '동이 튼다',
+    clearedWord: '통과한 밤',
+    againRun: '새 원정',
+    d0: '고요',
+    d1: '깊은 밤',
+    d2: '월식',
     mate: '체크메이트',
     stale: '스테일메이트',
     fifty: '50수 규칙 무승부',
@@ -224,6 +292,7 @@ const L = {
     names: { p: '폰', n: '나이트', b: '비숍', r: '룩', q: '퀸', k: '킹' },
     letters: { p: '폰', n: '나', b: '비', r: '룩', q: '퀸', k: '킹' },
     rules: [
+      '원정: 다섯 밤, 각기 다른 목표 — 별 모으기, 등불 호위, 퀸 사냥, 밤 지키기, 체크메이트. 밤마다 별자리를 골라 규칙을 바꾼다.',
       '턴제가 아닙니다. 기물마다 행동 값이 있어 폰과 나이트는 자주, 퀸과 킹은 드물게 움직입니다.',
       '당신이 움직여야 시간이 흐릅니다. 한 수를 두면 행동 순서가 다음 기물로 넘어갑니다.',
       '여러 기물이 동시에 준비될 수 있습니다. 누구를 먼저 움직일지가 곧 전략입니다.',
@@ -259,6 +328,18 @@ const L = {
     promo: 'Coronación',
     back: 'Volver',
     lang: 'Idioma',
+    free: 'Partida libre',
+    nightWord: 'NOCHE',
+    goal: 'OBJETIVO',
+    begin: 'Entrar en la noche',
+    retry: 'Repetir esta noche',
+    boonPick: 'Elige un signo',
+    runDone: 'Amanece',
+    clearedWord: 'Noches superadas',
+    againRun: 'Nueva expedición',
+    d0: 'Calma',
+    d1: 'Noche profunda',
+    d2: 'Eclipse',
     mate: 'Jaque mate',
     stale: 'Rey ahogado',
     fifty: 'Tablas por 50 jugadas',
@@ -266,6 +347,7 @@ const L = {
     names: { p: 'Peón', n: 'Caballo', b: 'Alfil', r: 'Torre', q: 'Dama', k: 'Rey' },
     letters: { p: 'P', n: 'C', b: 'A', r: 'T', q: 'D', k: 'R' },
     rules: [
+      'Expedición: cinco noches, cada una con su objetivo: recoger estrellas, escoltar la linterna, cazar a la dama, resistir, dar mate. Entre noches eliges un signo que reescribe una regla.',
       'No es por turnos. Cada pieza tiene su propio valor de acción: peones y caballos actúan a menudo, dama y rey casi nunca.',
       'El tiempo solo avanza cuando tú mueves. Tras tu jugada, el orden pasa a la siguiente pieza.',
       'Puede haber varias piezas tuyas listas a la vez: elegir cuál actúa ya es estrategia.',
@@ -301,6 +383,18 @@ const L = {
     promo: 'Promotion',
     back: 'Retour',
     lang: 'Langue',
+    free: 'Partie libre',
+    nightWord: 'NUIT',
+    goal: 'OBJECTIF',
+    begin: 'Entrer dans la nuit',
+    retry: 'Refaire cette nuit',
+    boonPick: 'Choisissez un signe',
+    runDone: 'L’aube se lève',
+    clearedWord: 'Nuits franchies',
+    againRun: 'Nouvelle expédition',
+    d0: 'Calme',
+    d1: 'Nuit profonde',
+    d2: 'Éclipse',
     mate: 'Échec et mat',
     stale: 'Pat',
     fifty: 'Nulle par la règle des 50 coups',
@@ -308,6 +402,7 @@ const L = {
     names: { p: 'Pion', n: 'Cavalier', b: 'Fou', r: 'Tour', q: 'Dame', k: 'Roi' },
     letters: { p: 'P', n: 'C', b: 'F', r: 'T', q: 'D', k: 'R' },
     rules: [
+      'Expédition : cinq nuits, chacune avec son objectif — cueillir des étoiles, escorter la lanterne, prendre la dame, tenir, mater. Entre deux nuits, choisissez un signe qui réécrit une règle.',
       'Pas de tours de jeu. Chaque pièce a sa propre valeur d’action : pions et cavaliers agissent souvent, dame et roi rarement.',
       'Le temps n’avance que lorsque vous jouez. Après votre coup, l’ordre passe à la pièce suivante.',
       'Plusieurs de vos pièces peuvent être prêtes en même temps : choisir laquelle joue fait partie de la stratégie.',
@@ -343,6 +438,18 @@ const L = {
     promo: 'Umwandlung',
     back: 'Zurück',
     lang: 'Sprache',
+    free: 'Freies Spiel',
+    nightWord: 'NACHT',
+    goal: 'ZIEL',
+    begin: 'In die Nacht',
+    retry: 'Diese Nacht wiederholen',
+    boonPick: 'Wähle ein Sternzeichen',
+    runDone: 'Der Morgen graut',
+    clearedWord: 'Geschaffte Nächte',
+    againRun: 'Neue Expedition',
+    d0: 'Stille',
+    d1: 'Tiefe Nacht',
+    d2: 'Finsternis',
     mate: 'Schachmatt',
     stale: 'Patt',
     fifty: 'Remis nach der 50-Züge-Regel',
@@ -350,6 +457,7 @@ const L = {
     names: { p: 'Bauer', n: 'Springer', b: 'Läufer', r: 'Turm', q: 'Dame', k: 'König' },
     letters: { p: 'B', n: 'S', b: 'L', r: 'T', q: 'D', k: 'K' },
     rules: [
+      'Expedition: fünf Nächte mit eigenem Ziel — Sterne lesen, Laterne geleiten, Dame jagen, durchhalten, matt setzen. Zwischen den Nächten wählst du ein Sternzeichen, das eine Regel neu schreibt.',
       'Keine Runden. Jede Figur hat ihren eigenen Aktionswert: Bauern und Springer ziehen oft, Dame und König selten.',
       'Die Zeit läuft nur, wenn du ziehst. Danach rückt die Reihenfolge zur nächsten Figur weiter.',
       'Mehrere deiner Figuren können gleichzeitig bereit sein – welche zieht, ist Teil der Strategie.',
@@ -385,6 +493,18 @@ const L = {
     promo: 'Promoção',
     back: 'Voltar',
     lang: 'Idioma',
+    free: 'Partida livre',
+    nightWord: 'NOITE',
+    goal: 'OBJETIVO',
+    begin: 'Entrar na noite',
+    retry: 'Repetir esta noite',
+    boonPick: 'Escolha um signo',
+    runDone: 'Amanhece',
+    clearedWord: 'Noites vencidas',
+    againRun: 'Nova expedição',
+    d0: 'Calmaria',
+    d1: 'Noite funda',
+    d2: 'Eclipse',
     mate: 'Xeque-mate',
     stale: 'Afogamento',
     fifty: 'Empate pela regra dos 50 lances',
@@ -392,6 +512,7 @@ const L = {
     names: { p: 'Peão', n: 'Cavalo', b: 'Bispo', r: 'Torre', q: 'Dama', k: 'Rei' },
     letters: { p: 'P', n: 'C', b: 'B', r: 'T', q: 'D', k: 'R' },
     rules: [
+      'Expedição: cinco noites, cada uma com seu objetivo — colher estrelas, escoltar a lanterna, caçar a dama, resistir, dar mate. Entre noites você escolhe um signo que reescreve uma regra.',
       'Não é por turnos. Cada peça tem o seu valor de ação: peões e cavalos agem muito, dama e rei quase nunca.',
       'O tempo só anda quando você joga. Depois do seu lance, a ordem passa para a próxima peça.',
       'Várias peças suas podem estar prontas ao mesmo tempo: escolher qual age já é estratégia.',
@@ -427,6 +548,18 @@ const L = {
     promo: 'Превращение',
     back: 'Назад',
     lang: 'Язык',
+    free: 'Свободная партия',
+    nightWord: 'НОЧЬ',
+    goal: 'ЦЕЛЬ',
+    begin: 'Войти в ночь',
+    retry: 'Повторить ночь',
+    boonPick: 'Выберите знак',
+    runDone: 'Рассвет',
+    clearedWord: 'Пройдено ночей',
+    againRun: 'Новая экспедиция',
+    d0: 'Тишина',
+    d1: 'Глубокая ночь',
+    d2: 'Затмение',
     mate: 'Мат',
     stale: 'Пат',
     fifty: 'Ничья по правилу 50 ходов',
@@ -434,6 +567,7 @@ const L = {
     names: { p: 'Пешка', n: 'Конь', b: 'Слон', r: 'Ладья', q: 'Ферзь', k: 'Король' },
     letters: { p: 'П', n: 'К', b: 'С', r: 'Л', q: 'Ф', k: 'Кр' },
     rules: [
+      'Экспедиция: пять ночей, у каждой своя цель — собрать звёзды, провести фонарь, взять ферзя, выстоять, поставить мат. Между ночами вы выбираете знак, меняющий правило.',
       'Никаких ходов по очереди. У каждой фигуры своё значение действия: пешки и кони ходят часто, ферзь и король — редко.',
       'Время идёт только когда ходите вы. После вашего хода очередь переходит к следующей фигуре.',
       'Несколько ваших фигур могут быть готовы одновременно — выбор, кто идёт, уже стратегия.',
@@ -711,7 +845,9 @@ export function createUI(platform) {
     // 底部按钮
     const by = h - safe.bottom - 132;
     button('start', T().start, col.x + 24, by, col.w - 48, 52, { primary: true, size: 17, serif: true });
-    button('how', T().how, col.x + 24, by + 64, col.w - 48, 44, { size: 13.5 });
+    const halfW = (col.w - 56) / 2;
+    button('how', T().how, col.x + 24, by + 64, halfW, 44, { size: 13 });
+    button('free', T().free, col.x + 32 + halfW, by + 64, halfW, 44, { size: 13 });
     text(T().note, w / 2, by + 132, { size: 10, align: 'center', color: DIM, alpha: 0.75 });
   }
 
@@ -827,8 +963,13 @@ export function createUI(platform) {
     text('‹', col.x + 20, safe.top + 32, { size: 30, color: CREAM, baseline: 'middle' });
     hits.push({ id: 'back', x: col.x + 6, y: safe.top + 6, w: 44, h: 44 });
 
-    text(T().moves + ' ' + v.ply, col.x + 54, safe.top + 26, { size: 13, color: CREAM, alpha: 0.92 });
-    text(v.demo ? T().demoHint : T().sub, col.x + 54, safe.top + 43, { size: 9.5, color: DIM, spacing: 0.6 });
+    if (v.night) {
+      text(nightLabel(v.night, T()), col.x + 54, safe.top + 26, { size: 12, color: GOLD, spacing: 1.1 });
+      text(v.night.objTitle, col.x + 54, safe.top + 43, { size: 9.5, color: DIM, spacing: 0.5 });
+    } else {
+      text(T().moves + ' ' + v.ply, col.x + 54, safe.top + 26, { size: 13, color: CREAM, alpha: 0.92 });
+      text(v.demo ? T().demoHint : T().sub, col.x + 54, safe.top + 43, { size: 9.5, color: DIM, spacing: 0.6 });
+    }
 
     text('⟳', col.x + col.w - 20, safe.top + 30, { size: 18, color: CREAM, align: 'right', baseline: 'middle', alpha: 0.85 });
     hits.push({ id: 'reset', x: col.x + col.w - 54, y: safe.top + 6, w: 44, h: 44 });
@@ -844,7 +985,7 @@ export function createUI(platform) {
     if (canUndo) hits.push({ id: 'undo', x: col.x + col.w - 142, y: safe.top + 6, w: 44, h: 44 });
 
     // 导轨：单独一行，不再与棋子重叠
-    rail(v, col.x + 24, col.w - 48, safe.top + 78);
+    rail(v, col.x + 24, col.w - 48, safe.top + (v.night ? 100 : 78));
 
     g = ctx.createLinearGradient(0, h - 200, 0, h);
     g.addColorStop(0, 'rgba(4,7,18,0)');
@@ -852,7 +993,9 @@ export function createUI(platform) {
     ctx.fillStyle = g;
     ctx.fillRect(0, h - 200, w, 200);
 
-    if (!v.result) {
+    if (v.night && !v.result) goalBar(v, col.x + 24, safe.top + 66, col.w - 48);
+
+    if (!v.result && !v.card) {
       const base = h - safe.bottom;
       const isWhite = v.turn === 'w';
       text(isWhite ? T().yourTurn : T().blackTurn, w / 2, base - 96, {
@@ -888,6 +1031,203 @@ export function createUI(platform) {
   }
 
   /* ---------------- 弹层（结算 / 升变 / 菜单 统一卡片样式） ---------------- */
+  /* ---------------- 远征：目标进度 ---------------- */
+  function nightLabel(night, t) {
+    if (t.nightWord2) return t.nightWord + night.i + '/' + night.total + t.nightWord2;
+    return t.nightWord + ' ' + night.i + '/' + night.total;
+  }
+
+  function goalBar(v, x, y, cw) {
+    const p = v.night.prog;
+    if (!p) return;
+    text(T().goal, x, y - 6, { size: 9, color: GOLD, spacing: 1.7, alpha: 0.85, shadow: 5 });
+
+    if (p.kind === 'pips') {
+      for (let i = 0; i < p.total; i++) {
+        const cx = x + cw - 12 - i * 22;
+        const on = i < p.mine;
+        text('✦', cx, y + 2, {
+          size: 15, align: 'center', color: on ? GOLD : 'rgba(244,232,205,0.32)', shadow: 5,
+        });
+      }
+      const lost = p.total - p.theirs;
+      text(p.mine + '/' + p.total, x + cw - p.total * 22 - 8, y - 4, {
+        size: 10, align: 'right', color: DIM, shadow: 5,
+      });
+    } else {
+      const val = Math.max(0, Math.min(1, p.value));
+      ctx.save();
+      roundRect(x, y, cw, 5, 2.5);
+      ctx.fillStyle = 'rgba(244,232,205,0.18)';
+      ctx.fill();
+      roundRect(x, y, Math.max(4, cw * val), 5, 2.5);
+      ctx.fillStyle = 'rgba(232,197,122,0.92)';
+      ctx.fill();
+      ctx.restore();
+      text(p.label, x + cw, y - 4, { size: 10.5, align: 'right', color: CREAM, alpha: 0.9, shadow: 5 });
+    }
+
+    // 主动技（借时 / 静滞）：一次性，点了就消耗
+    const powers = (v.night.powers || []).filter((pw) => pw.charge > 0);
+    const base = v.h - v.safe.bottom;
+    powers.forEach((pw, i) => {
+      const bw = 46;
+      const bh = 30;
+      const bx = x + cw - (powers.length - i) * (bw + 8) + 8;
+      const by = base - 128;
+      ctx.save();
+      roundRect(bx, by, bw, bh, 10);
+      ctx.fillStyle = 'rgba(232,197,122,0.2)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(232,197,122,0.8)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+      text(pw.icon, bx + bw / 2, by + bh / 2, {
+        size: 15, align: 'center', baseline: 'middle', color: GOLD,
+      });
+      hits.push({ id: 'power:' + pw.id, x: bx, y: by, w: bw, h: bh });
+    });
+  }
+
+  /* ---------------- 远征：夜卡 / 星象 / 结算 ----------------
+     高度先算再画：小屏手机（~600h）也一定能整块放下 */
+  function drawCard(v) {
+    const c = v.card;
+    if (!c) return;
+    const { w, h } = v;
+    const col = column(w);
+    const cw = Math.min(col.w - 16, 380);
+    const x = (w - cw) / 2;
+    const px = x + 22;
+    const pw = cw - 44;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(3,6,14,0.74)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+
+    // 先排版，算出卡片高度
+    const parts = [];
+    let cy = 26;
+    if (c.kind === 'brief') {
+      parts.push(['label', cy + 12]); cy += 30;
+      parts.push(['name', cy + 34]); cy += 46;
+      const bl = wrap(c.brief, pw, 12.5, '400');
+      bl.forEach((ln, i) => parts.push(['text', cy + 18 + i * 20, ln]));
+      cy += bl.length * 20 + 22;
+      parts.push(['diff', cy]); cy += 34 + 12;
+      parts.push(['btn', cy, 'cardOk', T().begin, 50]); cy += 50 + 24;
+    } else if (c.kind === 'clear') {
+      parts.push(['big', cy + 42, T().win, GOLD]); cy += 48;
+      if (c.mine > 0) { parts.push(['why', cy + 8, T().moves + ' ' + c.mine]); cy += 24; }
+      parts.push(['label', cy + 10, T().boonPick]); cy += 26;
+      (c.boons || []).forEach((b, i) => {
+        parts.push(['boon', cy, b, i]);
+        cy += 114;
+      });
+      cy += 12;
+    } else if (c.kind === 'fail') {
+      parts.push(['big', cy + 42, T().lose, '#c9d2e6']); cy += 52;
+      const bl = wrap(c.brief || '', pw, 12, '400');
+      bl.slice(0, 3).forEach((ln, i) => parts.push(['text', cy + 16 + i * 19, ln]));
+      cy += Math.min(3, bl.length) * 19 + 24;
+      parts.push(['btn', cy, 'retryNight', T().retry, 50]); cy += 50 + 10;
+      parts.push(['btn', cy, 'home2', T().home, 44]); cy += 44 + 22;
+    } else {
+      parts.push(['big', cy + 42, T().runDone, GOLD]); cy += 50;
+      parts.push(['label', cy + 12, T().clearedWord]); cy += 24;
+      parts.push(['num', cy + 30, c.cleared + ' / ' + c.total]); cy += 42;
+      (c.boons || []).forEach((b, i) => {
+        parts.push(['icon', cy + 14, b.icon, i]);
+      });
+      cy += 34;
+      parts.push(['btn', cy, 'againRun', T().againRun, 50]); cy += 50 + 10;
+      parts.push(['btn', cy, 'home2', T().home, 44]); cy += 44 + 22;
+    }
+    const ch = Math.min(cy, h - 32);
+    const py = Math.max(16, (h - ch) / 2);
+
+    ctx.save();
+    roundRect(x, py, cw, ch, 22);
+    ctx.fillStyle = 'rgba(9,14,30,0.97)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(232,197,122,0.32)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(232,197,122,0.55)';
+    ctx.fillRect(w / 2 - 22, py + 12, 44, 1);
+
+    const boonCount = (c.boons || []).length;
+    for (const pt of parts) {
+      const y0 = py + pt[1];
+      if (pt[0] === 'label') {
+        text(pt[2] == null ? nightLabel(v.night, T()) : pt[2], w / 2, y0, {
+          size: 10, align: 'center', color: GOLD, spacing: 2.2,
+        });
+      } else if (pt[0] === 'name') {
+        text(c.name, w / 2, y0, { size: 32, align: 'center', serif: true, weight: '600', color: CREAM });
+      } else if (pt[0] === 'big') {
+        text(pt[2], w / 2, y0, { size: 36, align: 'center', serif: true, weight: '600', color: pt[3] });
+      } else if (pt[0] === 'num') {
+        text(pt[2], w / 2, y0, { size: 30, align: 'center', serif: true, weight: '600', color: CREAM });
+      } else if (pt[0] === 'text') {
+        text(pt[2], w / 2, y0, { size: 12.5, align: 'center', color: 'rgba(244,232,205,0.78)' });
+      } else if (pt[0] === 'why') {
+        text(pt[2], w / 2, y0, { size: 11.5, align: 'center', color: DIM, spacing: 1.1 });
+      } else if (pt[0] === 'icon') {
+        text(pt[2], w / 2 - (boonCount - 1) * 18 + pt[3] * 36, y0, {
+          size: 18, align: 'center', color: GOLD, alpha: 0.9,
+        });
+      } else if (pt[0] === 'diff') {
+        const labels = [T().d0, T().d1, T().d2];
+        const sw = (pw - 16) / 3;
+        labels.forEach((lb, i) => {
+          const on = i === c.difficulty;
+          const sx = px + i * (sw + 8);
+          ctx.save();
+          roundRect(sx, y0, sw, 34, 11);
+          ctx.fillStyle = on ? 'rgba(232,197,122,0.18)' : 'rgba(255,255,255,0.04)';
+          ctx.fill();
+          ctx.strokeStyle = on ? 'rgba(232,197,122,0.7)' : 'rgba(244,232,205,0.14)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.restore();
+          text(lb, sx + sw / 2, y0 + 17, {
+            size: 11, align: 'center', baseline: 'middle', color: on ? GOLD : DIM,
+          });
+          hits.push({ id: 'diff:' + i, x: sx, y: y0, w: sw, h: 34 });
+        });
+      } else if (pt[0] === 'btn') {
+        button(pt[2], pt[3], px, y0, pw, pt[4], {
+          primary: pt[2] === 'cardOk' || pt[2] === 'retryNight' || pt[2] === 'againRun',
+          size: pt[4] > 46 ? 15.5 : 13.5,
+          serif: pt[4] > 46,
+        });
+      } else if (pt[0] === 'boon') {
+        const b = pt[2];
+        const on = c.picked === pt[3];
+        ctx.save();
+        roundRect(px, y0, pw, 104, 16);
+        ctx.fillStyle = on ? 'rgba(232,197,122,0.16)' : 'rgba(255,255,255,0.045)';
+        ctx.fill();
+        ctx.strokeStyle = on ? 'rgba(232,197,122,0.85)' : 'rgba(244,232,205,0.16)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+        text(b.icon, px + 26, y0 + 52, {
+          size: 22, align: 'center', baseline: 'middle', color: GOLD,
+        });
+        text(b.name, px + 50, y0 + 38, { size: 14, serif: true, weight: '600', color: CREAM });
+        wrap(b.desc, pw - 68, 10.5, '400').slice(0, 3).forEach((ln, k) => {
+          text(ln, px + 50, y0 + 58 + k * 15, { size: 10.5, color: 'rgba(244,232,205,0.66)' });
+        });
+        hits.push({ id: 'boon:' + pt[3], x: px, y: y0, w: pw, h: 104 });
+      }
+    }
+  }
+
   function sheet(w, h, cw, wantH) {
     ctx.fillStyle = 'rgba(4,7,18,0.82)';
     ctx.fillRect(0, 0, w, h);
@@ -993,6 +1333,7 @@ export function createUI(platform) {
       if (v.promo) layers.push(drawPromo);
       if (v.menu) layers.push(drawMenu);
       if (v.result) layers.push(drawResult);
+      if (v.card) layers.push(drawCard);
     }
     if (v.langMenu) layers.push(drawLang);
     if (v.opts) layers.push(drawOpts);

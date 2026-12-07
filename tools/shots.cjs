@@ -69,6 +69,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await click('optsClose');
   await sleep(300);
 
+  /* 2c. 远征：夜卡 / 目标条 / 星象 */
+  await p.evaluate(() => window.__game.debug.startRun(1));
+  await sleep(700);
+  await p.screenshot({ path: path.join(OUT, 'screenshots', 'expedition.png') });
+  await p.evaluate(() => window.__game.debug.hit('cardOk'));
+  await sleep(1400);
+  await p.evaluate(() => window.__game.debug.move(12, 20));      // e2-e3 摘星
+  await sleep(1800);
+  await p.screenshot({ path: path.join(OUT, 'screenshots', 'night.png') });
+  await p.evaluate(() => window.__game.debug.win());
+  await sleep(700);
+  await p.screenshot({ path: path.join(OUT, 'screenshots', 'boons.png') });
+  await p.evaluate(() => window.__game.debug.hit('home2'));
+  await sleep(900);
+
   /* 3. 吃子特效：手动摆出 exd5 的一刀 */
   await p.evaluate(() => {
     window.__game.debug.pauseAI(true);

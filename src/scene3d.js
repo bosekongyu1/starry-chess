@@ -650,14 +650,38 @@ export function createBoardScene(canvas, opts = {}) {
   scene.add(hlGroup);
   const hlMatMove = new THREE.MeshBasicMaterial({ color: 0x7ff0d8, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
   const hlMatCap = new THREE.MeshBasicMaterial({ color: 0xf3c463, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false });
+  const dangerGeo = new THREE.RingGeometry(0.44, 0.52, 40);
+  const hlMatDanger = new THREE.MeshBasicMaterial({ color: 0xff5468, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false });
+  const dgPool = [];
   const discGeo = new THREE.RingGeometry(0.16, 0.3, 32);
   const ringGeo = new THREE.RingGeometry(0.3, 0.44, 40, 1, 0, Math.PI * 2);
 
   function clearHighlights() {
     for (const m of hlPool) m.visible = false;
+    for (const m of dgPool) m.visible = false;
   }
-  function showHighlights(moves) {
+  function showHighlights(moves, danger) {
     for (const m of hlPool) m.visible = false;
+    for (const m of dgPool) m.visible = false;
+
+    // 先画危险环，再画落点，落点压在上面
+    if (danger && danger.size) {
+      let k = 0;
+      for (const mv of moves) {
+        if (!danger.has(mv.to)) continue;
+        let d = dgPool[k];
+        if (!d) {
+          d = new THREE.Mesh(dangerGeo, hlMatDanger);
+          d.rotation.x = -Math.PI / 2;
+          hlGroup.add(d);
+          dgPool.push(d);
+        }
+        d.visible = true;
+        d.position.copy(sqPos(mv.to)).setY(0.012);
+        k++;
+      }
+    }
+
     let i = 0;
     for (const mv of moves) {
       let mesh = hlPool[i];
@@ -856,6 +880,75 @@ export function createBoardScene(canvas, opts = {}) {
 
   /* ---- 帧 ---- */
   let t = 0;
+  /* ---- 夜色标记：未摘的星 · 护送灯 ---- */
+  const starTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const rg = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+    rg.addColorStop(0, 'rgba(255,252,235,0.95)');
+    rg.addColorStop(0.22, 'rgba(255,232,168,0.62)');
+    rg.addColorStop(0.55, 'rgba(232,197,122,0.18)');
+    rg.addColorStop(1, 'rgba(232,197,122,0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, 128, 128);
+    // 四道光刺，做出「星」而不是「球」
+    g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = 'rgba(255,246,214,0.75)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(64, 8); g.lineTo(64, 120);
+    g.moveTo(8, 64); g.lineTo(120, 64);
+    g.stroke();
+    const tx = new THREE.CanvasTexture(c);
+    tx.colorSpace = THREE.SRGBColorSpace;
+    return tx;
+  })();
+
+  const starGroup = new THREE.Group();
+  scene.add(starGroup);
+
+  function makeStar() {
+    const mat = new THREE.SpriteMaterial({
+      map: starTex, color: 0xffeeb8, transparent: true, opacity: 0.95,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
+    });
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(0.86, 0.86, 1);
+    sp.renderOrder = 4;
+    starGroup.add(sp);
+    return sp;
+  }
+
+  function setStars(obj) {
+    const alive = ((obj && obj.stars) || []).filter((x) => x.by == null);
+    while (starGroup.children.length < alive.length) makeStar();
+    starGroup.children.forEach((sp, i) => {
+      const st = alive[i];
+      sp.visible = !!st;
+      if (!st) return;
+      sp.userData.ph = i * 1.6;
+      sp.position.copy(sqPos(st.sq)).setY(0.7);
+    });
+  }
+
+  let lanternId = null;
+  const lanternRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.3, 0.46, 48),
+    new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }),
+  );
+  lanternRing.rotation.x = -Math.PI / 2;
+  lanternRing.visible = false;
+  scene.add(lanternRing);
+  const lanternLight = new THREE.PointLight(0xffc978, 0, 3.4, 2);
+  scene.add(lanternLight);
+
+  function setLantern(id) {
+    lanternId = id == null ? null : id;
+    lanternRing.visible = false;
+    lanternLight.intensity = 0;
+  }
+
   function update(dt, state) {
     t += dt;
     applyCamera(dt);
@@ -904,6 +997,28 @@ export function createBoardScene(canvas, opts = {}) {
 
     // 高亮呼吸
     hlMatMove.opacity = 0.42 + Math.sin(t * 2.6) * 0.16;
+    hlMatDanger.opacity = 0.62 + Math.sin(t * 3.1) * 0.22;
+
+    for (const sp of starGroup.children) {
+      if (!sp.visible) continue;
+      const ph = sp.userData.ph || 0;
+      sp.position.y = 0.7 + Math.sin(t * 1.9 + ph) * 0.06;
+      sp.material.opacity = 0.7 + Math.sin(t * 2.7 + ph) * 0.3;
+    }
+
+    if (lanternId != null) {
+      const n = nodes.get(lanternId);
+      if (n && n.piece && n.piece.alive) {
+        lanternRing.visible = true;
+        lanternRing.position.copy(n.group.position).setY(0.035);
+        lanternRing.material.opacity = 0.55 + Math.sin(t * 2.2) * 0.22;
+        lanternLight.position.copy(n.group.position).setY(0.9);
+        lanternLight.intensity = 2.2 + Math.sin(t * 2.2) * 0.5;
+      } else {
+        lanternRing.visible = false;
+        lanternLight.intensity = 0;
+      }
+    }
     hlMatCap.opacity = 0.6 + Math.sin(t * 3.4) * 0.16;
     if (selRing.visible) {
       selRing.material.opacity = 0.5 + Math.sin(t * 3) * 0.22;
@@ -941,6 +1056,13 @@ export function createBoardScene(canvas, opts = {}) {
     renderer, scene, camera, cam, boardGroup, piecesRoot, squares,
     syncPieces, nodes, sqPos, squareAt, setSize, update, render,
     orbit, zoom, resetCamera, flipCamera, clearHighlights, showHighlights,
+    setStars, setLantern,
+    debugMarks: () => ({
+      hl: hlPool.filter((m) => m.visible).map((m) => [+m.position.x.toFixed(2), +m.position.z.toFixed(2)]),
+      dg: dgPool.filter((m) => m.visible).map((m) => [+m.position.x.toFixed(2), +m.position.z.toFixed(2)]),
+      last: lastMarks.filter((m) => m.visible).map((m) => [+m.position.x.toFixed(2), +m.position.z.toFixed(2)]),
+      ready: readyRings.filter((m) => m.visible).map((m) => [+m.position.x.toFixed(2), +m.position.z.toFixed(2)]),
+    }),
     setQuality,
     setSkyTexture,
     get painted() { return painted; },

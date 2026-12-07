@@ -2,7 +2,8 @@
 
 ← Index: [game-hub](https://github.com/bosekongyu1/game-hub) · Status: prototype (web) · Platform: Web
 
-**3D chess where every piece has its own action timeline — no turns.**
+**3D chess where every piece has its own action timeline — no turns — and chess is only the verb,
+never the goal.**
 
 ![Starry Chess demo](docs/demo.gif)
 
@@ -13,8 +14,10 @@ clock. Pawns and knights act constantly; queens and kings act rarely.
 [Play in your browser](#run-it) · [How the action order works](#how-it-works) · MIT licensed
 
 ![Home screen with the action-order demo](docs/screenshots/demo.png)
-![Mid-game](docs/screenshots/game.png)
+![Night 1 — gather the stars](docs/screenshots/night.png)
+![Mid-game, free play](docs/screenshots/game.png)
 ![A capture](docs/screenshots/capture.png)
+![A night cleared — pick a star sign](docs/screenshots/boons.png)
 ![Settings — quality and sound](docs/screenshots/settings.png)
 
 ## What makes it different
@@ -32,11 +35,34 @@ clock. Pawns and knights act constantly; queens and kings act rarely.
 - **Pieces are picked up and tossed, not slid.** Every move is a real parabola: the piece is lifted,
   carried across the board and dropped, with the height and airtime scaled to the distance.
 
+## Two ways in
+
+**Expedition — The Night Run.** Five nights, each a sparse endgame position with a goal that is
+not checkmate. Clear a night and you choose one of two **star signs**, a permanent rewrite of a
+rule. Lose and you replay that night with what you already own.
+
+| Night | Position | Goal |
+| --- | --- | --- |
+| 1 · Gathering | no kings, pawns and knights only | take 2 of 3 stars before black does |
+| 2 · The Lantern | a pawn to escort, no kings | walk the lantern pawn to the far rank; if it falls, the night goes out |
+| 3 · The Hunt | black queen + defenders | capture the queen within 15 of your actions |
+| 4 · Night Watch | you are down material | survive to action value 34; black spawns a pawn every 8 |
+| 5 · Eclipse | full black court | mate within 20 of your actions; a fallen black piece revives every 8 |
+
+Star signs: **Comet Tail** (captures pull your army forward), **Long Night** (enemy recovery +1),
+**Swirl** (pawns may step sideways), **Swift Hoof** (knights recover faster), **Borrow Time** and
+**Stillness** (one-shot pushes of the timeline). Difficulty — calm / deep night / eclipse — only
+changes the opponent's strength, never the numbers written on the night card.
+
+**Free play.** Standard start position, standard rules, checkmate wins. Same action order.
+
 ## How to play
 
 1. Tap a glowing piece, then a glowing square. Every legal move is a standard chess move.
 2. After you move, the action order advances to the next piece on the timeline at the top.
-3. Capture to knock the enemy timeline backwards. Checkmate still wins the game.
+3. Squares ringed in red are squares where an enemy acts again before your piece can recover —
+   enter them and you will most likely lose that piece.
+4. Capture to knock the enemy timeline backwards. In free play, checkmate still wins the game.
 
 ## Controls
 
@@ -88,7 +114,8 @@ en-passant, promotion, checkmate, stalemate). The variant lives entirely in `src
 index.html          entry point
 main-web.js         boot + error surface
 src/rules.js        chess rules (positions, legality, results)
-src/ai.js           single-strength opponent (depth-2 alpha-beta) + tempo math
+src/ai.js           opponent (action-order search, 4 strengths) + danger hints
+src/run.js          The Night Run: nights, objectives, star signs, respawn rules
 src/scene3d.js      3D scene: board, pieces, camera, highlights
 src/fx.js           per-piece capture effects
 src/ui.js           canvas UI + 10-language dictionary
@@ -115,7 +142,7 @@ The first launch follows the browser language; the choice is stored in `localSto
 
 # 星夜弈 / Starry Chess（中文）
 
-**每枚棋子都有自己的行动时刻，没有回合的三维国际象棋。**
+**每枚棋子都有自己的行动时刻，没有回合的三维国际象棋；而在这里，下棋只是手段，不是目的。**
 
 ![演示](docs/demo.gif)
 
@@ -135,11 +162,31 @@ The first launch follows the browser language; the choice is stored in `localSto
 - **棋子是被抓起来抛过去的，不是滑过去的。** 每一步都是一条真抛物线：抬起、飞越、落下，
   高度和滞空时间按距离缩放。
 
+## 两种开局
+
+**远征 · 星轨远征。** 五个夜晚，每一夜都是一盘稀疏的残局，目标都不是将死。过一夜可以二选一
+拿一张**星象**，永久改写一条规则；输掉就带着已有的星象重打这一夜。
+
+| 夜 | 局面 | 目标 |
+| --- | --- | --- |
+| 1 · 摘星 | 无王，只剩兵与马 | 抢在对手之前摘到三颗星中的两颗 |
+| 2 · 护灯 | 无王，一枚兵要护送 | 把提灯兵送到对面底线；它被吃，这一夜就灭了 |
+| 3 · 猎后 | 黑后带护卫 | 在自己的 15 次行动之内吃掉黑后 |
+| 4 · 守夜 | 你子力吃亏 | 撑到行动值 34；黑方每 8 个行动值补一枚兵 |
+| 5 · 月蚀 | 黑方全员在场 | 在自己的 20 次行动之内将死；黑方每 8 个行动值复活一枚倒下的子 |
+
+星象：**彗尾**（每次吃子拉动己方时序）、**长夜**（敌方回气 +1）、**回旋**（兵可以横走一格）、
+**疾蹄**（马回气更快）、**借时**与**静滞**（一次性推动时间轴）。难度「平静 / 深夜 / 月蚀」
+只改对手强度，从不改夜卡上写的那些数字。
+
+**自由对弈。** 标准开局、标准规则、将死获胜，同样使用行动序。
+
 ## 玩法三句话
 
 1. 点亮棋子，再点亮落点，走法与标准国际象棋一致。
 2. 落子后，顶部行动序推进到下一枚棋子。
-3. 吃子能推慢对方的时间轴；将死依然获胜。
+3. 红圈的落点，是敌方会在你回气之前先动手的格子——踩进去多半要丢子。
+4. 吃子能推慢对方的时间轴；自由对弈里将死依然获胜。
 
 ## 操作
 

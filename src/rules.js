@@ -11,6 +11,26 @@ export const VALUE = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
 /* 棋子基础回气（行动值）：越强的棋子越慢 */
 export const TEMPO = { p: 5, n: 7, b: 8, r: 9, q: 13, k: 11 };
 
+/* 回气计算：吃子 / 将军都能更快回到行动序前端；mods 是远征里的星象增益 */
+export function tempoCost(piece, captured, isCheck, mods) {
+  let base = TEMPO[piece.type] || 6;
+  if (piece.type === 'p') base -= 1;
+  if (captured) base = Math.max(3, base - 2);
+  if (isCheck) base = Math.max(3, base - 1);
+  if (mods) {
+    if (piece.color === 'b' && mods.enemyTempo) base += mods.enemyTempo;
+    if (piece.color === 'w' && mods.swiftKnight && piece.type === 'n') base -= 2;
+  }
+  return Math.max(2.5, base);
+}
+
+/* 开局排位：兵先动，重子在后 */
+export function initialOffset(piece) {
+  const base = TEMPO[piece.type] * 1.15;
+  const rank = piece.color === 'w' ? piece.sq >> 3 : 7 - (piece.sq >> 3);
+  return base + rank * 0.4 + (piece.type === 'p' ? 0 : 1.5);
+}
+
 export const NAMES = {
   p: { zh: '兵', en: 'Pawn' },
   n: { zh: '马', en: 'Knight' },
@@ -47,6 +67,10 @@ export function createGame() {
     now: 0,
     queue: [],       // 预备的行动事件 {piece, at}
     result: null,    // null | {winner:'w'|'b'|'draw', reason:'mate'|'stale'|'fifty'|'material'|'resign'}
+    obj: null,       // 远征目标：{type, stars, lantern, target, ...}
+    mods: null,      // 星象增益：{enemyTempo, swiftKnight, widePawn, ...}
+    actions: 0,      // 已经发生的行动数（双方合计）
+    mine: 0,         // 我方已用行动数
   };
 
   const back = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
@@ -55,6 +79,44 @@ export function createGame() {
     add(s, { type: 'p', color: 'w', sq: 8 + f }, 0);
     add(s, { type: 'p', color: 'b', sq: 48 + f }, 0);
     add(s, { type: back[f], color: 'b', sq: 56 + f }, 0);
+  }
+  return s;
+}
+
+/* 空局面（远征关卡从残局开始，不走 32 子开局） */
+export function blankGame() {
+  return {
+    board: new Array(64).fill(null),
+    pieces: [],
+    turnSeq: 0,
+    castle: { w: { k: false, q: false }, b: { k: false, q: false } },
+    ep: -1,
+    halfmove: 0,
+    fullmove: 1,
+    lastMove: null,
+    history: [],
+    now: 0,
+    queue: [],
+    result: null,
+    obj: null,
+    mods: null,
+    actions: 0,
+    mine: 0,
+  };
+}
+
+/* FEN 局面（只用棋盘段，其余按残局处理） */
+export function loadFen(fen) {
+  const s = blankGame();
+  const rows = fen.trim().split(/\s+/)[0].split('/');
+  for (let i = 0; i < 8; i++) {
+    let f = 0;
+    for (const ch of rows[i] || '') {
+      if (ch >= '1' && ch <= '9') { f += +ch; continue; }
+      const color = ch === ch.toUpperCase() ? 'w' : 'b';
+      add(s, { type: ch.toLowerCase(), color, sq: (7 - i) * 8 + f }, 0);
+      f++;
+    }
   }
   return s;
 }
@@ -197,6 +259,15 @@ export function pseudoMoves(s, piece) {
           out.push({ from, to, capture: to, promo: rankOf(to) === promoRank });
         } else if (!t && to === s.ep) {
           out.push({ from, to, capture: to - dir * 8, ep: true });
+        }
+      }
+      // 星象「回旋」：兵可以横移一格（不吃子）
+      if (s.mods && s.mods.widePawn && me === 'w') {
+        for (const df of [-1, 1]) {
+          const f = f0 + df;
+          if (!inside(f, r0)) continue;
+          const to = r0 * 8 + f;
+          if (!s.board[to]) out.push({ from, to, capture: -1 });
         }
       }
       return out;
@@ -372,6 +443,19 @@ export function applyMove(s, move, promoType) {
   // 吃过路兵目标
   s.ep = move.dbl ? (move.from + move.to) / 2 : -1;
 
+  // 星标：任何棋子落到星格即把它摘走
+  if (s.obj && s.obj.stars) {
+    for (const st of s.obj.stars) {
+      if (st.by == null && st.sq === move.to) {
+        st.by = piece.color;
+        info.star = piece.color;
+      }
+    }
+  }
+
+  s.actions = (s.actions || 0) + 1;
+  if (piece.color === 'w') s.mine = (s.mine || 0) + 1;
+
   s.lastMove = { from: move.from, to: move.to, piece };
   s.halfmove = captured || piece.type === 'p' ? 0 : s.halfmove + 1;
   if (piece.color === 'b') s.fullmove++;
@@ -382,6 +466,28 @@ export function applyMove(s, move, promoType) {
   if (!hasLegal(s, enemy)) {
     if (info.check) s.result = { winner: piece.color, reason: 'mate' };
     else s.result = { winner: null, reason: 'stale' };
+  }
+  return info;
+}
+
+/* 一次完整行动：走子 → 回气 → 星象连锁（AI 与玩家共用同一条路径） */
+export function applyAction(s, move, promoType) {
+  const info = applyMove(s, move, promoType);
+  const mods = s.mods;
+  info.cost = tempoCost(info.piece, info.captured, info.check, mods);
+  info.piece.nextAt = s.now + info.cost;
+
+  // 吃子会把对方全队的时序往后推
+  if (info.captured) {
+    for (const p of s.pieces) {
+      if (p.alive && p.color !== info.piece.color) p.nextAt += 1.5;
+    }
+    // 星象「彗尾」：吃子后己方其余棋子提前
+    if (mods && mods.comet) {
+      for (const p of s.pieces) {
+        if (p.alive && p.color === info.piece.color && p !== info.piece) p.nextAt -= 1.5;
+      }
+    }
   }
   return info;
 }
@@ -432,6 +538,10 @@ export function cloneState(s) {
     lastMove: s.lastMove,
     result: s.result,
     now: s.now,
+    obj: s.obj ? JSON.parse(JSON.stringify(s.obj)) : null,
+    mods: s.mods ? Object.assign({}, s.mods) : null,
+    actions: s.actions || 0,
+    mine: s.mine || 0,
   };
   // 重建 board 指向副本里的棋子对象
   const byId = new Map(c.pieces.map((p) => [p.id, p]));
