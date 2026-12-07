@@ -25,6 +25,9 @@ clock. Pawns and knights act constantly; queens and kings act rarely.
   think as long as you like — the pressure comes from *who* gets to act next, not from a timer.
 - **Several of your pieces can be ready at once.** Choosing which one acts now is the whole
   strategic layer: a good capture pushes the enemy timeline back and buys you a follow-up move.
+- **The board floats inside a painted sky.** A 360° oil-painting dome in the manner of *The Starry
+  Night* surrounds the board; a fine impasto texture is re-lit in the shader so the brushwork stays
+  readable when you rotate the camera.
 
 ## How to play
 
@@ -124,6 +127,8 @@ The first launch follows the browser language; the choice is stored in `localSto
   而不是倒计时。
 - **同一时刻可能有多枚己方棋子就绪。** 选择让谁先动就是全部策略：一次好的击破会把对方全队的
   时序往后推，换回一段连走。
+- **棋盘浮在一整片油画星空里。** 四周是一张 360° 的《星月夜》式油画天穹，厚涂笔触由着色器重新
+  打光，转动视角时颜料起伏依然看得见。
 
 ## 玩法三句话
 

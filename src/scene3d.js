@@ -218,7 +218,7 @@ export function createBoardScene(canvas, opts = {}) {
   }
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x0a1024, 0.028);
+  scene.fog = new THREE.FogExp2(0x0a1024, 0.022);
 
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
 
@@ -249,7 +249,126 @@ export function createBoardScene(canvas, opts = {}) {
       }
     `,
   });
-  scene.add(new THREE.Mesh(skyGeo, skyMat));
+  const skyMesh = new THREE.Mesh(skyGeo, skyMat);
+  scene.add(skyMesh);
+
+  /* ---- 油画天穹：加载成功后接管整片夜空（失败则保留上面的程序化渐变） ---- */
+  const skyDomeGroup = new THREE.Group();
+  scene.add(skyDomeGroup);
+  let painted = null;
+  let paintedMat = null;
+
+  const skyPaintVert = `
+    varying vec2 vUv;
+    void main(){
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `;
+  const skyPaintFrag = `
+    uniform sampler2D uMap;
+    uniform sampler2D uBrush;
+    uniform float uTime;
+    uniform vec2 uOffset;
+    uniform float uRepeat;
+    uniform float uBrushScale;
+    uniform float vScale;
+    varying vec2 vUv;
+
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+    void main(){
+      vec2 uv = vec2(vUv.x * uRepeat + uOffset.x, vUv.y * vScale + uOffset.y);
+
+      // 极慢的笔触流动：画面不是静止的，但看不出一块在动
+      uv.x += sin(vUv.y * 9.0 + uTime * 0.05) * 0.0009;
+
+      vec3 base = texture2D(uMap, uv).rgb;
+
+      // 厚涂笔触：把被拉伸掉的颜料起伏补回来，并给出一道侧光，像真的堆在画布上
+      vec2 buv = vec2(vUv.x * uRepeat, vUv.y) * uBrushScale;
+      float d = 1.0 / 512.0;
+      float b0 = texture2D(uBrush, buv).r;
+      float bx = texture2D(uBrush, buv + vec2(d, 0.0)).r;
+      float by = texture2D(uBrush, buv + vec2(0.0, d)).r;
+      base *= 0.82 + 0.38 * b0;
+      vec3 nrm = normalize(vec3((b0 - bx) * 5.0, (b0 - by) * 5.0, 0.55));
+      float spec = pow(max(dot(nrm, normalize(vec3(-0.45, 0.7, 0.55))), 0.0), 2.2);
+      base += spec * 0.15 * vec3(1.0, 0.96, 0.86);
+
+      // 压深、加一点饱和，别让奶油色的云带冲淡整片夜空
+      float lum = dot(base, vec3(0.299, 0.587, 0.114));
+      base = mix(vec3(lum), base, 1.22) * 0.86;
+
+      // 画布颗粒
+      float g = hash(gl_FragCoord.xy * 0.72);
+      base += (g - 0.5) * 0.022;
+
+      // 地平线以下（画里没有内容）落进一层雾蓝，让棋盘像浮在夜里
+      float below = smoothstep(0.265, 0.155, vUv.y);
+      vec3 lowMist = mix(vec3(0.060, 0.090, 0.160), vec3(0.014, 0.024, 0.050), smoothstep(0.26, 0.08, vUv.y));
+      base = mix(base, lowMist, below * 0.92);
+
+      // 上下压暗一点，让 HUD 与棋盘更清楚
+      float vig = smoothstep(0.0, 0.22, vUv.y) * smoothstep(0.0, 0.16, 1.0 - vUv.y);
+      base *= (0.72 + 0.28 * vig) * 0.9;
+
+      gl_FragColor = vec4(base, 1.0);
+      #include <colorspace_fragment>
+    }
+  `;
+
+  function setSkyTexture(url, brushUrl) {
+    if (!url || typeof url !== 'string' || typeof document === 'undefined') return;
+    const loader = new THREE.TextureLoader();
+    let map = null;
+    let brush = null;
+
+    function build() {
+      if (!map || !brush) return;
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.ClampToEdgeWrapping;
+      map.anisotropy = 4;
+      brush.wrapS = brush.wrapT = THREE.MirroredRepeatWrapping;
+      brush.anisotropy = 4;
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uMap: { value: map },
+          uBrush: { value: brush },
+          uTime: { value: 0 },
+          uOffset: { value: new THREE.Vector2(0.52, -0.20) },  // 缝在正后方；画里的星空正好落在棋盘背后
+          uRepeat: { value: 1 },
+          vScale: { value: 1.73 },
+          uBrushScale: { value: 26 },
+        },
+        vertexShader: skyPaintVert,
+        fragmentShader: skyPaintFrag,
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+        toneMapped: false,
+      });
+      const mesh = new THREE.Mesh(skyGeo, mat);
+      mesh.renderOrder = -10;
+      skyDomeGroup.add(mesh);
+      painted = mesh;
+      paintedMat = mat;
+      if (skyMesh) skyMesh.visible = false;
+      stars.visible = false;
+      moon.visible = false;
+      moonGlow.visible = false;
+    }
+
+    map = loader.load(url, build, undefined, () => { /* 失败：保留程序化夜空 */ });
+    brush = loader.load(brushUrl || './assets/impasto.jpg', build, undefined, () => {
+      // 没有笔触图也要能跑：给一张 1x1 中性灰
+      const d = new Uint8Array([128, 128, 128, 255]);
+      brush = new THREE.DataTexture(d, 1, 1, THREE.RGBAFormat);
+      brush.needsUpdate = true;
+      build();
+    });
+  }
 
   // 星
   const starCount = opts.stars || 700;
@@ -326,11 +445,31 @@ export function createBoardScene(canvas, opts = {}) {
   scene.add(fill);
 
   /* ---- 桌面 / 棋盘 ---- */
-  const tableMat = new THREE.MeshStandardMaterial({ color: 0x0b1226, roughness: 0.85, metalness: 0.15 });
-  const table = new THREE.Mesh(new THREE.CircleGeometry(16, 64), tableMat);
+  // 棋盘下的「云台」：收得很小，让画里的村庄与山脊露在四周
+  // 棋盘下只留一团柔和投影，四周直接是油画里的村庄与山脊
+  const shadowTex = (() => {
+    const s = 128;
+    const d = new Uint8Array(s * s * 4);
+    for (let y = 0; y < s; y++) {
+      for (let x = 0; x < s; x++) {
+        const i = (y * s + x) * 4;
+        const dx = (x - s / 2) / (s / 2);
+        const dy = (y - s / 2) / (s / 2);
+        const r = Math.min(1, Math.hypot(dx, dy));
+        const a = Math.pow(1 - r, 2.1);
+        d[i] = 4; d[i + 1] = 6; d[i + 2] = 14; d[i + 3] = Math.round(a * 190);
+      }
+    }
+    const t = new THREE.DataTexture(d, s, s, THREE.RGBAFormat);
+    t.needsUpdate = true;
+    return t;
+  })();
+  const table = new THREE.Mesh(
+    new THREE.CircleGeometry(7.4, 64),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, fog: false }),
+  );
   table.rotation.x = -Math.PI / 2;
-  table.position.y = -0.36;
-  table.receiveShadow = true;
+  table.position.y = -0.34;
   scene.add(table);
 
   const lightTex = noiseTexture(64, [226, 208, 178], 16);
@@ -356,7 +495,7 @@ export function createBoardScene(canvas, opts = {}) {
     }
   }
 
-  const frameMat = new THREE.MeshStandardMaterial({ color: 0x2a2338, roughness: 0.42, metalness: 0.55 });
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x232a4a, roughness: 0.4, metalness: 0.5, emissive: 0x0a1030, emissiveIntensity: 0.5 });
   const frameGeo = new THREE.BoxGeometry(9.0, 0.28, 9.0);
   const frame = new THREE.Mesh(frameGeo, frameMat);
   frame.position.y = -0.2;
@@ -428,17 +567,33 @@ export function createBoardScene(canvas, opts = {}) {
       if (!n) {
         const group = new THREE.Group();
         const mesh = proto[p.type][p.color].clone(true);
+        // 每枚棋子独立材质：用颜色明暗表达「不该它走」，不改尺寸
+        const mats = [];
+        mesh.traverse((o) => {
+          if (o.isMesh && o.material) {
+            o.material = o.material.clone();
+            mats.push({ m: o.material, c: o.material.color.clone(), e: o.material.emissiveIntensity });
+          }
+        });
         group.add(mesh);
         group.position.copy(sqPos(p.sq));
         group.userData.pieceId = p.id;
         piecesRoot.add(group);
-        n = { group, mesh, type: p.type, color: p.color };
+        n = { group, mesh, type: p.type, color: p.color, mats, dim: 1, dimTo: 1 };
         nodes.set(p.id, n);
       } else if (n.type !== p.type) {
         // 升变
         const parent = n.mesh.parent;
         parent.remove(n.mesh);
         n.mesh = proto[p.type][p.color].clone(true);
+        const mats = [];
+        n.mesh.traverse((o) => {
+          if (o.isMesh && o.material) {
+            o.material = o.material.clone();
+            mats.push({ m: o.material, c: o.material.color.clone(), e: o.material.emissiveIntensity });
+          }
+        });
+        n.mats = mats;
         parent.add(n.mesh);
         n.type = p.type;
       }
@@ -663,6 +818,7 @@ export function createBoardScene(canvas, opts = {}) {
     t += dt;
     applyCamera(dt);
     starMat.uniforms.uTime.value = t;
+    if (paintedMat) paintedMat.uniforms.uTime.value = t;
     moonGlow.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
 
     // 棋子缓动 + 选中悬浮
@@ -671,14 +827,22 @@ export function createBoardScene(canvas, opts = {}) {
         const lerp = 1 - Math.exp(-dt * 9);
         n.group.position.lerp(n.target, lerp);
       }
-      const p = n.piece;
       const isSel = state && state.selectedId === id;
-      const isReady = !!(state && state.readyIds && state.readyIds.has(id));
-      const lift = isSel ? 0.16 + Math.sin(t * 3) * 0.03 : (isReady ? 0.05 + Math.sin(t * 2.4 + id) * 0.018 : 0);
+      // 尺寸永远是 1：只有被选中时轻微抬起，不再放大缩小
+      const lift = isSel ? 0.12 : 0;
       n.group.position.y += ((lift) - n.group.position.y) * (1 - Math.exp(-dt * 10));
-      n.mesh.rotation.y += (isSel ? 1 : 0) * 0 + (isSel ? dt * 0.9 : 0);
-      const dim = state && state.dimIds && state.dimIds.has(id) ? 0.55 : 1;
-      n.group.scale.setScalar(dim);
+      n.group.scale.setScalar(1);
+      // 轮不到它行动的棋子靠颜色变暗表示，不动尺寸
+      const want = state && state.dimIds && state.dimIds.has(id) ? 0.58 : 1;
+      if (Math.abs(n.dim - want) > 0.002) {
+        n.dim += (want - n.dim) * (1 - Math.exp(-dt * 8));
+        const f = 0.45 + 0.55 * n.dim;         // 1 → 1.0，暗态 → 0.77
+        const em = 0.35 + 0.65 * n.dim;
+        for (const s of n.mats) {
+          s.m.color.copy(s.c).multiplyScalar(f);
+          s.m.emissiveIntensity = s.e * em;
+        }
+      }
     }
 
     // 高亮呼吸
@@ -721,6 +885,9 @@ export function createBoardScene(canvas, opts = {}) {
     syncPieces, nodes, sqPos, squareAt, setSize, update, render,
     orbit, zoom, resetCamera, flipCamera, clearHighlights, showHighlights,
     setQuality,
+    setSkyTexture,
+    get painted() { return painted; },
+    get skyUniforms() { return paintedMat && paintedMat.uniforms; },
     get quality() { return quality; },
     get baseDistance() { return baseDistance; },
     setZoomed(v) { userZoomed = v; },
