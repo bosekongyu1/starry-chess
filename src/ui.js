@@ -798,6 +798,7 @@ for (const id of Object.keys(RULE4)) if (L[id] && L[id].rules) L[id].rules[3] = 
 /* 第一课（教学关）用到的词条 */
 const EXTRA3 = {
   en: {
+    waveMode: 'Wave Board',
     lessonsBtn: 'Lessons', lessonsTitle: 'First lessons',
     lessonsSub: 'Nine small boards. One idea each.',
     lessonsProg: '{n} / {m} done', lessonStart: 'Start',
@@ -806,6 +807,7 @@ const EXTRA3 = {
     lessonNudge: 'Not that square — follow the star', lessonNow: 'Try it',
   },
   zh: {
+    waveMode: '弦板驻波',
     lessonsBtn: '第一课', lessonsTitle: '第一课',
     lessonsSub: '九个小棋盘，每关只讲一件事。',
     lessonsProg: '已完成 {n}/{m}', lessonStart: '开始',
@@ -822,6 +824,7 @@ const EXTRA3 = {
     lessonNudge: '目標不是那一格——跟著星走', lessonNow: '試試看',
   },
   ja: {
+    waveMode: '弦板の定在波',
     lessonsBtn: 'レッスン', lessonsTitle: 'はじめのレッスン',
     lessonsSub: '9つの小さな盤。1つずつ覚えます。',
     lessonsProg: '{n} / {m} 完了', lessonStart: '開始',
@@ -830,6 +833,7 @@ const EXTRA3 = {
     lessonNudge: 'そのマスではありません。星を目指して。', lessonNow: 'やってみよう',
   },
   ko: {
+    waveMode: '현판 정상파',
     lessonsBtn: '레슨', lessonsTitle: '첫 레슨',
     lessonsSub: '아홉 개의 작은 판, 하나씩 배웁니다.',
     lessonsProg: '{n} / {m} 완료', lessonStart: '시작',
@@ -838,6 +842,7 @@ const EXTRA3 = {
     lessonNudge: '그 칸이 아닙니다. 별을 따라가세요.', lessonNow: '해 보세요',
   },
   es: {
+    waveMode: 'Tabla de ondas',
     lessonsBtn: 'Lecciones', lessonsTitle: 'Primeras lecciones',
     lessonsSub: 'Nueve tableros cortos. Una idea cada uno.',
     lessonsProg: '{n} / {m} hechas', lessonStart: 'Empezar',
@@ -846,6 +851,7 @@ const EXTRA3 = {
     lessonNudge: 'Esa casilla no — sigue la estrella', lessonNow: 'Pruébalo',
   },
   fr: {
+    waveMode: 'Table d’ondes',
     lessonsBtn: 'Leçons', lessonsTitle: 'Premières leçons',
     lessonsSub: 'Neuf petits plateaux. Une idée chacun.',
     lessonsProg: '{n} / {m} faites', lessonStart: 'Commencer',
@@ -854,6 +860,7 @@ const EXTRA3 = {
     lessonNudge: 'Pas cette case — suivez l’étoile', lessonNow: 'À vous',
   },
   de: {
+    waveMode: 'Wellenbrett',
     lessonsBtn: 'Lektionen', lessonsTitle: 'Erste Lektionen',
     lessonsSub: 'Neun kleine Bretter. Je eine Idee.',
     lessonsProg: '{n} / {m} fertig', lessonStart: 'Starten',
@@ -862,6 +869,7 @@ const EXTRA3 = {
     lessonNudge: 'Nicht dieses Feld — folge dem Stern', lessonNow: 'Probier es',
   },
   pt: {
+    waveMode: 'Tabuleiro de ondas',
     lessonsBtn: 'Lições', lessonsTitle: 'Primeiras lições',
     lessonsSub: 'Nove tabuleiros curtos. Uma ideia cada.',
     lessonsProg: '{n} / {m} feitas', lessonStart: 'Começar',
@@ -870,6 +878,7 @@ const EXTRA3 = {
     lessonNudge: 'Não essa casa — siga a estrela', lessonNow: 'Experimente',
   },
   ru: {
+    waveMode: 'Волновая доска',
     lessonsBtn: 'Уроки', lessonsTitle: 'Первые уроки',
     lessonsSub: 'Девять маленьких досок. По одной идее.',
     lessonsProg: '{n} / {m} готово', lessonStart: 'Начать',
@@ -986,7 +995,7 @@ export function createUI(platform) {
     text(label, x + w / 2, y + h / 2 + (o.dy || 0), {
       size: o.size || 16,
       weight: o.weight || (primary ? '600' : '400'),
-      color: primary ? GOLD : CREAM,
+      color: o.color || (primary ? GOLD : CREAM),
       align: 'center',
       baseline: 'middle',
       serif: o.serif,
@@ -1116,12 +1125,14 @@ export function createUI(platform) {
     text(T().opts, col.x + 12, top + 22, { size: 10, color: GOLD, alpha: 0.85, spacing: 1.2 });
     hits.push({ id: 'opts', x: col.x + 6, y: top + 2, w: measure(T().opts, 10, '400') + 16, h: 30 });
 
+    const by = h - safe.bottom - 202;
+
     // 演示中：行动序导轨 + 点题句
     if (v.demo) {
       rail(v, col.x + 24, col.w - 48, top + 104);
       const tag = wrap(T().demo, col.w - 44, 14.5, '500', true);
       const lh = 24;
-      const tagY = h - 224;
+      const tagY = by - tag.length * lh - 34;
       ctx.fillStyle = 'rgba(232,197,122,0.5)';
       ctx.fillRect(w / 2 - 18, tagY - 30, 36, 1);
       tag.forEach((ln, i) => {
@@ -1130,16 +1141,17 @@ export function createUI(platform) {
       text(T().demoHint, w / 2, tagY + tag.length * lh + 10, { size: 10.5, align: 'center', color: TEAL, alpha: 0.85 });
     }
 
-    // 底部按钮：第一课在最前，学完再进远征
-    const by = h - safe.bottom - 146;
+    // 底部按钮：第一课在最前，学完再进远征；最下面是第二模式入口
     const lp = v.lessonProg && v.lessonProg !== '0/0' ? '   ' + v.lessonProg : '';
     button('lessons', T().lessonsBtn + lp, col.x + 24, by, col.w - 48, 52,
       { primary: true, size: 17, serif: true });
     const halfW = (col.w - 56) / 2;
     button('start', T().start, col.x + 24, by + 64, halfW, 44, { size: 13 });
     button('free', T().free, col.x + 32 + halfW, by + 64, halfW, 44, { size: 13 });
-    text(T().how, w / 2, by + 128, { size: 11, align: 'center', color: TEAL, alpha: 0.9, spacing: 0.8 });
-    hits.push({ id: 'how', x: w / 2 - 70, y: by + 114, w: 140, h: 28 });
+    button('wave', '∿  ' + T().waveMode, col.x + 24, by + 120, col.w - 48, 44,
+      { size: 13.5, color: TEAL });
+    text(T().how, w / 2, by + 184, { size: 11, align: 'center', color: TEAL, alpha: 0.9, spacing: 0.8 });
+    hits.push({ id: 'how', x: w / 2 - 70, y: by + 170, w: 140, h: 28 });
   }
 
   /* ---------------- 设置（画质 / 音效） ---------------- */

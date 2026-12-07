@@ -380,7 +380,7 @@ export function createAlive(host, ctx) {
     get state() { return state; },
     debug: () => ({
       clock: +clock.toFixed(2),
-      shadow: [shadow.i, shadow.j],
+      shadow: shadow ? [shadow.i, shadow.j] : null,
       win: winner,
       pieces: pieces.map((p) => [p.type, p.i, p.j, p.alive, !!p.saved]),
       tokens: tokens.map((t) => [t.kind, t.i, t.j]),

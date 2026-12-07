@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#05070f">
+<title>弦板驻波 · 星夜弈第二模式</title>
+<meta name="description" content="不碰棋子。只用弓拉响棋盘，让波腹落在你的棋子上。">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --ink:#05070f; --gold:#e0bd77; --gold-d:#a9803c; --cream:#f1e5c8;
+    --teal:#8fd0ff; --dim:rgba(241,229,200,.55);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:var(--ink);
+    -webkit-text-size-adjust:100%;text-size-adjust:100%;
+    -webkit-user-select:none;user-select:none;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}
+  body{position:fixed;inset:0;overscroll-behavior:none}
+
+  #app{position:absolute;inset:0}
+  #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+  #scrim{position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(to bottom,
+      rgba(4,7,16,.9) 0%, rgba(4,7,16,.62) 10%, rgba(4,7,16,.2) 24%,
+      rgba(4,7,16,0) 42%, rgba(4,7,16,.18) 66%, rgba(4,7,16,.78) 90%, rgba(4,7,16,.95) 100%)}
+
+  #ui{position:absolute;inset:0;pointer-events:none;font-feature-settings:"tnum"}
+  #ui button{pointer-events:auto;appearance:none;font-family:inherit;border:0;background:none;color:inherit}
+
+  /* ---------- 顶部：双方星辉 + 倒计时 ---------- */
+  #top{position:absolute;top:max(10px,env(safe-area-inset-top));left:0;right:0;
+    display:flex;align-items:flex-start;gap:10px;padding:0 14px}
+  .side{flex:1;min-width:0}
+  .side .who{font-size:9.5px;letter-spacing:.22em;color:var(--dim);text-transform:uppercase}
+  .side .num{font-size:26px;line-height:1.05;font-weight:600;letter-spacing:.01em;
+    color:var(--cream);font-variant-numeric:tabular-nums}
+  .side.b{text-align:right}
+  .bar{height:3px;border-radius:2px;background:rgba(241,229,200,.14);overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;width:0;border-radius:2px;
+    background:linear-gradient(90deg,#a9803c,#f0d59a);transition:width .18s linear}
+  .side.b .bar i{background:linear-gradient(270deg,#4d86b8,#bfe6ff)}
+  #mid{width:74px;text-align:center;flex:0 0 auto}
+  #clock{font-size:15px;color:var(--cream);opacity:.72;font-variant-numeric:tabular-nums}
+  #mid .sub{font-size:8.5px;letter-spacing:.2em;color:var(--dim);margin-top:1px}
+  #note{font-size:9.5px;color:var(--teal);opacity:.8;height:12px;margin-top:3px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+
+  /* 临界警告 */
+  #warn{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 62px);
+    transform:translateX(-50%);font-size:10.5px;letter-spacing:.16em;color:#ff8a7a;
+    opacity:0;transition:opacity .2s;white-space:nowrap}
+  #warn.on{opacity:.95}
+
+  /* ---------- 底部：拉弓读数 ---------- */
+  #bot{position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));
+    padding:0 14px}
+  #tune{display:flex;align-items:center;gap:9px}
+  #tune .lbl{font-size:9.5px;letter-spacing:.2em;color:var(--dim);flex:0 0 auto}
+  #tune .hz{font-size:19px;color:var(--gold);font-variant-numeric:tabular-nums;
+    flex:0 0 auto;letter-spacing:.02em}
+  #tune .typ{font-size:12px;color:var(--cream);opacity:.8;flex:0 0 auto}
+  #tune .meter{flex:1;height:3px;border-radius:2px;background:rgba(241,229,200,.13);overflow:hidden}
+  #tune .meter i{display:block;height:100%;width:0%;border-radius:2px;
+    background:linear-gradient(90deg,#8a6a30,#f4dca6);transition:width .12s linear}
+  #stations{display:flex;gap:6px;margin-top:9px}
+  #stations .st{flex:1;height:34px;border-radius:9px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:1px;
+    background:rgba(9,14,28,.5);border:1px solid rgba(224,189,119,.14);
+    color:rgba(241,229,200,.42);font-size:12px;transition:.16s}
+  #stations .st small{font-size:8px;opacity:.7;letter-spacing:.04em}
+  #stations .st.on{color:#1a1206;border-color:rgba(240,213,154,.9);
+    background:linear-gradient(180deg,#f0d59a,#c9a458);box-shadow:0 2px 12px rgba(224,189,119,.3)}
+  #row{display:flex;gap:7px;margin-top:8px}
+  #row button{flex:1;height:38px;border-radius:10px;font-size:12px;letter-spacing:.06em;
+    background:rgba(9,14,28,.55);border:1px solid rgba(224,189,119,.2);
+    color:rgba(241,229,200,.82);display:flex;align-items:center;justify-content:center;gap:5px}
+  #row button:active{background:rgba(224,189,119,.16)}
+  #row button.inv{color:#bfe6ff;border-color:rgba(143,208,255,.45)}
+  #row button.on{color:#f0d59a;border-color:rgba(240,213,154,.6)}
+
+  /* 拉弓提示（第一次进来的手势提示） */
+  #hint{position:absolute;left:50%;transform:translateX(-50%);
+    bottom:calc(max(10px,env(safe-area-inset-bottom)) + 128px);
+    font-size:11.5px;letter-spacing:.1em;color:rgba(241,229,200,.62);
+    white-space:nowrap;opacity:0;transition:opacity .35s;pointer-events:none}
+  #hint.on{opacity:1}
+
+  /* ---------- 开场 / 结束卡 ---------- */
+  #card{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(3,6,14,.72);pointer-events:auto;padding:22px}
+  #card.on{display:flex}
+  #card .box{width:100%;max-width:352px;padding:24px 22px 18px;border-radius:20px;
+    background:rgba(9,14,30,.97);border:1px solid rgba(224,189,119,.28);
+    box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  #card .kick{font-size:9px;letter-spacing:.32em;color:var(--gold);opacity:.85}
+  #card h1{font-family:Georgia,"Songti SC",serif;font-size:26px;font-weight:500;
+    color:var(--cream);margin:7px 0 12px;letter-spacing:.04em}
+  #card p{font-size:12.5px;line-height:1.75;color:rgba(241,229,200,.72);margin-bottom:9px}
+  #card p b{color:var(--gold);font-weight:500}
+  #card .go{margin-top:12px;width:100%;height:48px;border-radius:12px;font-size:15px;
+    letter-spacing:.14em;color:#1a1206;background:linear-gradient(180deg,#f0d59a,#c9a458)}
+  #card .go2{margin-top:8px;width:100%;height:40px;border-radius:11px;font-size:12px;
+    letter-spacing:.12em;color:rgba(241,229,200,.68);border:1px solid rgba(224,189,119,.22)}
+
+  @media (min-width:820px){
+    html,body{background:radial-gradient(circle at 50% 28%,#0b1428 0%,#04060e 72%)}
+    #app{inset:auto;top:14px;bottom:14px;left:50%;transform:translateX(-50%);
+      width:min(478px,96vw);border-radius:20px;overflow:hidden;
+      box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 1px rgba(232,197,122,.12)}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div id="scrim"></div>
+  <div id="ui">
+    <div id="top">
+      <div class="side w">
+        <div class="who">你的星辉</div>
+        <div class="num" id="sW">0</div>
+        <div class="bar"><i id="bW"></i></div>
+      </div>
+      <div id="mid">
+        <div id="clock">3:00</div>
+        <div class="sub">100 点</div>
+        <div id="note">—</div>
+      </div>
+      <div class="side b">
+        <div class="who">对手</div>
+        <div class="num" id="sB">0</div>
+        <div class="bar"><i id="bB"></i></div>
+      </div>
+    </div>
+    <div id="warn">有棋子到临界了 —— 再喂就爆</div>
+
+    <div id="hint">按住棋盘边框，沿着边拖 —— 拉弓</div>
+
+    <div id="bot">
+      <div id="tune">
+        <div class="lbl">弓</div>
+        <div class="hz" id="hz">—</div>
+        <div class="typ" id="typ">未落弓</div>
+        <div class="meter"><i id="meter"></i></div>
+      </div>
+      <div id="stations">
+        <div class="st" data-f="1.2">王<small>1.2</small></div>
+        <div class="st" data-f="2.0">后<small>2.0</small></div>
+        <div class="st" data-f="2.8">车<small>2.8</small></div>
+        <div class="st" data-f="3.9">象<small>3.9</small></div>
+        <div class="st" data-f="5.4">马<small>5.4</small></div>
+        <div class="st" data-f="8.0">兵<small>8.0</small></div>
+      </div>
+      <div id="row">
+        <button id="phase">相位 0°</button>
+        <button id="mirror" class="on">镜像共振 开</button>
+        <button id="mute">声音 开</button>
+        <button id="help">玩法</button>
+      </div>
+    </div>
+
+    <div id="card" class="on">
+      <div class="box">
+        <div class="kick">星夜弈 · 第二模式</div>
+        <h1 id="cTitle">弦板驻波</h1>
+        <div id="cBody">
+          <p>这盘棋里 <b>没有走子、没有吃子</b>。你一次都不碰棋子。</p>
+          <p>按住棋盘<b>外边框</b>拖动，就是在给板子拉弓：<b>触边位置</b>决定波往哪边长，<b>拖的速度</b>决定激发频率（1–8 Hz）。</p>
+          <p>六种棋子各有固有频率，只有波腹落在它身上它才会响、才吐星辉。响着响着会被推向波节哑火，所以得追着喂。</p>
+          <p>先攒满 <b>100 点</b>星辉的人赢，三分钟到点比高低。</p>
+        </div>
+        <button class="go" id="cGo">落 弓</button>
+        <button class="go2" id="cBack">回星夜弈</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="./src/wave/main.js"></script>
+</body>
+</html>

@@ -1104,6 +1104,12 @@ export function start(platform) {
     if (id === 'retryNight') { retryNight(); return; }
     if (id === 'againRun') { startRun(run ? run.difficulty : 1); return; }
     if (id.startsWith('power:')) { usePower(id.slice(6)); return; }
+    if (id === 'wave') {
+      // 第二模式是独立页面（独立模块、独立渲染层），跳过去就行
+      stopDemo();
+      location.href = './wave.html';
+      return;
+    }
     if (id === 'how') { stopDemo(); view.howFrom = 'home'; view.screen = 'how'; return; }
     if (id === 'back') {
       if (view.langMenu) { view.langMenu = false; return; }
