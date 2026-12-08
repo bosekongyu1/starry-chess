@@ -96,7 +96,7 @@ export function start(platform) {
     stars: platform.type === 'browser' ? 700 : 420,
   });
   // 梵高油画天穹（浏览器端加载；小游戏端保留程序化夜空兜底）
-  if (platform.type === 'browser') scene.setSkyTexture('./assets/sky-starry-4096.jpg');
+  if (platform.type === 'browser') scene.setSkyTexture('./assets/sky-starry-4096.jpg', './assets/sky-flow.jpg');
   const fx = createFX(scene.scene);
 
   function setQuality(q) {

@@ -3,7 +3,8 @@
      45-sky-home-2560x1600.png   2560×1600 首页
      46-sky-game-2560x1600.png   2560×1600 对局内
      47-sky-game-430x900.png     手机竖屏对局（2x，看笔触锐度）
-     48-sky-motion-5s.gif        星空 5 秒（逐帧步进，正好 5.0s 的星空时钟）
+     48-sky-flow-5s.gif          星空流动 5 秒（逐帧步进，正好 5.0s 的星空时钟）
+     50-sky-flow-swirl.gif       同一批帧，取一个涡旋的近景（看弧线是不是顺着自己转）
      49-orbit-reset.gif          转一圈 → 俯仰 → 缩放 → 中途点选 → 回正
    用法：node tools/verify-sky-orbit.cjs [--out docs/verify] [--keep-frames]
    依赖 puppeteer-core（与其它 verify-* 脚本同源）+ ffmpeg（GIF 合成，缺了就只留帧） */
@@ -100,12 +101,12 @@ function gif(frames, out, fps, vf) {
   page = await boot(browser, 430, 900, 2);
   await page.evaluate(() => window.__game.debug.skySpeed(1));
   await page.evaluate(() => { window.__game.debug.raf(false); document.getElementById('stage').style.display = 'none'; });
-  for (let i = 0; i < 12; i++) {
-    await page.evaluate(() => window.__game.debug.step(5 / 12, 1));
+  for (let i = 0; i < 20; i++) {
+    await page.evaluate(() => window.__game.debug.step(0.25, 1));
     await page.screenshot({ path: path.join(skyd, `${String(i).padStart(2, '0')}.png`) });
   }
   const skyT = await page.evaluate(() => +window.__game.scene.skyBg.uniforms.uTime.value.toFixed(2));
-  console.log('星空动效 12 帧，天空时钟前进到', skyT, 's');
+  console.log('星空流动 20 帧 ×0.25s，天空时钟前进到', skyT, 's');
   await page.close();
 
   /* ---- 环形视角：转一圈 / 俯仰 / 缩放 / 中途点选 / 回正 ---- */
@@ -176,7 +177,8 @@ function gif(frames, out, fps, vf) {
   await browser.close();
 
   const PAL = 'split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=3';
-  gif(skyd, path.join(OUT, '48-sky-motion-5s.gif'), 2.4, `crop=860:1080:0:160,scale=440:-1:flags=lanczos,${PAL}`);
+  gif(skyd, path.join(OUT, '48-sky-flow-5s.gif'), 4, `crop=860:760:0:60,scale=420:-1:flags=lanczos,${PAL}`);
+  gif(skyd, path.join(OUT, '50-sky-flow-swirl.gif'), 4, `crop=340:340:430:230,scale=340:-1:flags=lanczos,${PAL}`);
   gif(od, path.join(OUT, '49-orbit-reset.gif'), 1.1, `scale=320:-1:flags=lanczos,${PAL}`);
   console.log('done ->', OUT);
 })();

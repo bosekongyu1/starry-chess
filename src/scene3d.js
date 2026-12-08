@@ -316,13 +316,15 @@ export function createBoardScene(canvas, opts = {}) {
 
   /* ---- 油画背景：整屏铺满的《星月夜》 ----
      屏幕空间全屏 quad，在 3D 之前画（见 renderFrame），所以任何视口都铺满、不留硬裁边。
-     shader 里做极慢的域扭曲（画在流动）与星点呼吸；贴图没到时退回上面的程序化夜空。 */
+     shader 里让每一段笔触顺着自己的走向流动（方向场见 tools/build-sky-flow.py），
+    外加星点呼吸；贴图没到时退回上面的程序化夜空。 */
   const skyBg = createSkyBackground(renderer);
   let painted = null;
 
-  function setSkyTexture(url) {
+  function setSkyTexture(url, flowUrl) {
     if (!url || typeof url !== 'string' || typeof document === 'undefined') return;
     skyBg.setTexture(url);
+    if (flowUrl) skyBg.setFlow(flowUrl);
     skyBg.onReady(() => {
       painted = skyBg.texture;
       if (skyMesh) skyMesh.visible = false;

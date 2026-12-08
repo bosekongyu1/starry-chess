@@ -2,7 +2,10 @@
    背景星空：整屏铺满的《星月夜》油画层
    · 一张 4096px 的公有领域扫描件（Wikimedia Commons, Google Art Project）
    · 屏幕空间全屏 quad，永远画在最前面（不参与 3D 深度），所以任何视口都铺满
-   · shader 里做两件事：极慢的域扭曲（画在流动）+ 星点各自的呼吸闪烁
+   · 流动靠一张离线的笔触方向场 assets/sky-flow.jpg（tools/build-sky-flow.py 从画里量出来）：
+     shader 沿着每个位置自己的笔触切向做位移，所以每一道圆弧是顺着自己那条弧在走、
+     小圆弧转得快、大涡旋转得慢，而不是整幅图平移或整体缩放
+   · 外加星点各自的呼吸闪烁与极轻的域扭曲
    · 边缘羽化到页面底色，中心压一层薄暗，保证棋盘与棋子读得清
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
@@ -69,6 +72,13 @@ function makeNoiseTexture(size = 256) {
   return tex;
 }
 
+/* 方向场未就绪时的占位：方向 (0,0)、可信度 0，整幅画静静待着 */
+function flatFlow() {
+  const t = new THREE.DataTexture(new Uint8Array([128, 128, 0, 255]), 1, 1, THREE.RGBAFormat);
+  t.needsUpdate = true;
+  return t;
+}
+
 const VERT = `
   varying vec2 vUv;
   void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
@@ -76,7 +86,7 @@ const VERT = `
 
 const FRAG = `
   precision highp float;
-  uniform sampler2D uMap, uNoise;
+  uniform sampler2D uMap, uFlow, uNoise;
   uniform vec2 uRes, uCover, uFocus;
   uniform float uTime, uSwirl, uTwinkle, uScrim;
   uniform vec3 uBg;
@@ -86,23 +96,34 @@ const FRAG = `
 
   void main(){
     // 整幅画极慢的呼吸：放大 0.4%、漂移 0.2%，周期以几十秒计
-    float breathe = 1.0 + 0.005 * sin(uTime * 0.089);
-    vec2 drift = vec2(0.0022 * sin(uTime * 0.051), 0.0018 * sin(uTime * 0.043 + 1.7));
+    float breathe = 1.0 + 0.003 * sin(uTime * 0.089);
+    vec2 drift = vec2(0.0012 * sin(uTime * 0.051), 0.0010 * sin(uTime * 0.043 + 1.7));
     vec2 base = uFocus + (vUv - 0.5) * uCover / breathe + drift * uSwirl;
 
-    // 域扭曲：两层噪声反向慢移，笔触看着还在流
+    // ── 流动：每一段笔触顺着它自己的走向滑 ──────────────────────
+    // uFlow 是离线量出来的方向场（R/G = 切向单位向量，B = 该处笔触的可信度）。
+    // 位移沿切向、幅度按可信度缩放，所以每个圆弧是沿着自己那条弧线在走，
+    // 小圆弧转得快、大涡旋转得慢，而不是整幅图平移或整体缩放。
+    vec4 fl = texture2D(uFlow, base);
+    vec2 dir = fl.rg * 2.0 - 1.0;
+    float conf = fl.b;
+    // 每片区域自己的相位：相邻的涡旋不同拍，才像各自在翻搅
+    float fph = texture2D(uNoise, base * 3.1 + 0.19).b * 6.2831;
+    float cyc = sin(uTime * 0.24 + fph)                      // 主流动，约 26 秒一轮
+              + 0.30 * sin(uTime * 0.42 + fph * 1.7);        // 第二层，破掉整齐的"一起呼吸"
+    // 方向场可信度只用来做幅度调节，别让暗处的圆弧完全不动
+    conf = 0.32 + 0.68 * conf;
+    // 画面下方是村庄与山脊，不是天空：那里的笔触少动一点，免得房子在滑
+    conf *= mix(0.22, 1.0, smoothstep(0.10, 0.34, base.y));
+    float amp = 0.020 * conf * uSwirl;
+    vec2 flowUv = dir * (amp * cyc);
+
+    // 域扭曲只留一点点：笔触边缘的"活的"微抖，流动交给上面
     vec2 w1 = texture2D(uNoise, base * 2.3 + vec2(uTime * 0.0038, uTime * 0.0026)).rg - 0.5;
     vec2 w2 = texture2D(uNoise, base * 5.7 - vec2(uTime * 0.0051, uTime * 0.0022)).rg - 0.5;
-    vec2 warp = (w1 * 0.78 + w2 * 0.42) * 0.0080 * uSwirl;
+    vec2 warp = (w1 * 0.78 + w2 * 0.42) * 0.0032 * uSwirl;
 
-    // 绕中心的整体涡旋，最多约 1.6°，越外圈越明显
-    vec2 d = (base - uFocus) * vec2(1.0, 0.82);
-    float r = length(d);
-    float ang = 0.036 * sin(uTime * 0.047) * smoothstep(0.04, 0.42, r) * uSwirl;
-    float ca = cos(ang), sa = sin(ang);
-    vec2 rot = vec2(d.x * ca - d.y * sa, d.x * sa + d.y * ca) / vec2(1.0, 0.82) + uFocus;
-    vec2 uv = mix(base, rot, 0.55) + warp;
-
+    vec2 uv = base + flowUv + warp;
     vec3 c = texture2D(uMap, uv).rgb;
 
     // 画出来的星：亮部当星，按自己的相位慢慢呼吸，不是贴上去的装饰点
@@ -149,6 +170,7 @@ const FRAG = `
 export function createSkyBackground(renderer) {
   const uniforms = {
     uMap: { value: null },
+    uFlow: { value: flatFlow() },   // 方向场没到之前：零位移
     uNoise: { value: makeNoiseTexture() },
     uRes: { value: new THREE.Vector2(1, 1) },
     uCover: { value: new THREE.Vector2(1, 1) },
@@ -199,6 +221,22 @@ export function createSkyBackground(renderer) {
     fit();
   }
 
+  /* 笔触方向场：离线由 tools/build-sky-flow.py 从画作本身量出来（R/G=切向，B=可信度）。
+     只有 50 KB，和主贴图分开加载，主贴图先画、方向场到了一秒内就接上流动。 */
+  function setFlow(url) {
+    if (!url) return;
+    new THREE.TextureLoader().load(url, (t) => {
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      t.minFilter = THREE.LinearFilter;
+      t.magFilter = THREE.LinearFilter;
+      t.generateMipmaps = false;
+      if ('colorSpace' in t) t.colorSpace = THREE.NoColorSpace;
+      t.needsUpdate = true;
+      uniforms.uFlow.value = t;
+    }, undefined, () => { /* 拿不到方向场：uFlow 保持 null 会报错，兜一层纯色 */ });
+  }
+
   function setTexture(url) {
     const loader = new THREE.TextureLoader();
     loader.load(url, (t) => {
@@ -236,6 +274,7 @@ export function createSkyBackground(renderer) {
     uniforms,
     setSize,
     setTexture,
+    setFlow,
     update,
     fit,
     render: () => renderer.render(scene, camera),

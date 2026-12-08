@@ -33,9 +33,12 @@ No build step, no framework, no CDN — one static folder, 10 languages, runs on
   strategic layer: a good capture pushes the enemy timeline back and buys you a follow-up move.
 - **The board floats inside the real painting.** The backdrop is the 4096 px public-domain scan of
   *The Starry Night* (Van Gogh, 1889) from Wikimedia Commons, not a stretched thumbnail, drawn as a
-  screen-space layer that fills any viewport. A two-octave noise field warps it on a ~60 s cycle and
-  each painted star breathes on its own phase, so the sky is alive without ever pulling focus off the
-  board. Edges feather into the page colour; a soft scrim sits under the board.
+  screen-space layer that fills any viewport. The paint actually flows: a stroke-direction field is
+  measured offline from the painting itself (`tools/build-sky-flow.py`, shipped as a 50 KB
+  `assets/sky-flow.jpg`), and the shader slides each patch of paint along its own brushstroke — small
+  arcs turn fast, the big spirals turn slowly, every region on its own phase, so nothing drifts as one
+  block. Each painted star breathes on its own phase. Edges feather into the page colour; a soft scrim
+  sits under the board.
 - **The camera is yours.** Drag to swing a full 360° around the board, drag vertically for 9°–80° of
   pitch, pinch or wheel to zoom (clamped near and far). Double-tap, or the ⟳ button, snaps back to the
   default seat — you can pick and play pieces while the camera is still moving.
