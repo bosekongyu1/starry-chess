@@ -58,7 +58,7 @@ SECTIONS.mate = async (h) => {
     d.move(53, 54, 'q');                       // 后 f7→g7，将死
     const held = d.view().result ? 'early' : null;
     let tOver = 0, tRes = 0;
-    for (let i = 0; i < 120 && !tRes; i++) {
+    for (let i = 0; i < 240 && !tRes; i++) {   // 6s：软件渲染下落子动画本身就要 2s，窗口给足
       await S(25);
       const now = performance.now() - t0;
       if (!tOver && d.state().phase === 'over') tOver = Math.round(now);

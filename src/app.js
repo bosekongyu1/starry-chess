@@ -5,7 +5,7 @@ import {
   createGame, legalMoves, applyMove, applyAction, inCheck, cloneState, TEMPO,
   resignGame, agreeDraw, evaluate,
 } from './rules.js';
-import { chooseMove, chooseAction, dangerMoves, tempoCost, initialOffset } from './ai.js';
+import { chooseMove, chooseAction, dangerMoves, tempoCost, initialOffset, profileFor } from './ai.js';
 import {
   createRun, buildNight, checkObjective, objectiveProgress, ignoresStalemate,
   tickRespawn, rememberHomes, NIGHTS, BOONS, tx, whyText,
@@ -22,6 +22,9 @@ export function start(platform) {
   const ui = createUI(platform);
 
   let blackStreak = 0;         // AI 连走计数（仅用于播放节奏）
+  let lastStrike = null;       // 最后一次行动：{sq, id, type, color, capType} —— 结算特效的主角
+  let lastStrikeW = null;      // 同上，但只记玩家（白）的那一手：赢了就点亮它
+  let lastAiCfg = null;        // 最近一次 AI 实际用的档位配置（debug 取证用）
   let W = platform.width;
   let H = platform.height;
 
@@ -39,6 +42,10 @@ export function start(platform) {
   }
 
   let quality = platform.storage.get('starry3d.q', null) || autoQuality();
+  /* 难度：0 平静 / 1 深夜 / 2 月蚀。自由对弈直接用它，远征用它做默认；
+     以前这里只有 `run.difficulty || 1`，0 被当成 1，所以「平静」和「深夜」是同一份配置。 */
+  const rawDiff = platform.storage.get('starry3d.diff', 0);
+  let aiDiff = Math.max(0, Math.min(2, Number(rawDiff) || 0));
   /* 音乐 / 音效各有一套开关与音量，另外留一个「一键静音」只管当前对局 */
   const audioPrefs = {
     music: platform.storage.get('starry3d.music', true) !== false,
@@ -89,7 +96,7 @@ export function start(platform) {
     stars: platform.type === 'browser' ? 700 : 420,
   });
   // 梵高油画天穹（浏览器端加载；小游戏端保留程序化夜空兜底）
-  if (platform.type === 'browser') scene.setSkyTexture('./assets/sky.jpg', './assets/impasto.jpg');
+  if (platform.type === 'browser') scene.setSkyTexture('./assets/sky-night.jpg', './assets/impasto.jpg');
   const fx = createFX(scene.scene);
 
   function setQuality(q) {
@@ -151,6 +158,7 @@ export function start(platform) {
     lesson: null,
     lessons: null,
     howFrom: 'home',
+    aiDiff,
     w: W, h: H,
     safe: platform.safe,
   };
@@ -429,7 +437,7 @@ export function start(platform) {
     platform.storage.set(RUN_KEY, {
       cleared: run.cleared || 0,
       boons: (run.boons || []).slice(),
-      difficulty: run.difficulty == null ? 1 : run.difficulty,
+      difficulty: run.difficulty == null ? aiDiff : run.difficulty,
       best: run.best || 0,
     });
   }
@@ -443,11 +451,23 @@ export function start(platform) {
       : [];
     r.best = saved.best || 0;
     r.difficulty = difficulty == null
-      ? (saved.difficulty == null ? 1 : saved.difficulty)
+      ? (saved.difficulty == null ? aiDiff : saved.difficulty)
       : difficulty;
     // 接着上次的夜打；已经全通就回到第一夜（但解锁保留）
     r.night = r.cleared >= NIGHTS.length ? 0 : r.cleared;
     return r;
+  }
+
+  /* 难度只有一个来源：setAiDiff。首页的 chips 和夜卡的 chips 都走这里，
+     这样「点了没反应」不可能再出现 —— 数值、存档、画面上的高亮是同一份状态。 */
+  function setAiDiff(k) {
+    const next = Math.max(0, Math.min(2, Math.round(Number(k) || 0)));
+    aiDiff = next;
+    view.aiDiff = next;
+    platform.storage.set('starry3d.diff', next);
+    if (run) { run.difficulty = next; saveRun(); }
+    platform.audio.play('move');
+    platform.vibrate(6);
   }
 
   function startRun(difficulty, fresh) {
@@ -456,7 +476,7 @@ export function start(platform) {
     if (fresh) {
       platform.storage.set(RUN_KEY, null);
       run = createRun();
-      run.difficulty = difficulty == null ? 1 : difficulty;
+      run.difficulty = difficulty == null ? aiDiff : difficulty;
     } else {
       run = loadRun(difficulty);
     }
@@ -494,6 +514,8 @@ export function start(platform) {
     view.langMenu = false;
     view.opts = false;
     view.ply = 0;
+    lastStrike = null;
+    lastStrikeW = null;
     // 每一夜从零计时，否则夜卡上的「用时」会把上一夜一起算进来
     elapsed = 0;
     view.elapsed = 0;
@@ -753,6 +775,24 @@ export function start(platform) {
       if (readyB.length) {
         const usable = usablePieces(s, 'b', readyB);
         if (usable.length) {
+          /* 自由对弈的「喘息」：对手连走两手之后，把玩家最快能动的棋子提前到现在。
+             行动序本身是滚雪球式的（吃子还会把对方全队往后推），一步走错就只能
+             看着对手连动 —— 这条规则给玩家一个切入口，每连两手最多插一次。 */
+          if (!run && !lesson && blackStreak >= 2) {
+            const mine = s.pieces.filter((p) => p.alive && p.color === 'w').sort((a, b) => a.nextAt - b.nextAt);
+            let bumped = false;
+            for (const q of mine) {
+              if (q.nextAt - s.now <= 0.6) break;
+              if (legalMoves(s, q).length) {
+                q.nextAt = s.now;
+                blackStreak = 0;
+                bumped = true;
+                view.toast = { kind: 'breath', until: platform.now() + 1500 };
+                break;
+              }
+            }
+            if (bumped) continue;
+          }
           if (burstColor === 'b' && burstCount >= 2 && soonest(s, 'w') - s.now <= 2.0) {
             for (const p of readyB) p.nextAt = s.now + 1.5;
             burstColor = null;
@@ -839,11 +879,11 @@ export function start(platform) {
     later(() => {
       if (!s || s.result) { endGame(); return; }
       if (frozenNow()) { scheduleAI(usable); return; }
-      const lvl = run && spec
-        ? Math.max(1, Math.min(4, (spec.ai || 2) + ((run.difficulty || 1) - 1)))
-        : LEVEL;
+      const lv = spec ? (spec.ai || 2) : LEVEL;
+      const cfg = profileFor(lv, run ? (run.difficulty == null ? 1 : run.difficulty) : aiDiff);
+      lastAiCfg = { night: lv, difficulty: run ? (run.difficulty == null ? 1 : run.difficulty) : aiDiff, ...cfg };
       const alive = usable.filter((p) => p.alive && legalMoves(s, p).length);
-      const pick = chooseAction(s, 'b', alive.length ? alive : usable, lvl);
+      const pick = chooseAction(s, 'b', alive.length ? alive : usable, cfg);
       if (!pick) { endGame(); return; }
       doMove(pick.piece, pick.m);
     }, blackStreak >= 2 ? 210 : 420);
@@ -998,7 +1038,8 @@ export function start(platform) {
     if (!s || s.result) return;
     /* 升变：先把兵走到最后一格、把新棋子摆出来给玩家看清楚（0.8s），
        再弹出「换成什么」。所以这一手立刻以「后」落地，面板延后打开。 */
-    const provisional = !!(move.promo && !promoType);
+    /* 只有玩家（白）才弹「换成什么」：AI 升变一律变后，绝不让面板挡在对手回合里 */
+    const provisional = !!(move.promo && !promoType && piece.color === 'w');
     if (provisional) {
       if (piece.color === 'w' && phase === 'white') pushHistory();
       pendingPromo = { piece, move };
@@ -1018,6 +1059,16 @@ export function start(platform) {
     if (lesson && !lessonSnap) lessonSnap = cloneState(s);
     const borrowCost = piece.color === 'w' && phase === 'white' ? borrowGapOf(piece) : 0;
     const info = applyAction(s, move, promoType || 'q'); // 走子 + 回气 + 星象，一条路径
+    /* 记住这一手是谁下的、吃了什么：结算时把星光开在这枚棋子脚下，
+       而不是像以前那样固定往 a/e 列的十六个格子上撒（看着像「最左边一竖排」）。 */
+    lastStrike = {
+      sq: move.to,
+      id: info.piece.id,
+      type: info.piece.type,
+      color: info.piece.color,
+      capType: info.captured ? info.captured.type : null,
+    };
+    if (info.piece.color === 'w') lastStrikeW = lastStrike;
 
     /* 通用和棋规则（五十步 / 三次重复 / 子力不足）对正式对局成立，
        但教学局是残局题、远征夜有自己的胜负条件，都不该被它提前判和。 */
@@ -1110,12 +1161,13 @@ export function start(platform) {
     // 之后的一切都等落地：目标判定 / 教学判定 / 结算 / 下一手。
     // 用事件而不是定时器——定时器只按墙钟走，掉帧时会抢在棋子落地之前结算。
     let continued = false;
-    const after = () => {
-      if (continued) return;
+    /* resume=true：升变面板选完之后再进来一次，不能被上面的 continued 挡掉 */
+    const after = (resume) => {
+      if (continued && !resume) return;
       continued = true;
       // 升变：盘面上已经是一枚新棋子，先让它站一会儿再问「换成什么」
-      if (pendingPromo) {
-        pendingPromo.cont = after;
+      if (pendingPromo && !resume) {
+        pendingPromo.cont = () => after(true);
         later(openPromoChooser, 800 * speedMul);
         return;
       }
@@ -1244,9 +1296,16 @@ export function start(platform) {
 
   /* 全盘星光：胜利/将死时整块棋盘亮一下，约一秒 */
   function celebrateBoard() {
-    const spots = [];
-    for (let sq = 0; sq < 64; sq += 4) spots.push(scene.sqPos(sq));
-    fx.celebrate(spots);
+    /* 输了就把光开在对手那枚上，赢了就开在你自己最后动的那枚上 */
+    const lost = s && s.result && s.result.winner === 'b';
+    const st = (lost ? lastStrike : (lastStrikeW || lastStrike));
+    if (!st) return;
+    const pos = scene.sqPos(st.sq);
+    /* 分量：最后一吃是本局的句号，就照着被吃的那枚有多重来给 */
+    const heavy = st.capType === 'q' || st.capType === 'r' || st.capType === 'k';
+    const weight = st.capType ? (heavy ? 1 : 0.7) : 0.45;
+    fx.hero(pos, { weight });
+    if (st.id != null) scene.flashPiece(st.id);
   }
 
   /* ---------- 首页 ---------- */
@@ -1771,12 +1830,13 @@ export function start(platform) {
     if (id === 'free') { switchScreen(newGame); return; }
     if (id === 'cardOk') { beginNight(); return; }
     if (id.startsWith('diff:')) {
-      if (card && card.kind === 'brief') {
-        card.difficulty = Number(id.slice(5));
-        run.difficulty = card.difficulty;
-      }
+      const k = Number(id.slice(5));
+      if (card && card.kind === 'brief') card.difficulty = k;
+      if (run) run.difficulty = k;
+      setAiDiff(k);
       return;
     }
+    if (id.startsWith('hdiff:')) { setAiDiff(Number(id.slice(6))); return; }
     if (id.startsWith('boon:')) { takeBoon(Number(id.slice(5))); return; }
     if (id === 'retryNight') { retryNight(); return; }
     if (id === 'againRun') { const d = run ? run.difficulty : 1; switchScreen(() => startRun(d, true)); return; }
@@ -1967,6 +2027,9 @@ export function start(platform) {
       startRun: (d) => { startRun(d == null ? 1 : d); return { run, spec }; },
       run: () => run,
       spec: () => spec,
+      aiCfg: () => lastAiCfg,
+      strike: () => ({ last: lastStrike, lastW: lastStrikeW }),
+      toast: () => (view.toast ? { ...view.toast } : null),
       card: () => card,
       hit: (id) => { handleHit(id); return card ? card.kind : null; },
       night: () => ({ ...(view.night || {}) }),

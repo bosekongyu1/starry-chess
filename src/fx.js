@@ -193,5 +193,26 @@ export function createFX(scene) {
     }
   }
 
-  return { spawn, celebrate, update, get count() { return bursts.length + rings.length; } };
+  /* 终局的主角：最后一手（尤其是最后一吃）的那枚棋子脚下开花。
+     以前是固定拿 sq += 4 的十六个格子撒星光 —— 那是「a 列一竖排」的来历。 */
+  function hero(pos, opts) {
+    const o = opts || {};
+    const weight = Math.max(0, Math.min(1, o.weight == null ? 0.5 : o.weight));
+    particles(pos, {
+      n: Math.round(38 + 34 * weight),
+      spd: 1.9 + 1.4 * weight,
+      up: 4.0 + 2.2 * weight,
+      life: 1.15 + 0.35 * weight,
+      size: 0.16 + 0.04 * weight,
+      color: 0xffeab8,
+    }, o.color || 0xfff3d0);
+    shock(pos, 0xffe9b0, 2.6 + 1.4 * weight, 0.85, 0.05);
+    shock(pos, 0xfff6da, 1.5, 0.55, 0.10);
+    if (weight > 0.55) {
+      shock(pos, 0x9fe6ff, 1.1, 0.42, 0.14);
+      crescent(pos, 0xffe9b0);
+    }
+  }
+
+  return { spawn, celebrate, hero, update, get count() { return bursts.length + rings.length; } };
 }

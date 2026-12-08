@@ -61,6 +61,10 @@ const L = {
     d0: 'Calm',
     d1: 'Deep night',
     d2: 'Eclipse',
+    d0n: 'The opponent slips and misses good moves',
+    d1n: 'The opponent plays at this night\'s strength',
+    d2n: 'No slips: sharper, and thinks longer',
+    breath: 'The night gives you a beat',
     mate: 'Checkmate',
     stale: 'Stalemate',
     fifty: 'Fifty-move draw',
@@ -117,6 +121,10 @@ const L = {
     d0: '平静',
     d1: '深夜',
     d2: '月蚀',
+    d0n: '对手会漏招，适合先熟悉行动序',
+    d1n: '对手按这一夜的强度下',
+    d2n: '对手不失误，下手更狠、想得更久',
+    breath: '夜替你先抢了一拍',
     mate: '将死',
     stale: '无子可动',
     fifty: '五十步和棋',
@@ -173,6 +181,10 @@ const L = {
     d0: '平靜',
     d1: '深夜',
     d2: '月蝕',
+    d0n: '對手會漏招，適合先熟悉行動序',
+    d1n: '對手按這一夜的強度下',
+    d2n: '對手不失誤，下手更狠、想得更久',
+    breath: '夜替你先搶了一拍',
     mate: '將死',
     stale: '無子可動',
     fifty: '五十步和棋',
@@ -229,6 +241,10 @@ const L = {
     d0: '静夜',
     d1: '深い夜',
     d2: '月蝕',
+    d0n: '對手會漏招，適合先熟悉行動序',
+    d1n: '對手按這一夜的強度下',
+    d2n: '對手不失誤，下手更狠、想得更久',
+    breath: '夜替你先搶了一拍',
     mate: 'チェックメイト',
     stale: 'ステイルメイト',
     fifty: '50手ルールによる引き分け',
@@ -285,6 +301,10 @@ const L = {
     d0: '고요',
     d1: '깊은 밤',
     d2: '월식',
+    d0n: '상대가 실수하며 좋은 수를 놓칩니다',
+    d1n: '이 밤의 강도로 둡니다',
+    d2n: '실수 없이, 더 깊게 읽습니다',
+    breath: '밤이 한 박자를 먼저 돌려주었습니다',
     mate: '체크메이트',
     stale: '스테일메이트',
     fifty: '50수 규칙 무승부',
@@ -340,6 +360,10 @@ const L = {
     d0: 'Calma',
     d1: 'Noche profunda',
     d2: 'Eclipse',
+    d0n: 'El rival falla y pierde jugadas',
+    d1n: 'El rival juega a la fuerza de esta noche',
+    d2n: 'Sin fallos: más duro y más profundo',
+    breath: 'La noche te regala un tiempo',
     mate: 'Jaque mate',
     stale: 'Rey ahogado',
     fifty: 'Tablas por 50 jugadas',
@@ -395,6 +419,10 @@ const L = {
     d0: 'Calme',
     d1: 'Nuit profonde',
     d2: 'Éclipse',
+    d0n: 'L\'adversaire se trompe et rate des coups',
+    d1n: 'L\'adversaire joue à la force de cette nuit',
+    d2n: 'Aucune erreur : plus tranchant, plus profond',
+    breath: 'La nuit vous offre un temps',
     mate: 'Échec et mat',
     stale: 'Pat',
     fifty: 'Nulle par la règle des 50 coups',
@@ -450,6 +478,10 @@ const L = {
     d0: 'Stille',
     d1: 'Tiefe Nacht',
     d2: 'Finsternis',
+    d0n: 'Der Gegner patzt und übersieht Züge',
+    d1n: 'Der Gegner spielt in der Stärke dieser Nacht',
+    d2n: 'Keine Patzer: härter und tiefer gerechnet',
+    breath: 'Die Nacht schenkt dir einen Zug',
     mate: 'Schachmatt',
     stale: 'Patt',
     fifty: 'Remis nach der 50-Züge-Regel',
@@ -505,6 +537,10 @@ const L = {
     d0: 'Calmaria',
     d1: 'Noite funda',
     d2: 'Eclipse',
+    d0n: 'O rival erra e perde lances',
+    d1n: 'O rival joga na força desta noite',
+    d2n: 'Sem erros: mais afiado e mais profundo',
+    breath: 'A noite te dá um tempo',
     mate: 'Xeque-mate',
     stale: 'Afogamento',
     fifty: 'Empate pela regra dos 50 lances',
@@ -560,6 +596,10 @@ const L = {
     d0: 'Тишина',
     d1: 'Глубокая ночь',
     d2: 'Затмение',
+    d0n: 'Соперник ошибается и упускает хорошие ходы',
+    d1n: 'Соперник играет в силу этой ночи',
+    d2n: 'Без ошибок: жёстче и глубже',
+    breath: 'Ночь уступает тебе один такт',
     mate: 'Мат',
     stale: 'Пат',
     fifty: 'Ничья по правилу 50 ходов',
@@ -1506,7 +1546,7 @@ export function createUI(platform) {
     text(T().opts, col.x + 12, top + 22, { size: 10, color: GOLD, alpha: 0.85, spacing: 1.2 });
     hits.push({ id: 'opts', x: col.x + 6, y: top + 2, w: measure(T().opts, 10, '400') + 16, h: 30 });
 
-    const by = h - safe.bottom - 202;
+    const by = h - safe.bottom - 262;
 
     // 演示中：行动序导轨 + 点题句
     if (v.demo) {
@@ -1529,8 +1569,34 @@ export function createUI(platform) {
     const halfW = (col.w - 56) / 2;
     button('start', T().start, col.x + 24, by + 64, halfW, 44, { size: 13 });
     button('free', T().free, col.x + 32 + halfW, by + 64, halfW, 44, { size: 13 });
-    text(T().how, w / 2, by + 134, { size: 11.5, align: 'center', color: TEAL, alpha: 0.9, spacing: 0.8 });
-    hits.push({ id: 'how', x: w / 2 - 80, y: by + 120, w: 160, h: 30 });
+
+    /* 难度三档：以前只在夜卡里有，自由对弈完全没得选，碰上「走错一步对面连动」
+       只能认。现在首页就能挑，选中的那一档同时是远征的默认值。 */
+    const cur = v.aiDiff == null ? 0 : v.aiDiff;
+    const chipY = by + 120;
+    const chipW = (col.w - 48 - 16) / 3;
+    [T().d0, T().d1, T().d2].forEach((lb, i) => {
+      const on = i === cur;
+      const cx = col.x + 24 + i * (chipW + 8);
+      ctx.save();
+      roundRect(cx, chipY, chipW, 32, 11);
+      ctx.fillStyle = on ? 'rgba(232,197,122,0.18)' : 'rgba(255,255,255,0.045)';
+      ctx.fill();
+      ctx.strokeStyle = on ? 'rgba(232,197,122,0.7)' : 'rgba(244,232,205,0.14)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+      text(lb, cx + chipW / 2, chipY + 16, {
+        size: 11, align: 'center', baseline: 'middle', color: on ? GOLD : DIM,
+      });
+      hits.push({ id: 'hdiff:' + i, x: cx, y: chipY, w: chipW, h: 32 });
+    });
+    text(T()['d' + cur + 'n'] || '', w / 2, chipY + 46, {
+      size: 9.5, align: 'center', color: 'rgba(244,232,205,0.5)',
+    });
+
+    text(T().how, w / 2, by + 188, { size: 11.5, align: 'center', color: TEAL, alpha: 0.9, spacing: 0.8 });
+    hits.push({ id: 'how', x: w / 2 - 80, y: by + 174, w: 160, h: 30 });
   }
 
   /* ---------------- 设置（画质 / 音效） ---------------- */
@@ -1785,13 +1851,17 @@ export function createUI(platform) {
 
     /* 求和回话：答应就进和棋结算，拒绝也必须有明确一句 —— 不许点完静默关菜单。
        放在画面中部，不受「轮到你 / 黑方行动」那几行 HUD 的显示条件影响。 */
-    if (v.toast && (v.toast.kind === 'drawNo' || v.toast.kind === 'noDraw') && platform.now() < (v.toast.until || 0)) {
-      paintedToast = v.toast.kind;
+    const toastKind = v.toast && v.toast.kind;
+    if ((toastKind === 'drawNo' || toastKind === 'noDraw' || toastKind === 'breath')
+        && platform.now() < (v.toast.until || 0)) {
+      paintedToast = toastKind;
       const left = v.toast.until - platform.now();
-      const total = v.toast.kind === 'drawNo' ? 2400 : 2200;
+      const total = toastKind === 'drawNo' ? 2400 : toastKind === 'breath' ? 1500 : 2200;
       const k = 1 - left / total;
       const a = k < 0.12 ? k / 0.12 : k > 0.76 ? (1 - k) / 0.24 : 1;
-      const msg = v.toast.kind === 'drawNo' ? T().drawNo : T().noDraw;
+      const msg = toastKind === 'drawNo' ? T().drawNo
+        : toastKind === 'breath' ? T().breath
+          : T().noDraw;
       const lines = wrap(msg, Math.min(col.w - 56, 360), 12.5, '600').slice(0, 2);
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, a));
@@ -2000,6 +2070,7 @@ export function createUI(platform) {
         cy += Math.min(3, rl.length) * 18 + 18;
       }
       parts.push(['diff', cy]); cy += 34 + 12;
+      parts.push(['diffNote', cy + 8]); cy += 22;
       parts.push(['btn', cy, 'cardOk', T().begin, 50]); cy += 50 + 10;
       parts.push(['btn', cy, 'exitRun', T().exitRun, 40]); cy += 40 + 22;
     } else if (c.kind === 'clear') {
@@ -2109,6 +2180,13 @@ export function createUI(platform) {
             size: 11, align: 'center', baseline: 'middle', color: on ? GOLD : DIM,
           });
           hits.push({ id: 'diff:' + i, x: sx, y: y0, w: sw, h: 34 });
+        });
+      } else if (pt[0] === 'diffNote') {
+        /* 选哪一档要立刻说清楚差别：以前只在边框上换个色，玩家点了当然觉得没反应 */
+        const kk = c.difficulty == null ? 1 : c.difficulty;
+        const note = T()['d' + kk + 'n'] || '';
+        wrap(note, Math.min(pw - 8, 340), 9.5, '400').slice(0, 2).forEach((ln, i) => {
+          text(ln, w / 2, y0 + i * 12, { size: 9.5, align: 'center', color: 'rgba(244,232,205,0.55)' });
         });
       } else if (pt[0] === 'btn') {
         button(pt[2], pt[3], px, y0, pw, pt[4], {
@@ -2250,7 +2328,9 @@ export function createUI(platform) {
     const canDraw = !!v.canDraw;
     const canResign = !v.lesson;
     const canUndo = !!v.canUndoMenu;
-    const base = canDraw ? 470 : (v.inRun ? 462 : (canResign ? 412 : 360));
+    // 自由对弈多一行「难度三档」（远征里难度在夜卡上选，不在这里重复）
+    const diffRow = v.inRun ? 0 : 74;
+    const base = (canDraw ? 470 : (v.inRun ? 462 : (canResign ? 412 : 360))) + diffRow;
     const { py, panelH } = sheet(w, h, cw, base + (canUndo ? 76 : 0));
     text(T().pause, w / 2, py + 52, { size: 20, align: 'center', serif: true, color: CREAM, weight: '600' });
 
@@ -2259,6 +2339,31 @@ export function createUI(platform) {
     let by = py + 88;
     button('resume', T().resume, bx, by, bw, 48, { primary: true, size: 15 });
     by += 58;
+    if (!v.inRun) {
+      // 打着打着发现对面太狠，随时能降档，不用退回首页重开
+      const cur = v.aiDiff == null ? 0 : v.aiDiff;
+      const cw3 = (bw - 16) / 3;
+      [T().d0, T().d1, T().d2].forEach((lb, i) => {
+        const on = i === cur;
+        const cx = bx + i * (cw3 + 8);
+        ctx.save();
+        roundRect(cx, by, cw3, 34, 11);
+        ctx.fillStyle = on ? 'rgba(232,197,122,0.18)' : 'rgba(255,255,255,0.045)';
+        ctx.fill();
+        ctx.strokeStyle = on ? 'rgba(232,197,122,0.7)' : 'rgba(244,232,205,0.14)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+        text(lb, cx + cw3 / 2, by + 17, {
+          size: 11, align: 'center', baseline: 'middle', color: on ? GOLD : DIM,
+        });
+        hits.push({ id: 'hdiff:' + i, x: cx, y: by, w: cw3, h: 34 });
+      });
+      text(T()['d' + cur + 'n'] || '', w / 2, by + 46, {
+        size: 9.5, align: 'center', color: 'rgba(244,232,205,0.5)',
+      });
+      by += 74;
+    }
     // 悔棋：回滚到「你上一次行动之前」，对手之后的应手一起作废
     if (canUndo) {
       button('undo', T().undoBtn, bx, by, bw, 42, { size: 13.5 });

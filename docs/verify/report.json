@@ -17,7 +17,7 @@
   {
     "id": "02 暂停菜单入口",
     "pass": true,
-    "note": "resume,undo,offerDraw,resign,restart,how2,lessonMenu,home2"
+    "note": "resume,hdiff:0,hdiff:1,hdiff:2,undo,offerDraw,resign,restart,how2,lessonMenu,home2"
   },
   {
     "id": "02b 认输进结算",

@@ -326,3 +326,45 @@ export function chooseAction(state, color, readyPieces, profile) {
 export function chooseMove(state, color, readyPieces, level) {
   return chooseAction(state, color, readyPieces, level);
 }
+
+/* ============================================================
+   难度三档：平静 / 深夜 / 月蚀
+   ------------------------------------------------------------
+   以前难度只是把档位在 1..4 之间挪一格，而 `run.difficulty || 1` 又把 0 当成 1，
+   于是「平静」和「深夜」在每一夜都是同一份配置 —— 玩家点了没反应是必然的。
+   这里改成实打实的配置差：平静会漏招、月蚀不失误且想得更久。
+   ============================================================ */
+export const DIFF_NAMES = ['calm', 'deep', 'eclipse'];
+
+export function profileFor(level, difficulty) {
+  const lv = Math.max(1, Math.min(4, Math.round(level || 2)));
+  const base = PROFILES[lv] || PROFILES[2];
+  const d = difficulty == null ? 1 : Math.max(0, Math.min(2, Math.round(difficulty)));
+  if (d === 0) {
+    // 平静：想得浅、出手快、经常在几个「还行」的走法里随手挑一个
+    return {
+      depth: Math.max(2, base.depth - 1),
+      ms: Math.max(40, Math.round(base.ms * 0.55)),
+      noise: Math.min(0.55, base.noise + 0.3),
+      limit: base.limit,
+      tier: 0,
+    };
+  }
+  if (d === 2) {
+    // 月蚀：多想一层、给足时间、绝不随机放水
+    return {
+      depth: Math.min(5, base.depth + 1),
+      ms: Math.round(base.ms * 1.8),
+      noise: 0,
+      limit: Math.round(base.limit * 1.8),
+      tier: 2,
+    };
+  }
+  return { ...base, tier: 1 };
+}
+
+export function profileSummary(level, difficulty) {
+  const p = profileFor(level, difficulty);
+  return { depth: p.depth, ms: p.ms, noise: p.noise, tier: p.tier };
+}
+

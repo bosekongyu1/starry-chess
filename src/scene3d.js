@@ -356,28 +356,32 @@ export function createBoardScene(canvas, opts = {}) {
 
       // 画里亮度差就是笔触走向：用它反锐化，抵掉贴图放大后的糊
       vec2 grad = vec2(lx, ly);
-      vec2 flow = length(grad) > 0.0008 ? normalize(vec2(-grad.y, grad.x)) : vec2(1.0, 0.0);
+      // 以前这里是个二元开关（梯度一大就换成沿梯度方向），开关边界会把画面切成一块块硬边；
+      // 改成平滑过渡，笔触方向连续变化
+      float gl = length(grad);
+      vec2 gdir = gl > 1e-6 ? grad / gl : vec2(1.0, 0.0);
+      vec2 flow = normalize(mix(vec2(1.0, 0.0), vec2(-gdir.y, gdir.x), smoothstep(0.00015, 0.0016, gl)) + vec2(1e-6));
       vec2 d = flow * uTexel * 2.4;
       vec3 s1 = texture2D(uMap, uv + d).rgb;
       vec3 s2 = texture2D(uMap, uv - d).rgb;
-      vec3 base = c0 + (c0 - 0.5 * (s1 + s2)) * 0.85;
+      vec3 base = c0 + (c0 - 0.5 * (s1 + s2)) * 0.30;
 
       // 颜料脊线：亮度当高度场，侧光扫过 → 厚涂真的立起来
-      vec3 nrm = normalize(vec3(-lx * 7.0, -ly * 7.0, 0.55));
+      vec3 nrm = normalize(vec3(-lx * 3.0, -ly * 3.0, 0.75));
       vec3 L = normalize(vec3(-0.42, 0.72, 0.55));
       float diff = max(dot(nrm, L), 0.0);
-      base *= 0.86 + 0.34 * diff;
-      base += pow(diff, 6.0) * 0.22 * vec3(1.0, 0.97, 0.88);
+      base *= 0.90 + 0.20 * diff;
+      base += pow(diff, 8.0) * 0.09 * vec3(1.0, 0.97, 0.88);
 
       // 细笔触颗粒，近看不是塑料
       vec2 buv = vec2(vUv.x * uRepeat, vUv.y) * uBrushScale;
-      base *= 0.93 + 0.14 * texture2D(uBrush, buv).r;
+      base *= 0.955 + 0.075 * texture2D(uBrush, buv).r;
 
       // 调色：钴蓝更深、星光更黄
       base = mix(vec3(luma(base)), base, 1.26) * 0.90;
 
       // 画布颗粒
-      base += (hash(gl_FragCoord.xy * 0.85) - 0.5) * 0.018;
+      base += (hash(gl_FragCoord.xy * 0.85) - 0.5) * 0.008;
 
       // 地平线以下（画里没有内容）落进一层雾蓝，让棋盘像浮在夜里
       float below = smoothstep(uMistTop, uMistBot, vUv.y);
@@ -405,9 +409,10 @@ export function createBoardScene(canvas, opts = {}) {
       const maxAniso = renderer.capabilities.getMaxAnisotropy
         ? renderer.capabilities.getMaxAnisotropy() : 4;
       map.colorSpace = THREE.SRGBColorSpace;
-      // 镜像平铺：接缝处是镜像而不是硬切，360° 上永远看不出缝
-      map.wrapS = THREE.MirroredRepeatWrapping;
-      map.wrapT = THREE.MirroredRepeatWrapping;   // 上下越界也镜像，避免极区被拉成竖条
+      // assets/sky-night.jpg 是离线做过「边缘淡接」的无缝图（首尾像素完全相同），
+      // 所以这里用普通重复平铺：镜像平铺会在折线处把画面翻过来，反而露出一道硬折痕。
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.RepeatWrapping;
       map.anisotropy = Math.min(8, maxAniso);
       map.minFilter = THREE.LinearMipmapLinearFilter;
       map.generateMipmaps = true;
@@ -419,9 +424,11 @@ export function createBoardScene(canvas, opts = {}) {
           uBrush: { value: brush },
           uTime: { value: 0 },
           // 画幅沿 360° 铺 3 遍：这一档既能让笔触大小接近真迹，又不会让画面重复得太密
-          uOffset: { value: new THREE.Vector2(-1.75, -1.03) },
-          uRepeat: { value: 3 },
-          vScale: { value: 4.2 },
+          // 画幅沿 360° 铺两遍、纵向铺两遍：每个副本 180°×90°，长宽比与画作接近，
+          // 既不会把星星拉成长条，也不会因为铺四遍把同一片星云叠成一圈花边
+          uOffset: { value: new THREE.Vector2(-0.62, -0.38) },
+          uRepeat: { value: 2 },
+          vScale: { value: 2 },
           uBrushScale: { value: 34 },
           uTexel: { value: 1 / (map.image ? map.image.width || 2048 : 2048) },
           uMistTop: { value: 0.30 },

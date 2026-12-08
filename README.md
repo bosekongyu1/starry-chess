@@ -55,9 +55,14 @@ rule. Lose and you replay that night with what you already own.
 Star signs: **Comet Tail** (captures pull your army forward), **Long Night** (enemy recovery +1),
 **Swirl** (pawns may step sideways), **Swift Hoof** (knights recover faster), **Borrow Time** and
 **Stillness** (one-shot pushes of the timeline). Difficulty — calm / deep night / eclipse — only
-changes the opponent's strength, never the numbers written on the night card.
+changes the opponent's strength, never the numbers written on the night card. It is a real engine
+difference (search depth, thinking time and how often the opponent picks a merely-decent move), it is
+picked on the home screen or on the night card, and in free play it can be changed mid-game from the
+pause menu.
 
-**Free play.** Standard start position, standard rules, checkmate wins. Same action order.
+**Free play.** Standard start position, standard rules, checkmate wins. Same action order. If the
+opponent gets two actions in a row, the night hands you one beat back — your fastest piece becomes
+ready on the spot — so a bad move can cost you material but never locks you out of the game.
 
 ### Balance
 
