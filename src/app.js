@@ -5,7 +5,7 @@ import {
   createGame, legalMoves, applyMove, applyAction, inCheck, cloneState, TEMPO,
   resignGame, agreeDraw, evaluate,
 } from './rules.js';
-import { chooseMove, chooseAction, dangerMoves, tempoCost, initialOffset, profileFor } from './ai.js';
+import { chooseMove, chooseAction, dangerMoves, tempoCost, initialOffset, profileFor, profileSummary } from './ai.js';
 import {
   createRun, buildNight, checkObjective, objectiveProgress, ignoresStalemate,
   tickRespawn, rememberHomes, NIGHTS, BOONS, tx, whyText,
@@ -159,6 +159,7 @@ export function start(platform) {
     lessons: null,
     howFrom: 'home',
     aiDiff,
+    aiRows: [0, 1, 2].map((k) => profileSummary(LEVEL, k)),
     w: W, h: H,
     safe: platform.safe,
   };
@@ -464,6 +465,7 @@ export function start(platform) {
     const next = Math.max(0, Math.min(2, Math.round(Number(k) || 0)));
     aiDiff = next;
     view.aiDiff = next;
+    view.aiRows = [0, 1, 2].map((k) => profileSummary(LEVEL, k));
     platform.storage.set('starry3d.diff', next);
     if (run) { run.difficulty = next; saveRun(); }
     platform.audio.play('move');
@@ -549,6 +551,8 @@ export function start(platform) {
       brief: tx(spec.brief, ui.lang),
       rule: ruleOf(spec, ui.T()),
       difficulty: run.difficulty,
+      // 三档的真实参数：深度 / 每手思考毫秒，弹窗直接写出来
+      diffRows: [0, 1, 2].map((k) => profileSummary(spec.ai || 2, k)),
     };
     // 教学关的指引线跟着镜头走：每帧重算 from/to 的屏幕坐标
     if (lesson && view.lesson) {
@@ -577,7 +581,8 @@ export function start(platform) {
     platform.audio.play(win ? 'win' : 'slam');
     platform.vibrate(win ? 30 : 45);
     scene.setStars(s ? s.obj : null);
-    if (win) celebrateBoard();
+    // 输了也要有个收场：认输给克制的薄光，被将死仍然点亮决定性那枚
+    celebrateBoard(win ? {} : (why === 'resign' ? { restrained: true } : {}));
     // 每张夜卡都带账：用时 / 步数 / 双方吃子
     const stat = {
       secs: Math.round(elapsed) || 0,
@@ -886,7 +891,7 @@ export function start(platform) {
       const pick = chooseAction(s, 'b', alive.length ? alive : usable, cfg);
       if (!pick) { endGame(); return; }
       doMove(pick.piece, pick.m);
-    }, blackStreak >= 2 ? 210 : 420);
+    }, blackStreak >= 2 ? 620 : 460);
   }
 
   function placeCheckRing(state, color) {
@@ -1280,7 +1285,8 @@ export function start(platform) {
     };
     platform.audio.play(win ? 'win' : 'slam');
     platform.vibrate(win ? 30 : 40);
-    if (win) celebrateBoard();
+    const quiet = !!(s.result && (s.result.giveUp || s.result.reason === 'resign'));
+    celebrateBoard(win ? {} : (quiet ? { restrained: true } : {}));
     // 结算卡晚一步：先把最终局面（和胜利的全盘星光）留在眼前 1s
     view.result = null;
     const seqR = ++cardSeq;
@@ -1294,18 +1300,54 @@ export function start(platform) {
     platform.storage.set('starry3d', rec);
   }
 
-  /* 全盘星光：胜利/将死时整块棋盘亮一下，约一秒 */
-  function celebrateBoard() {
-    /* 输了就把光开在对手那枚上，赢了就开在你自己最后动的那枚上 */
-    const lost = s && s.result && s.result.winner === 'b';
-    const st = (lost ? lastStrike : (lastStrikeW || lastStrike));
-    if (!st) return;
-    const pos = scene.sqPos(st.sq);
-    /* 分量：最后一吃是本局的句号，就照着被吃的那枚有多重来给 */
-    const heavy = st.capType === 'q' || st.capType === 'r' || st.capType === 'k';
-    const weight = st.capType ? (heavy ? 1 : 0.7) : 0.45;
-    fx.hero(pos, { weight });
-    if (st.id != null) scene.flashPiece(st.id);
+  /* 全盘星光：胜利/将死时整块棋盘亮一下，约一秒。
+     一层是「主角格」的爆点（决定性那枚棋子），一层是整盘的均匀环境星光，
+     以前只有前者，看起来就像光全堆在某一角。 */
+  function boardSpots() {
+    const out = [];
+    for (let q = 0; q < 64; q++) out.push(scene.sqPos(q));
+    return out;
+  }
+
+  function celebrateBoard(opts) {
+    const o = opts || {};
+    const res = s && s.result;
+    /* 决定性棋子：将死时以被将死的王为锚（并点亮给出最后一击的那枚），
+       其余情况用最后一手；认输这类没有「最后一手」的收场单独走克制版。 */
+    let anchor = null;
+    let flashId = null;
+    if (res && res.reason === 'mate') {
+      const loser = res.winner === 'w' ? 'b' : 'w';
+      const king = s.pieces.find((p) => p.alive && p.type === 'k' && p.color === loser);
+      if (king) anchor = king.sq;
+      if (lastStrike && lastStrike.id != null) flashId = lastStrike.id;
+    }
+    if (anchor == null) {
+      const lost = res && res.winner === 'b';
+      const st = (lost ? lastStrike : (lastStrikeW || lastStrike));
+      if (st) anchor = st.sq;
+      if (st && st.id != null) flashId = st.id;
+    }
+
+    if (o.restrained) {
+      // 认输：不炸光，只在自家王的位置轻轻一收，再铺一层薄星光
+      fx.ambient(boardSpots(), { n: 2, life: 1.5 });
+      const king = s && s.pieces.find((p) => p.alive && p.type === 'k' && p.color === 'w');
+      const spot = king ? king.sq : anchor;
+      if (spot != null) {
+        fx.hero(scene.sqPos(spot), { weight: 0.12 });
+        if (king) scene.flashPiece(king.id);
+      }
+      return;
+    }
+    if (anchor == null) return;
+    const st = lastStrike;
+    const heavy = st && (st.capType === 'q' || st.capType === 'r' || st.capType === 'k');
+    const weight = (res && res.reason === 'mate') ? 1 : (st && st.capType ? (heavy ? 1 : 0.7) : 0.45);
+    fx.hero(scene.sqPos(anchor), { weight });
+    if (flashId != null) scene.flashPiece(flashId);
+    // 整盘均匀的环境星光：光要铺满棋盘，不是只亮一格
+    fx.ambient(boardSpots(), { n: 4, life: 1.3 });
   }
 
   /* ---------- 首页 ---------- */
@@ -1478,9 +1520,39 @@ export function start(platform) {
   });
 
   /* ---------- 第一课：九个教学关 ---------- */
-  function lessonNudge() {
+  const sqName = (q) => 'abcdefgh'[q & 7] + ((q >> 3) + 1);
+
+  /* 这一关的目标格。kind==='safe'（王逃将）的关没有写死 to，
+     以前直接把 step.to（undefined）送给 setStars，星格整片不显示，
+     玩家只能盲走 —— 这就是「九课不显示目标格」的来源。
+     现在按「合法、走完不再被将」实时算出所有落点。 */
+  function lessonTargets(st) {
+    if (!st) return [];
+    if (st.kind === 'safe' && !st.to) {
+      const p = s && s.board[sqOf(st.piece)];
+      return p && p.alive ? legalMoves(s, p).map((m) => m.to) : [];
+    }
+    return (st.to || []).map(sqOf);
+  }
+
+  /* 走错时给一句「为什么」，不要只抖一下：
+     动不了 → 这枚棋子现在没路；走得动但不是目标 → 这一关要走 a→b */
+  function lessonNudge(piece) {
     scene.shake(0.03);
-    view.toast = { kind: 'nudge', until: platform.now() + 1500 };
+    let text = null;
+    if (piece && piece.alive && !legalMoves(s, piece).length) {
+      text = ui.T().lessonDead;
+    } else {
+      const L = lesson && LESSONS[lesson.i];
+      const st = L && L.steps[Math.min(lesson.step, L.steps.length - 1)];
+      const tgs = lessonTargets(st);
+      if (st && st.piece && tgs.length) {
+        text = ui.T().lessonWhy
+          .replace('{a}', st.piece)
+          .replace('{b}', sqName(tgs[0]));
+      }
+    }
+    view.toast = { kind: 'nudge', text, until: platform.now() + 1600 };
     platform.audio.play('move');
     platform.vibrate(10);
   }
@@ -1492,7 +1564,7 @@ export function start(platform) {
     let piece = hit.id >= 0 ? s.pieces.find((p) => p.id === hit.id && p.alive) : null;
     if (!piece && hit.plane >= 0) piece = ownOnSquare(hit.plane);
     if (piece && piece.color === 'w') {
-      if (!legalMoves(s, piece).length) { lessonNudge(); return; }
+      if (!legalMoves(s, piece).length) { lessonNudge(piece); return; }
       if (selected === piece) {
         for (const c of tapCandidates(hit, x, y)) {
           const mv = moves.find((m) => m.to === c);
@@ -1511,7 +1583,7 @@ export function start(platform) {
         if (mv) { doMove(selected, mv); return; }
       }
     }
-    lessonNudge();
+    lessonNudge(piece);
   }
 
   const LESSON_KEY = 'sc_lessons';
@@ -1640,8 +1712,10 @@ export function start(platform) {
     scene.checkRing.visible = checkCache;
     if (checkCache) placeCheckRing(s, 'w');
 
-    scene.setStars(step.to && step.kind !== 'safe'
-      ? { stars: step.to.map((n) => ({ sq: sqOf(n), by: null })) }
+    // 目标格：写死 to 的照旧，'safe' 关动态算；星标和 2D 指引共用这一份
+    const targets = lessonTargets(step);
+    scene.setStars(targets.length
+      ? { stars: targets.map((sq) => ({ sq, by: null })), hint: true }
       : null);
 
     view.lesson = {
@@ -1669,7 +1743,7 @@ export function start(platform) {
 
     // 星标已由 3D 层给出；2D 再补一条「从哪到哪」的指引，字和线一起说
     view.lesson.fromSq = sqOf(step.piece);
-    view.lesson.toSqs = (step.to || []).map(sqOf);
+    view.lesson.toSqs = targets;
     view.lesson.hintKind = 'step';
 
     buildTimeline();
@@ -1693,7 +1767,7 @@ export function start(platform) {
         lessonSnap = null;
         scene.syncPieces(s.pieces);
       }
-      lessonNudge();
+      lessonNudge(s.board[sqOf(step.piece)]);
       applyLessonStep();
       return;
     }
@@ -1951,6 +2025,8 @@ export function start(platform) {
     view.canUndoMenu = history.length > 0 && !lesson && !view.result;
     view.canDraw = !!s && !lesson && !run && view.screen === 'game' && !view.result && phase !== 'over';
     view.inRun = !!run && view.screen === 'game';
+    // 局面已经结束、但结算卡还没弹的那一秒：HUD 不该再喊「该你走子」
+    view.over = !!(s && s.result);
     view.inCheck = view.screen === 'game' ? checkCache : false;
     if (view.screen === 'game' && !view.result) {
       view.status = phase === 'black' ? 'black' : 'white';
@@ -2029,6 +2105,14 @@ export function start(platform) {
       spec: () => spec,
       aiCfg: () => lastAiCfg,
       strike: () => ({ last: lastStrike, lastW: lastStrikeW }),
+      /* 目标快照：摘星关的星格（sq + 谁摘的）、护送灯、守夜时刻 */
+      obj: () => (s && s.obj ? {
+        type: s.obj.type,
+        target: s.obj.target,
+        stars: (s.obj.stars || []).map((x) => ({ sq: x.sq, by: x.by })),
+        lantern: s.obj.lantern == null ? null : s.obj.lantern,
+        now: s.now,
+      } : null),
       toast: () => (view.toast ? { ...view.toast } : null),
       card: () => card,
       hit: (id) => { handleHit(id); return card ? card.kind : null; },

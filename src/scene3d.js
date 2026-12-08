@@ -820,7 +820,11 @@ export function createBoardScene(canvas, opts = {}) {
   const hlGroup = new THREE.Group();
   scene.add(hlGroup);
   // 落点要一眼看得见：颜色更亮、面积更大、不透明度更高（远景/低亮度屏都吃得住）
-  const hlMatMove = new THREE.MeshBasicMaterial({ color: 0x9dffe8, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+  // 落点光点：用加法混合，深色格上也亮得起来（普通混合在深蓝格上会变成一团黑）
+  const hlMatMove = new THREE.MeshBasicMaterial({
+    color: 0x9dffe8, transparent: true, opacity: 0.85, side: THREE.DoubleSide,
+    depthWrite: false, blending: THREE.AdditiveBlending,
+  });
   const hlMatCap = new THREE.MeshBasicMaterial({ color: 0xffd483, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false });
   const dangerGeo = new THREE.RingGeometry(0.44, 0.52, 40);
   const hlMatDanger = new THREE.MeshBasicMaterial({ color: 0xff5468, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false });
@@ -1162,6 +1166,22 @@ export function createBoardScene(canvas, opts = {}) {
   const starGroup = new THREE.Group();
   scene.add(starGroup);
 
+  /* 目标格「星圈」：教学关里光有一个柔光点，玩家看不出「要走到哪一格」。
+     所以在目标格上再铺一圈金色脉冲环，星 + 环一起指路。 */
+  const hintRings = [];
+  const hintMat = new THREE.MeshBasicMaterial({
+    color: 0xffdd8e, transparent: true, opacity: 0.55, side: THREE.DoubleSide,
+    depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const hintGeo = new THREE.RingGeometry(0.26, 0.47, 48);
+  for (let i = 0; i < 8; i++) {
+    const m = new THREE.Mesh(hintGeo, hintMat);
+    m.rotation.x = -Math.PI / 2;
+    m.visible = false;
+    scene.add(m);
+    hintRings.push(m);
+  }
+
   function makeStar() {
     const mat = new THREE.SpriteMaterial({
       map: starTex, color: 0xffeeb8, transparent: true, opacity: 0.95,
@@ -1183,8 +1203,24 @@ export function createBoardScene(canvas, opts = {}) {
       if (!st) return;
       sp.userData.ph = i * 1.6;
       sp.userData.sq = st.sq;
+      // 教学关的目标格放大一点，配合下面的金圈一起指路
+      const big = obj && obj.hint ? 1.22 : 0.86;
+      sp.scale.set(big, big, 1);
       sp.position.copy(sqPos(st.sq)).setY(0.7);
     });
+    // 目标格金圈：只有教学关（hint）才铺
+    let hi = 0;
+    if (obj && obj.hint) {
+      for (const st of alive) {
+        const ring = hintRings[hi];
+        if (!ring) break;
+        ring.visible = true;
+        const p = sqPos(st.sq);
+        ring.position.set(p.x, 0.03, p.z);
+        hi += 1;
+      }
+    }
+    for (; hi < hintRings.length; hi++) hintRings[hi].visible = false;
   }
 
   let lanternId = null;
@@ -1327,6 +1363,13 @@ export function createBoardScene(canvas, opts = {}) {
       }
     }
     for (; ri < readyRings.length; ri++) readyRings[ri].visible = false;
+
+    // 目标格金圈呼吸
+    hintMat.opacity = 0.5 + Math.sin(t * 3.4) * 0.22;
+    for (let i = 0; i < hintRings.length; i++) {
+      const r = hintRings[i];
+      if (r.visible) r.scale.setScalar(1 + Math.sin(t * 3.4 + i * 1.2) * 0.07);
+    }
     renderer.render(scene, camera);
   }
 

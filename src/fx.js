@@ -193,6 +193,18 @@ export function createFX(scene) {
     }
   }
 
+  /* 全盘环境星光：终局时整块棋盘一起呼吸，不是只在英雄格附近堆光。
+     spots 是 64 个格心的坐标，每格撒几粒，合起来就是均匀的一层。 */
+  function ambient(spots, opts) {
+    const o = opts || {};
+    if (!spots || !spots.length) return;
+    const n = o.n || 4;
+    const life = o.life || 1.25;
+    for (let i = 0; i < spots.length; i++) {
+      particles(spots[i], { n, spd: 0.5, up: 2.4, life, size: 0.12, color: 0xffeec8 }, 0xfff6dd);
+    }
+  }
+
   /* 终局的主角：最后一手（尤其是最后一吃）的那枚棋子脚下开花。
      以前是固定拿 sq += 4 的十六个格子撒星光 —— 那是「a 列一竖排」的来历。 */
   function hero(pos, opts) {
@@ -214,5 +226,5 @@ export function createFX(scene) {
     }
   }
 
-  return { spawn, celebrate, hero, update, get count() { return bursts.length + rings.length; } };
+  return { spawn, celebrate, hero, ambient, update, get count() { return bursts.length + rings.length; } };
 }

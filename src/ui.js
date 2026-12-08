@@ -64,6 +64,8 @@ const L = {
     d0n: 'The opponent slips and misses good moves',
     d1n: 'The opponent plays at this night\'s strength',
     d2n: 'No slips: sharper, and thinks longer',
+    diffLine: '{name} · depth {d} · {ms}s · {slip}',
+    slip0: 'sometimes misses a good move', slip1: 'solid, this night\'s own strength', slip2: 'no blunders, thinks longest',
     breath: 'The night gives you a beat',
     mate: 'Checkmate',
     stale: 'Stalemate',
@@ -74,7 +76,7 @@ const L = {
     rules: [
       'Expedition: five nights, each with its own goal — gather stars, escort the lantern, take the queen, hold out, mate. Between nights you pick a star sign that rewrites one rule.',
       'No turns. Every piece carries its own action value — pawns and knights act often, the queen and king rarely.',
-      'Time only moves when you move. After your move the action order advances to the next piece.',
+      'After your move the order keeps rolling: quick pieces come back soon, and the opponent may take two actions in a row before the night hands you one back.',
       'Several of your pieces can be ready at once — half the strategy is choosing which one acts now.',
       'A capture pushes the enemy timeline back, so a good strike earns you a free follow-up.',
     ],
@@ -124,6 +126,8 @@ const L = {
     d0n: '对手会漏招，适合先熟悉行动序',
     d1n: '对手按这一夜的强度下',
     d2n: '对手不失误，下手更狠、想得更久',
+    diffLine: '{name} · 读 {d} 层 · 每手 {ms}s · {slip}',
+    slip0: '偶尔漏掉好手', slip1: '稳，按这一夜的强度下', slip2: '不失误，想得最久',
     breath: '夜替你先抢了一拍',
     mate: '将死',
     stale: '无子可动',
@@ -134,7 +138,7 @@ const L = {
     rules: [
       '远征：五个夜晚，各有各的目标——摘星、护灯、猎后、守夜、月蚀。每过一夜可选一张星象，改写一条规则。',
       '不是回合制。每枚棋子都有自己的行动值——兵与马动得勤，后与王最慢。',
-      '你不动，时间就停住。落子之后，行动序才推进到下一枚棋子。',
+      '你落子之后，行动序会继续往前滚：动作快的棋子很快又轮到，对手也可能连走两手，然后夜才把一拍还给你。',
       '同一时刻可能有多枚己方棋子就绪，选择让谁先动，本身就是策略。',
       '吃掉对方棋子，会把它全队的时序往后推；一次好手能换回一段连走。',
     ],
@@ -184,6 +188,8 @@ const L = {
     d0n: '對手會漏招，適合先熟悉行動序',
     d1n: '對手按這一夜的強度下',
     d2n: '對手不失誤，下手更狠、想得更久',
+    diffLine: '{name} · 讀 {d} 層 · 每手 {ms}s · {slip}',
+    slip0: '偶爾漏掉好手', slip1: '穩，按這一夜的強度下', slip2: '不失誤，想得最久',
     breath: '夜替你先搶了一拍',
     mate: '將死',
     stale: '無子可動',
@@ -194,7 +200,7 @@ const L = {
     rules: [
       '遠征：五個夜晚，各有各的目標——摘星、護燈、獵后、守夜、月蝕。每過一夜可選一張星象，改寫一條規則。',
       '不是回合制。每枚棋子都有自己的行動值——兵與馬動得勤，后與王最慢。',
-      '你不動，時間就停住。落子之後，行動序才推進到下一枚棋子。',
+      '你落子之後，行動序會繼續往前滾：動作快的棋子很快又輪到，對手也可能連走兩手，然後夜才把一拍還給你。',
       '同一時刻可能有多枚己方棋子就緒，選擇讓誰先動，本身就是策略。',
       '擊破對方棋子會把它全隊的時序往後推，一次好刀能換來一段連走。',
     ],
@@ -244,6 +250,8 @@ const L = {
     d0n: '對手會漏招，適合先熟悉行動序',
     d1n: '對手按這一夜的強度下',
     d2n: '對手不失誤，下手更狠、想得更久',
+    diffLine: '{name} · 深さ {d} · {ms}秒 · {slip}',
+    slip0: '好手を逃すことがある', slip1: 'この夜どおりの強さ', slip2: 'ミスなし、最も長く読む',
     breath: '夜替你先搶了一拍',
     mate: 'チェックメイト',
     stale: 'ステイルメイト',
@@ -254,7 +262,7 @@ const L = {
     rules: [
       '遠征：五つの夜、それぞれ別の目的——星集め、提灯護送、クイーン捕獲、夜明かし、詰み。夜ごとに星象を一枚選び、ルールを書き換える。',
       '手番制ではありません。駒ごとに行動値があり、ポーンやナイトは頻繁に、クイーンやキングは滅多に動けません。',
-      'あなたが動かすまで時間は止まっています。指した後、行動順が次の駒へ進みます。',
+      '指した後も行動順は進み続けます。素早い駒はすぐ戻り、相手が二手続けて動くこともあります。',
       '同時に複数の駒が行動可能なことも。どれを動かすかが勝負どころです。',
       '相手の駒を取ると、相手の時計がまとめて遅れます。決め手のあとにもう一手指せます。',
     ],
@@ -304,6 +312,8 @@ const L = {
     d0n: '상대가 실수하며 좋은 수를 놓칩니다',
     d1n: '이 밤의 강도로 둡니다',
     d2n: '실수 없이, 더 깊게 읽습니다',
+    diffLine: '{name} · 깊이 {d} · {ms}초 · {slip}',
+    slip0: '가끔 좋은 수를 놓침', slip1: '이 밤의 강도대로', slip2: '실수 없이, 가장 오래 읽음',
     breath: '밤이 한 박자를 먼저 돌려주었습니다',
     mate: '체크메이트',
     stale: '스테일메이트',
@@ -314,7 +324,7 @@ const L = {
     rules: [
       '원정: 다섯 밤, 각기 다른 목표 — 별 모으기, 등불 호위, 퀸 사냥, 밤 지키기, 체크메이트. 밤마다 별자리를 골라 규칙을 바꾼다.',
       '턴제가 아닙니다. 기물마다 행동 값이 있어 폰과 나이트는 자주, 퀸과 킹은 드물게 움직입니다.',
-      '당신이 움직여야 시간이 흐릅니다. 한 수를 두면 행동 순서가 다음 기물로 넘어갑니다.',
+      '수를 둔 뒤에도 행동 순서는 계속 흐릅니다. 빠른 기물은 곧 다시 오고, 상대가 두 수를 연달아 둘 수도 있습니다.',
       '여러 기물이 동시에 준비될 수 있습니다. 누구를 먼저 움직일지가 곧 전략입니다.',
       '상대 기물을 잡으면 상대의 시계가 통째로 밀립니다. 결정적인 한 수 뒤에 한 수를 더 둘 수 있습니다.',
     ],
@@ -363,6 +373,8 @@ const L = {
     d0n: 'El rival falla y pierde jugadas',
     d1n: 'El rival juega a la fuerza de esta noche',
     d2n: 'Sin fallos: más duro y más profundo',
+    diffLine: '{name} · prof. {d} · {ms}s · {slip}',
+    slip0: 'a veces falla una buena jugada', slip1: 'firme, la fuerza de esta noche', slip2: 'nunca falla, piensa más',
     breath: 'La noche te regala un tiempo',
     mate: 'Jaque mate',
     stale: 'Rey ahogado',
@@ -373,7 +385,7 @@ const L = {
     rules: [
       'Expedición: cinco noches, cada una con su objetivo: recoger estrellas, escoltar la linterna, cazar a la dama, resistir, dar mate. Entre noches eliges un signo que reescribe una regla.',
       'No es por turnos. Cada pieza tiene su propio valor de acción: peones y caballos actúan a menudo, dama y rey casi nunca.',
-      'El tiempo solo avanza cuando tú mueves. Tras tu jugada, el orden pasa a la siguiente pieza.',
+      'Tras tu jugada el orden sigue rodando: las piezas rápidas vuelven pronto y el rival puede hacer dos acciones seguidas.',
       'Puede haber varias piezas tuyas listas a la vez: elegir cuál actúa ya es estrategia.',
       'Capturar empuja el reloj del rival hacia atrás, así que un buen golpe te regala otra jugada.',
     ],
@@ -422,6 +434,8 @@ const L = {
     d0n: 'L\'adversaire se trompe et rate des coups',
     d1n: 'L\'adversaire joue à la force de cette nuit',
     d2n: 'Aucune erreur : plus tranchant, plus profond',
+    diffLine: '{name} · prof. {d} · {ms}s · {slip}',
+    slip0: 'manque parfois un bon coup', slip1: 'solide, la force de cette nuit', slip2: 'jamais de gaffe, réfléchit le plus',
     breath: 'La nuit vous offre un temps',
     mate: 'Échec et mat',
     stale: 'Pat',
@@ -432,7 +446,7 @@ const L = {
     rules: [
       'Expédition : cinq nuits, chacune avec son objectif — cueillir des étoiles, escorter la lanterne, prendre la dame, tenir, mater. Entre deux nuits, choisissez un signe qui réécrit une règle.',
       'Pas de tours de jeu. Chaque pièce a sa propre valeur d’action : pions et cavaliers agissent souvent, dame et roi rarement.',
-      'Le temps n’avance que lorsque vous jouez. Après votre coup, l’ordre passe à la pièce suivante.',
+      'Après votre coup, l’ordre continue : les pièces rapides reviennent vite et l’adversaire peut jouer deux fois de suite.',
       'Plusieurs de vos pièces peuvent être prêtes en même temps : choisir laquelle joue fait partie de la stratégie.',
       'Une prise repousse l’horloge adverse, si bien qu’un bon coup vous offre un enchaînement.',
     ],
@@ -481,6 +495,8 @@ const L = {
     d0n: 'Der Gegner patzt und übersieht Züge',
     d1n: 'Der Gegner spielt in der Stärke dieser Nacht',
     d2n: 'Keine Patzer: härter und tiefer gerechnet',
+    diffLine: '{name} · Tiefe {d} · {ms}s · {slip}',
+    slip0: 'übersieht manchmal einen guten Zug', slip1: 'solide, die Stärke dieser Nacht', slip2: 'keine Fehler, denkt am längsten',
     breath: 'Die Nacht schenkt dir einen Zug',
     mate: 'Schachmatt',
     stale: 'Patt',
@@ -491,7 +507,7 @@ const L = {
     rules: [
       'Expedition: fünf Nächte mit eigenem Ziel — Sterne lesen, Laterne geleiten, Dame jagen, durchhalten, matt setzen. Zwischen den Nächten wählst du ein Sternzeichen, das eine Regel neu schreibt.',
       'Keine Runden. Jede Figur hat ihren eigenen Aktionswert: Bauern und Springer ziehen oft, Dame und König selten.',
-      'Die Zeit läuft nur, wenn du ziehst. Danach rückt die Reihenfolge zur nächsten Figur weiter.',
+      'Nach deinem Zug läuft die Reihenfolge weiter: schnelle Figuren kommen bald wieder, der Gegner zieht manchmal zweimal.',
       'Mehrere deiner Figuren können gleichzeitig bereit sein – welche zieht, ist Teil der Strategie.',
       'Ein Schlag schiebt die Uhr des Gegners zurück, ein guter Hieb schenkt dir also einen Anschlusszug.',
     ],
@@ -540,6 +556,8 @@ const L = {
     d0n: 'O rival erra e perde lances',
     d1n: 'O rival joga na força desta noite',
     d2n: 'Sem erros: mais afiado e mais profundo',
+    diffLine: '{name} · prof. {d} · {ms}s · {slip}',
+    slip0: 'às vezes perde um bom lance', slip1: 'firme, a força desta noite', slip2: 'nunca erra, pensa mais',
     breath: 'A noite te dá um tempo',
     mate: 'Xeque-mate',
     stale: 'Afogamento',
@@ -550,7 +568,7 @@ const L = {
     rules: [
       'Expedição: cinco noites, cada uma com seu objetivo — colher estrelas, escoltar a lanterna, caçar a dama, resistir, dar mate. Entre noites você escolhe um signo que reescreve uma regra.',
       'Não é por turnos. Cada peça tem o seu valor de ação: peões e cavalos agem muito, dama e rei quase nunca.',
-      'O tempo só anda quando você joga. Depois do seu lance, a ordem passa para a próxima peça.',
+      'Depois do seu lance a ordem continua: peças rápidas voltam logo e o rival pode agir duas vezes seguidas.',
       'Várias peças suas podem estar prontas ao mesmo tempo: escolher qual age já é estratégia.',
       'Uma captura empurra o relógio do adversário para trás, então um bom golpe rende um lance extra.',
     ],
@@ -599,6 +617,8 @@ const L = {
     d0n: 'Соперник ошибается и упускает хорошие ходы',
     d1n: 'Соперник играет в силу этой ночи',
     d2n: 'Без ошибок: жёстче и глубже',
+    diffLine: '{name} · глубина {d} · {ms}с · {slip}',
+    slip0: 'иногда упускает хороший ход', slip1: 'ровно, сила этой ночи', slip2: 'без ошибок, думает дольше всех',
     breath: 'Ночь уступает тебе один такт',
     mate: 'Мат',
     stale: 'Пат',
@@ -609,7 +629,7 @@ const L = {
     rules: [
       'Экспедиция: пять ночей, у каждой своя цель — собрать звёзды, провести фонарь, взять ферзя, выстоять, поставить мат. Между ночами вы выбираете знак, меняющий правило.',
       'Никаких ходов по очереди. У каждой фигуры своё значение действия: пешки и кони ходят часто, ферзь и король — редко.',
-      'Время идёт только когда ходите вы. После вашего хода очередь переходит к следующей фигуре.',
+      'После вашего хода очередь продолжает идти: быстрые фигуры возвращаются скоро, а соперник может сходить дважды подряд.',
       'Несколько ваших фигур могут быть готовы одновременно — выбор, кто идёт, уже стратегия.',
       'Взятие отбрасывает часы соперника назад, так что удачный удар даёт вам ещё один ход.',
     ],
@@ -844,6 +864,7 @@ const EXTRA3 = {
     lessonSkip: 'Skip', lessonRetry: 'Restart', lessonNext: 'Next lesson',
     lessonAll: 'All lessons', lessonLearned: 'Lesson learned',
     lessonNudge: 'Not that square — follow the star', lessonNow: 'Try it',
+    lessonWhy: 'This lesson wants {a} → {b}', lessonDead: 'That piece has no move right now',
   },
   zh: {
     lessonsBtn: '第一课', lessonsTitle: '第一课',
@@ -852,6 +873,7 @@ const EXTRA3 = {
     lessonSkip: '跳过', lessonRetry: '重来', lessonNext: '下一课',
     lessonAll: '全部课', lessonLearned: '学会了',
     lessonNudge: '目标不是那一格——跟着星走', lessonNow: '试试看',
+    lessonWhy: '这一关要走 {a} → {b}', lessonDead: '这枚棋子现在动不了',
   },
   'zh-TW': {
     lessonsBtn: '第一課', lessonsTitle: '第一課',
@@ -860,6 +882,7 @@ const EXTRA3 = {
     lessonSkip: '跳過', lessonRetry: '重來', lessonNext: '下一課',
     lessonAll: '全部課', lessonLearned: '學會了',
     lessonNudge: '目標不是那一格——跟著星走', lessonNow: '試試看',
+    lessonWhy: '這一關要走 {a} → {b}', lessonDead: '這枚棋子現在動不了',
   },
   ja: {
     lessonsBtn: 'レッスン', lessonsTitle: 'はじめのレッスン',
@@ -868,6 +891,7 @@ const EXTRA3 = {
     lessonSkip: 'スキップ', lessonRetry: 'やり直す', lessonNext: '次のレッスン',
     lessonAll: 'レッスン一覧', lessonLearned: '覚えました',
     lessonNudge: 'そのマスではありません。星を目指して。', lessonNow: 'やってみよう',
+    lessonWhy: 'このレッスンは {a} → {b} です', lessonDead: 'その駒は今動けません',
   },
   ko: {
     lessonsBtn: '레슨', lessonsTitle: '첫 레슨',
@@ -876,6 +900,7 @@ const EXTRA3 = {
     lessonSkip: '건너뛰기', lessonRetry: '다시', lessonNext: '다음 레슨',
     lessonAll: '레슨 목록', lessonLearned: '익혔습니다',
     lessonNudge: '그 칸이 아닙니다. 별을 따라가세요.', lessonNow: '해 보세요',
+    lessonWhy: '이 레슨은 {a} → {b} 입니다', lessonDead: '그 기물은 지금 움직일 수 없습니다',
   },
   es: {
     lessonsBtn: 'Lecciones', lessonsTitle: 'Primeras lecciones',
@@ -884,6 +909,7 @@ const EXTRA3 = {
     lessonSkip: 'Saltar', lessonRetry: 'Reiniciar', lessonNext: 'Siguiente lección',
     lessonAll: 'Todas', lessonLearned: 'Aprendido',
     lessonNudge: 'Esa casilla no — sigue la estrella', lessonNow: 'Pruébalo',
+    lessonWhy: 'Esta lección pide {a} → {b}', lessonDead: 'Esa pieza no puede moverse ahora',
   },
   fr: {
     lessonsBtn: 'Leçons', lessonsTitle: 'Premières leçons',
@@ -892,6 +918,7 @@ const EXTRA3 = {
     lessonSkip: 'Passer', lessonRetry: 'Recommencer', lessonNext: 'Leçon suivante',
     lessonAll: 'Toutes', lessonLearned: 'Acquis',
     lessonNudge: 'Pas cette case — suivez l’étoile', lessonNow: 'À vous',
+    lessonWhy: 'Cette leçon demande {a} → {b}', lessonDead: 'Cette pièce ne peut pas bouger',
   },
   de: {
     lessonsBtn: 'Lektionen', lessonsTitle: 'Erste Lektionen',
@@ -900,6 +927,7 @@ const EXTRA3 = {
     lessonSkip: 'Überspringen', lessonRetry: 'Neu', lessonNext: 'Nächste Lektion',
     lessonAll: 'Alle', lessonLearned: 'Gelernt',
     lessonNudge: 'Nicht dieses Feld — folge dem Stern', lessonNow: 'Probier es',
+    lessonWhy: 'Diese Lektion will {a} → {b}', lessonDead: 'Diese Figur kann jetzt nicht ziehen',
   },
   pt: {
     lessonsBtn: 'Lições', lessonsTitle: 'Primeiras lições',
@@ -908,6 +936,7 @@ const EXTRA3 = {
     lessonSkip: 'Pular', lessonRetry: 'Reiniciar', lessonNext: 'Próxima lição',
     lessonAll: 'Todas', lessonLearned: 'Aprendido',
     lessonNudge: 'Não essa casa — siga a estrela', lessonNow: 'Experimente',
+    lessonWhy: 'Esta lição pede {a} → {b}', lessonDead: 'Essa peça não pode se mover agora',
   },
   ru: {
     lessonsBtn: 'Уроки', lessonsTitle: 'Первые уроки',
@@ -916,6 +945,7 @@ const EXTRA3 = {
     lessonSkip: 'Пропустить', lessonRetry: 'Заново', lessonNext: 'Следующий урок',
     lessonAll: 'Все', lessonLearned: 'Усвоено',
     lessonNudge: 'Не это поле — идите к звезде', lessonNow: 'Попробуйте',
+    lessonWhy: 'В этом уроке нужно {a} → {b}', lessonDead: 'Эта фигура сейчас не может ходить',
   },
 };
 for (const id of Object.keys(EXTRA3)) Object.assign(L[id], EXTRA3[id]);
@@ -1591,7 +1621,11 @@ export function createUI(platform) {
       });
       hits.push({ id: 'hdiff:' + i, x: cx, y: chipY, w: chipW, h: 32 });
     });
-    text(T()['d' + cur + 'n'] || '', w / 2, chipY + 46, {
+    // 选中档位后面直接跟真参数：深度 / 每手思考时间，别只给一句形容词
+    const dr = (v.aiRows || [])[cur];
+    const note = (T()['d' + cur + 'n'] || '')
+      + (dr ? ' · depth ' + dr.depth + ' · ' + (dr.ms / 1000).toFixed(2) + 's' : '');
+    text(note, w / 2, chipY + 46, {
       size: 9.5, align: 'center', color: 'rgba(244,232,205,0.5)',
     });
 
@@ -1885,7 +1919,9 @@ export function createUI(platform) {
       ctx.restore();
     }
 
-    if (!v.result && !v.card) {
+    /* v.over：棋盘上已经出结果（将死 / 认输），但结算卡还要等 1s 才弹。
+       这段时间不能再喊「该你走子 / 没棋子能动」—— 局已经完了。 */
+    if (!v.result && !v.card && !v.over) {
       const base = hudBase;
       const isWhite = v.turn === 'w';
 
@@ -1942,7 +1978,9 @@ export function createUI(platform) {
         text(T().hintStuck, w / 2, base - 54, { size: 10.5, align: 'center', color: '#f0a48c', alpha: 0.9 });
       }
       if (v.toast && v.toast.kind === 'nudge' && platform.now() < (v.toast.until || 0)) {
-        text(T().lessonNudge, w / 2, base - 54, { size: 10.5, align: 'center', color: '#f0c9a4', alpha: 0.95 });
+        // 走错时说清「为什么」：动不了 / 这关要走 a→b；没有具体原因才用通用句
+        const msg = v.toast.text || T().lessonNudge;
+        text(msg, w / 2, base - 54, { size: 10.5, align: 'center', color: '#f0c9a4', alpha: 0.95 });
       }
       if (v.toast && v.toast.kind === 'muted' && platform.now() < (v.toast.until || 0)) {
         text(T().muteBtn, w / 2, base - 54, { size: 10.5, align: 'center', color: DIM, alpha: 0.95 });
@@ -2069,8 +2107,9 @@ export function createUI(platform) {
         rl.slice(0, 3).forEach((ln, i) => parts.push(['rule', cy + 14 + i * 18, ln]));
         cy += Math.min(3, rl.length) * 18 + 18;
       }
-      parts.push(['diff', cy]); cy += 34 + 12;
-      parts.push(['diffNote', cy + 8]); cy += 22;
+      parts.push(['diff', cy]); cy += 34 + 14;
+      // 三档各一行真参数（深度 / 每手思考时间 / 会不会失误），选哪档一眼看得出差别
+      parts.push(['diffRows', cy]); cy += 3 * 16 + 10;
       parts.push(['btn', cy, 'cardOk', T().begin, 50]); cy += 50 + 10;
       parts.push(['btn', cy, 'exitRun', T().exitRun, 40]); cy += 40 + 22;
     } else if (c.kind === 'clear') {
@@ -2181,12 +2220,23 @@ export function createUI(platform) {
           });
           hits.push({ id: 'diff:' + i, x: sx, y: y0, w: sw, h: 34 });
         });
-      } else if (pt[0] === 'diffNote') {
-        /* 选哪一档要立刻说清楚差别：以前只在边框上换个色，玩家点了当然觉得没反应 */
-        const kk = c.difficulty == null ? 1 : c.difficulty;
-        const note = T()['d' + kk + 'n'] || '';
-        wrap(note, Math.min(pw - 8, 340), 9.5, '400').slice(0, 2).forEach((ln, i) => {
-          text(ln, w / 2, y0 + i * 12, { size: 9.5, align: 'center', color: 'rgba(244,232,205,0.55)' });
+      } else if (pt[0] === 'diffRows') {
+        /* 每一档都把「读几层 / 每手想多久 / 会不会放水」写出来。
+           以前只有一句定性描述，玩家看不出三档到底差在哪。 */
+        const rows = c.diffRows || [{ depth: 2, ms: 60 }, { depth: 3, ms: 140 }, { depth: 4, ms: 260 }];
+        rows.forEach((pr, i) => {
+          const k = i;
+          const on = (c.difficulty == null ? 1 : c.difficulty) === k;
+          const line = (T().diffLine || '')
+            .replace('{name}', T()['d' + k])
+            .replace('{d}', String(pr.depth))
+            .replace('{ms}', (pr.ms / 1000).toFixed(2))
+            .replace('{slip}', T()['slip' + k] || '');
+          text(line, w / 2, y0 + i * 16, {
+            size: 9.5, align: 'center', color: on ? GOLD : 'rgba(244,232,205,0.42)',
+            weight: on ? '600' : '400',
+          });
+          hits.push({ id: 'diff:' + k, x: px, y: y0 + i * 16 - 7, w: pw, h: 15 });
         });
       } else if (pt[0] === 'btn') {
         button(pt[2], pt[3], px, y0, pw, pt[4], {

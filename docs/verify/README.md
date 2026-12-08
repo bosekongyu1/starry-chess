@@ -35,6 +35,11 @@ node tools/verify-pages.cjs          # 线上 Pages（推送后跑，默认线�
 | 顶栏三个图标各带小字：回正 / 菜单 / 悔棋 | `27-top-labels.png` |
 | 兵两格越过星也算摘到 | `28-star-pass.png` |
 | 夜 4 目标为行动值 40 | `29-night4-40.png` |
+| 背景全幅铺满、无硬切边（首页 / 对局） | `37-home-bg.png`、`38-game-bg.png` |
+| 三档难度写成真参数（深度 / 每手思考时间 / 是否放水） | `40-diff-rows.png`、`37b-home-diff.png` |
+| 教学关目标格看得见：星标 + 金圈（王逃将四处落点 / 升变目标格） | `41-lesson3-stars.png`、`42-lesson9-stars.png` |
+| 教学关走错给出原因（「这一关要走 e1 → g1」） | `43-lesson-nudge.png` |
+| 认输也有克制的收场（自家王轻收 + 一层薄星光） | `39-resign-fx.png`、`39b-resign-card.png` |
 
 ## 动态项（走子动画 / 吃子 / 连吃 / 将军 / 转场）
 
@@ -50,6 +55,8 @@ node tools/verify-pages.cjs          # 线上 Pages（推送后跑，默认线�
 
 > 换屏那 300ms 压暗按真实时间推进，逐帧截图（一帧 2–4 秒）抓不到中间态，所以录这一段时用
 > `debug.fadeMs(20000)` 把它放慢 6 倍：片子里是同一段代码、同一个遮罩，只是慢放。
+
+将死收场另有一段 GIF：`44-mate-fx.gif`（最后一手落定 → 决定性那枚开花 → 整盘星光呼吸 → 结算卡）。
 
 `30-dynamics.png` 是同样五行的静帧拼图（每行四帧、按动作裁切放大），用来在没有播放器的环境里
 快速过一眼；帧号与上表同源，由 `tools/dynamics-strip.py` 从 `docs/demo.mp4` 现切。

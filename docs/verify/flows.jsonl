@@ -1,20 +1,20 @@
 {"id":"08a 镜头缓动（逐帧收敛，不是瞬移）","pass":true,"note":"与目标角度之差: 3.154 → 2.337 → 1.731 → 1.282 → 0.95 → 0.704"}
 {"id":"08b 首页→对局换屏","pass":true,"note":"home=true 换屏后 screen=game"}
-{"id":"14a 将死 → 先留局约 1s 再进结算","pass":true,"note":"落子当帧 result=null；phase=over 于 2621ms（落子动画走完才判），结算卡于 3631ms → 停留 1010ms（设计值 1000ms）"}
+{"id":"14a 将死 → 先留局约 1s 再进结算","pass":true,"note":"落子当帧 result=null；phase=over 于 2621ms（落子动画走完才判），结算卡于 3639ms → 停留 1018ms（设计值 1000ms）"}
 {"id":"14a2 结算卡三格都有真数","pass":true,"note":"用时=0s 步数=1 吃子白/黑=0/0 结果=mate"}
 {"id":"14b 逼和 → 结算","pass":true,"note":"王走法=14,6,15 result={\"reason\":\"stale\",\"draw\":true}"}
 {"id":"02 暂停菜单入口齐全","pass":true,"note":"resume,hdiff:0,hdiff:1,hdiff:2,offerDraw,resign,restart,how2,lessonMenu,home2"}
 {"id":"14c 认输 → 结算","pass":true,"note":"{\"reason\":\"resign\",\"giveUp\":true,\"elapsed\":0,\"ply\":0}"}
 {"id":"14d-0 开局→夜晚列表→进第 1 夜","pass":true,"note":"nights=nights spec=true"}
 {"id":"14d 目标达成 → 夜卡（用时/步数/吃子）","pass":true,"note":"card=clear stat={\"secs\":0,\"ply\":0,\"w\":0,\"b\":0}"}
-{"id":"14e 词条二选一 → 带进下一夜","pass":true,"note":"boons=[\"swift\"] 当前第 2 夜"}
+{"id":"14e 词条二选一 → 带进下一夜","pass":true,"note":"boons=[\"comet\"] 当前第 2 夜"}
 {"id":"14f 通关夜卡可回夜晚列表","pass":true,"note":"screen=nights"}
-{"id":"01 进度写入 localStorage","pass":true,"note":"{\"cleared\":2,\"boons\":[\"swift\"],\"difficulty\":1,\"best\":0}"}
+{"id":"01 进度写入 localStorage","pass":true,"note":"{\"cleared\":2,\"boons\":[\"comet\"],\"difficulty\":1,\"best\":0}"}
 {"id":"14g-0 进第 3 夜（进度已解锁）","pass":true,"note":"spec=[object Object]"}
 {"id":"14g 超时（15 步上限）→ 失败夜卡","pass":true,"note":"{\"kind\":\"fail\",\"why\":\"这一夜给你的行动次数用完了。\",\"ply\":18}"}
 {"id":"14h 暂停时不走表、不推进","pass":true,"note":"elapsed 0.00→0.00，ply 0→0"}
 {"id":"14i 悔棋把对手应手一起回滚","pass":true,"note":"走子+应手后 ply=2（应手落子=true）→ 悔棋后 ply=0，棋子回到 32 枚"}
 {"id":"14j 重开是全新棋盘","pass":true,"note":"ply=0 棋子=32 吃子计数={\"w\":0,\"b\":0}"}
 {"id":"10a 被将：红环 + 王脉冲","pass":true,"note":"inCheck=true 红环=true"}
-{"id":"10c 连吃闪示","pass":true,"note":"第一次吃子后 tally={\"w\":1} → 第二次=true；combo={\"n\":2,\"until\":44224.09999999404} tally={\"w\":2,\"b\":0}"}
+{"id":"10c 连吃闪示","pass":true,"note":"第一次吃子后 tally={\"w\":1} → 第二次=true；combo={\"n\":2,\"until\":26700.5} tally={\"w\":2,\"b\":0}"}
 {"id":"00 无 console 报错","pass":true,"note":"clean"}
