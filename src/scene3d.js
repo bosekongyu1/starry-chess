@@ -414,8 +414,11 @@ export function createBoardScene(canvas, opts = {}) {
       map.wrapS = THREE.RepeatWrapping;
       map.wrapT = THREE.RepeatWrapping;
       map.anisotropy = Math.min(8, maxAniso);
-      map.minFilter = THREE.LinearMipmapLinearFilter;
-      map.generateMipmaps = true;
+      // 不用 mipmap：贴图在接缝处首尾像素完全一致，但 mip 链是按「非周期」降采样的，
+      // 接缝那一行的低 mip 会把画面两端糊在一起，于是平铺边界上出现一条横贯天空的硬线。
+      // 天空基本是 1:1 采样，不用 mip 也不会闪。
+      map.minFilter = THREE.LinearFilter;
+      map.generateMipmaps = false;
       brush.wrapS = brush.wrapT = THREE.MirroredRepeatWrapping;
       brush.anisotropy = Math.min(4, maxAniso);
       const mat = new THREE.ShaderMaterial({
@@ -426,6 +429,7 @@ export function createBoardScene(canvas, opts = {}) {
           // 画幅沿 360° 铺 3 遍：这一档既能让笔触大小接近真迹，又不会让画面重复得太密
           // 画幅沿 360° 铺两遍、纵向铺两遍：每个副本 180°×90°，长宽比与画作接近，
           // 既不会把星星拉成长条，也不会因为铺四遍把同一片星云叠成一圈花边
+          // 画幅沿 360° 铺两遍、纵向铺两遍：每个副本 180°×90°，长宽比与画作接近
           uOffset: { value: new THREE.Vector2(-0.62, -0.38) },
           uRepeat: { value: 2 },
           vScale: { value: 2 },

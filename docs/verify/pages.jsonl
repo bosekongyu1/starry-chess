@@ -1,11 +1,11 @@
-{"id":"24  首页 200","pass":true,"note":"HTTP 200 2195B 117ms","at":"2026-12-08T13:28:23.311Z","base":"https://bosekongyu1.github.io/starry-chess/"}
-{"id":"25  代码与 three.js 全拿到","pass":true,"note":"5 个模块全 200","at":"2026-12-08T13:28:23.319Z","base":"https://bosekongyu1.github.io/starry-chess/"}
-{"id":"26  线上就是新版本（夜 4 目标 / 版本号）","pass":true,"note":"线上 target: 2,target: 1,target: 40 · v1.3.0 ／ 本地 target: 2,target: 1,target: 40 · v1.3.0","at":"2026-12-08T13:28:23.319Z","base":"https://bosekongyu1.github.io/starry-chess/"}
-{"id":"27  八条音频全部可取","pass":true,"note":"move capture captureBig check combo night slam win","at":"2026-12-08T13:28:23.319Z","base":"https://bosekongyu1.github.io/starry-chess/"}
-{"id":"28  演示片与证据图可取（含 Range）","pass":true,"note":"docs/demo.mp4 docs/demo.gif docs/verify/30-dynamics.png favicon.svg","at":"2026-12-08T13:28:23.319Z","base":"https://bosekongyu1.github.io/starry-chess/"}
-{"id":"29  线上页面能启动（three.js 无报错）","pass":true,"note":"零 pageerror","at":"2026-12-08T13:28:23.319Z","base":"https://bosekongyu1.github.io/starry-chess/"}
-{"id":"30  落在首页","pass":true,"note":"screen=home","at":"2026-12-08T13:28:23.319Z","base":"https://bosekongyu1.github.io/starry-chess/"}
-{"id":"31  音频在线上能解码","pass":true,"note":"{\"move\":\"ok\",\"check\":\"ok\",\"night\":\"ok\"}","at":"2026-12-08T13:28:23.319Z","base":"https://bosekongyu1.github.io/starry-chess/"}
-{"id":"32  线上能开局（点击 → 对局屏 → 棋盘渲染）","pass":true,"note":"点击后返回 screen=null，轮询到 screen=game","at":"2026-12-08T13:28:23.319Z","base":"https://bosekongyu1.github.io/starry-chess/"}
-{"id":"33  线上第 1 夜能真走一步（星标 3 颗、行动序推进）","pass":true,"note":"夜晚列表=nights 夜=1 开局=game 星=3 走法=1>18 ply 0→1","at":"2026-12-08T13:28:23.319Z","base":"https://bosekongyu1.github.io/starry-chess/"}
-{"id":"34  全程无 4xx/5xx 资源","pass":true,"note":"零失败请求","at":"2026-12-08T13:28:23.319Z","base":"https://bosekongyu1.github.io/starry-chess/"}
+{"id":"24  首页 200","pass":true,"note":"HTTP 200 2195B 90ms","at":"2026-12-08T13:32:59.261Z","base":"https://bosekongyu1.github.io/starry-chess/"}
+{"id":"25  代码与 three.js 全拿到","pass":true,"note":"5 个模块全 200","at":"2026-12-08T13:32:59.261Z","base":"https://bosekongyu1.github.io/starry-chess/"}
+{"id":"26  线上就是新版本（夜 4 目标 / 版本号）","pass":true,"note":"线上 target: 2,target: 1,target: 40 · v1.3.0 ／ 本地 target: 2,target: 1,target: 40 · v1.3.0","at":"2026-12-08T13:32:59.261Z","base":"https://bosekongyu1.github.io/starry-chess/"}
+{"id":"27  八条音频全部可取","pass":true,"note":"move capture captureBig check combo night slam win","at":"2026-12-08T13:32:59.261Z","base":"https://bosekongyu1.github.io/starry-chess/"}
+{"id":"28  演示片与证据图可取（含 Range）","pass":true,"note":"docs/demo.mp4 docs/demo.gif docs/verify/30-dynamics.png favicon.svg","at":"2026-12-08T13:32:59.261Z","base":"https://bosekongyu1.github.io/starry-chess/"}
+{"id":"29  线上页面能启动（three.js 无报错）","pass":true,"note":"零 pageerror","at":"2026-12-08T13:32:59.261Z","base":"https://bosekongyu1.github.io/starry-chess/"}
+{"id":"30  落在首页","pass":true,"note":"screen=home","at":"2026-12-08T13:32:59.261Z","base":"https://bosekongyu1.github.io/starry-chess/"}
+{"id":"31  音频在线上能解码","pass":true,"note":"{\"move\":\"ok\",\"check\":\"ok\",\"night\":\"ok\"}","at":"2026-12-08T13:32:59.261Z","base":"https://bosekongyu1.github.io/starry-chess/"}
+{"id":"32  线上能开局（点击 → 对局屏 → 棋盘渲染）","pass":true,"note":"点击后返回 screen=null，轮询到 screen=game","at":"2026-12-08T13:32:59.261Z","base":"https://bosekongyu1.github.io/starry-chess/"}
+{"id":"33  线上第 1 夜能真走一步（星标 3 颗、行动序推进）","pass":true,"note":"夜晚列表=nights 夜=1 开局=game 星=3 走法=1>18 ply 0→1","at":"2026-12-08T13:32:59.261Z","base":"https://bosekongyu1.github.io/starry-chess/"}
+{"id":"34  全程无 4xx/5xx 资源","pass":true,"note":"零失败请求","at":"2026-12-08T13:32:59.261Z","base":"https://bosekongyu1.github.io/starry-chess/"}
