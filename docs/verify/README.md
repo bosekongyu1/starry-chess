@@ -10,7 +10,7 @@
 | --- | --- |
 | `flows.jsonl` | `tools/verify-flows.cjs` 逐段跑出来的 45 条断言（结束路径、镜头、存档、连吃、悔棋） |
 | `closeout.jsonl` | `tools/verify-closeout.cjs` 收尾六项 18 条断言（语言、摘星、求和、悔棋入口、夜 4 目标） |
-| `pages.jsonl` | `tools/verify-pages.cjs` 线上 GitHub Pages 10 条（版本号与夜 4 目标一致、八条音频可取且能解码、演示片 Range、启动与开局） |
+| `pages.jsonl` | `tools/verify-pages.cjs` 线上 GitHub Pages 11 条（版本号与夜 4 目标一致、八条音频可取且能解码、演示片 Range、启动与开局） |
 | `report.json` | 最近一次全量走查的汇总（通过数 / 环境 / 版本） |
 
 复跑：

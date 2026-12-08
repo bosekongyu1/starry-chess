@@ -54,5 +54,24 @@ verify-pages      见文末（线上十项）
 
 ## 五、线上 GitHub Pages
 
-- 推送：`2c121a1` → `origin/main`（fast-forward，远端原为 `fc2a837`）。
-- 线上实测（`node tools/verify-pages.cjs`，写 `docs/verify/pages.jsonl`）：见下节补。
+线上地址：**https://bosekongyu1.github.io/starry-chess/**
+
+- 推送：`270d74e` → `origin/main`，fast-forward（远端原为 `fc2a837`，本地不落后，无冲突）。
+- Pages 约 20 秒构建完；线上 `package.json` 由 `1.1.0` 变 `1.2.0`，`src/run.js` 的夜 4 目标由 34 变 40。
+- 线上实测 `node tools/verify-pages.cjs` → `docs/verify/pages.jsonl`，**11/11 PASS**：
+
+| # | 断言 | 线上实况 |
+| --- | --- | --- |
+| 24 | 首页 200 | 200 · 2195B · 85ms |
+| 25 | 代码与 three.js 全拿到 | app / rules / run / ui / three × 5 全 200 |
+| 26 | 线上就是新版本 | 线上 `target: 2,1,40`、v1.2.0 ＝ 本地 |
+| 27 | 八条音频全部可取 | move capture captureBig check combo night slam win |
+| 28 | 演示片与证据图可取（Range） | demo.mp4 / demo.gif / 30-dynamics.png / favicon.svg |
+| 29 | 页面能启动 | 零 pageerror |
+| 30 | 落在首页 | screen=home |
+| 31 | 音频能解码（不只 200） | move / check / night 三条 `canplaythrough` |
+| 32 | 能开局 | 点「自由对局」→ 对局屏 → 棋盘渲染 |
+| 33 | 第 1 夜能真走一步 | 进战役 → 夜 1 卡片 → 开局 → b1→c3，ply 0→1，星标 3 颗 |
+| 34 | 全程无 4xx/5xx | 零失败请求 |
+
+- 旧版线上（`fc2a837`）对照：`audio/check|captureBig|combo` 三条 404、`docs/demo.mp4` 404、夜 4 目标仍是 34 —— 这三条正是本次推送修掉的，现在全绿。

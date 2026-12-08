@@ -136,12 +136,36 @@ async function browserChecks() {
   const started = await G(() => window.__game.debug.hit('free'));
   const game = await until(() => (window.__game.debug.view().screen === 'game' ? 'game' : null));
   await frames(6);
-  await p.screenshot({ path: path.join(OUT, '31-pages.png') });
   ok('32  线上能开局（点击 → 对局屏 → 棋盘渲染）', game === 'game',
     '点击后返回 screen=' + started + '，轮询到 screen=' + game);
 
+  /* 线上真下一盘的第 1 夜：进战役 → 夜 1 卡片 → 开局 → 找一枚能走的子走一步 */
+  await G(() => { window.__game.debug.close(); window.__game.debug.hit('start'); });
+  const nights = await until(() => (window.__game.debug.view().screen === 'nights' ? 'nights' : null));
+  await G(() => window.__game.debug.press('night:0'));
+  const nc = await until(() => (window.__game.debug.view().night ? window.__game.debug.view().night.i : null));
+  await G(() => window.__game.debug.press('cardOk'));
+  const inNight = await until(() => (window.__game.debug.view().screen === 'game' ? 'game' : null));
+  const play = await G(() => {
+    const d = window.__game.debug;
+    const before = d.view().ply;
+    const stars = ((d.obj() || {}).stars || []).length;
+    const target = (d.obj() || {}).target;
+    let moved = null;
+    for (let sq = 0; sq < 64; sq++) {
+      const l = d.legal(sq);
+      if (l && l.length) { d.move(sq, l[0].to); moved = sq + '>' + l[0].to; break; }
+    }
+    return { before, after: d.view().ply, stars, target, moved };
+  });
+  await frames(6);
+  await p.screenshot({ path: path.join(OUT, '31-pages.png') });
+  ok('33  线上第 1 夜能真走一步（星标 3 颗、行动序推进）',
+    nights === 'nights' && nc === 1 && inNight === 'game' && play.stars === 3 && play.after > play.before,
+    `夜晚列表=${nights} 夜=${nc} 开局=${inNight} 星=${play.stars} 走法=${play.moved} ply ${play.before}→${play.after}`);
+
   const lost = bad.filter((s) => !/favicon|\.map\b/.test(s));
-  ok('33  全程无 4xx/5xx 资源', lost.length === 0, lost.length ? lost.slice(0, 4).join(' | ') : '零失败请求');
+  ok('34  全程无 4xx/5xx 资源', lost.length === 0, lost.length ? lost.slice(0, 4).join(' | ') : '零失败请求');
   await b.close();
 }
 
