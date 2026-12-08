@@ -35,7 +35,10 @@ node tools/verify-pages.cjs          # 线上 Pages（推送后跑，默认线�
 | 顶栏三个图标各带小字：回正 / 菜单 / 悔棋 | `27-top-labels.png` |
 | 兵两格越过星也算摘到 | `28-star-pass.png` |
 | 夜 4 目标为行动值 40 | `29-night4-40.png` |
-| 背景全幅铺满、无硬切边（首页 / 对局） | `37-home-bg.png`、`38-game-bg.png` |
+| 背景换成 4096 px 真迹扫描（不再是小图拉伸），全幅铺满、无硬切边 | `45-sky-home-2560x1600.png`、`46-sky-game-2560x1600.png` |
+| 背景在动：慢速域扭曲 + 星点各自呼吸，5 秒实拍（400% 缩放到天空区） | `48-sky-motion-5s.gif` |
+| 手机竖屏对局，2x 像素看笔触锐度 | `47-sky-game-430x900.png` |
+| 环形视角：转 360° → 俯仰 → 缩放 → 中途点选 → 回正 | `49-orbit-reset.gif` |
 | 三档难度写成真参数（深度 / 每手思考时间 / 是否放水） | `40-diff-rows.png`、`37b-home-diff.png` |
 | 教学关目标格看得见：星标 + 金圈（王逃将四处落点 / 升变目标格） | `41-lesson3-stars.png`、`42-lesson9-stars.png` |
 | 教学关走错给出原因（「这一关要走 e1 → g1」） | `43-lesson-nudge.png` |
@@ -60,6 +63,19 @@ node tools/verify-pages.cjs          # 线上 Pages（推送后跑，默认线�
 
 `30-dynamics.png` 是同样五行的静帧拼图（每行四帧、按动作裁切放大），用来在没有播放器的环境里
 快速过一眼；帧号与上表同源，由 `tools/dynamics-strip.py` 从 `docs/demo.mp4` 现切。
+
+## 背景与视角（2026-12-09 批）
+
+- 贴图：Wikimedia Commons `Van Gogh - Starry Night - Google Art Project.jpg`（公有领域，44 567 px
+  原扫描）→ 本地缩到 4096×3244、质量 76、渐进式 JPEG（3.5 MB），各向异性取 `getMaxAnisotropy()`，
+  色彩空间 `NoColorSpace`（shader 直出，避免二次转换把颜色抬灰）。
+- shader：两层噪声反向慢移做域扭曲（位移 ~0.8%）、绕中心 ≤1.6° 的整体涡旋、亮部按各自相位呼吸、
+  另加一层稀疏星点；中心薄暗 + 底部收进 UI + 四边羽化到页面底色。`quality=low` 时扭曲降到 0.35、闪烁减半。
+- 帧率（2560×1600、软件渲染 SwiftShader，同一台沙箱）：改前 2.12 fps → 改后 3.43 fps。变快的原因是
+  原先那张环幕油画的浮雕/厚涂 shader（每像素 6 次采样）被整块换掉了；真实 GPU 上两者都是 60 fps 上限，
+  这组数字只用来说明「没有变慢」。
+- 重跑：`node tools/verify-sky-orbit.cjs --out docs/verify`（需要本地 3000 端口跑着 `index.html`，
+  以及 ffmpeg 用来合 GIF）。
 
 ## 走查结论
 

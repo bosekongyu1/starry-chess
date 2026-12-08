@@ -96,7 +96,7 @@ export function start(platform) {
     stars: platform.type === 'browser' ? 700 : 420,
   });
   // 梵高油画天穹（浏览器端加载；小游戏端保留程序化夜空兜底）
-  if (platform.type === 'browser') scene.setSkyTexture('./assets/sky-night.jpg', './assets/impasto.jpg');
+  if (platform.type === 'browser') scene.setSkyTexture('./assets/sky-starry-4096.jpg');
   const fx = createFX(scene.scene);
 
   function setQuality(q) {
@@ -2100,6 +2100,8 @@ export function start(platform) {
         return k;
       },
       fadeMs: (ms) => { fadeDur = ms > 0 ? ms : 300; return fadeDur; },
+      /* 只给录屏用：背景画的时钟加速，实机不碰 */
+      skySpeed: (k) => scene.setSkySpeed(k),
       startRun: (d) => { startRun(d == null ? 1 : d); return { run, spec }; },
       run: () => run,
       spec: () => spec,

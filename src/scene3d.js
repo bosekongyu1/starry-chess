@@ -3,6 +3,7 @@
    只依赖 three 核心 + 传入的 canvas，可在浏览器与小游戏 canvas 上运行
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
+import { createSkyBackground } from './sky.js';
 
 export const SQ = 1;
 const HALF = 4;          // 棋盘半宽
@@ -269,6 +270,7 @@ export function createBoardScene(canvas, opts = {}) {
     powerPreference: 'high-performance',
   });
   renderer.setClearColor(0x05070f, 1);
+  renderer.autoClear = false;   // 背景层与 3D 分两趟画，自己 clear
   renderer.shadowMap.enabled = opts.shadows !== false && quality === 'high';
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -312,157 +314,21 @@ export function createBoardScene(canvas, opts = {}) {
   const skyMesh = new THREE.Mesh(skyGeo, skyMat);
   scene.add(skyMesh);
 
-  /* ---- 油画天穹：加载成功后接管整片夜空（失败则保留上面的程序化渐变） ---- */
-  const skyDomeGroup = new THREE.Group();
-  scene.add(skyDomeGroup);
+  /* ---- 油画背景：整屏铺满的《星月夜》 ----
+     屏幕空间全屏 quad，在 3D 之前画（见 renderFrame），所以任何视口都铺满、不留硬裁边。
+     shader 里做极慢的域扭曲（画在流动）与星点呼吸；贴图没到时退回上面的程序化夜空。 */
+  const skyBg = createSkyBackground(renderer);
   let painted = null;
-  let paintedMat = null;
 
-  const skyPaintVert = `
-    varying vec2 vUv;
-    void main(){
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `;
-  const skyPaintFrag = `
-    uniform sampler2D uMap;
-    uniform sampler2D uBrush;
-    uniform float uTime;
-    uniform vec2 uOffset;
-    uniform float uRepeat;
-    uniform float uBrushScale;
-    uniform float vScale;
-    uniform float uTexel;
-    uniform float uMistTop;
-    uniform float uMistBot;
-    varying vec2 vUv;
-
-    float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
-    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-
-    void main(){
-      vec2 uv = vec2(vUv.x * uRepeat + uOffset.x, vUv.y * vScale + uOffset.y);
-
-      // 极慢的笔触流动：画面不是静止的，但看不出一块在动
-      uv.x += sin(vUv.y * 7.0 + uTime * 0.045) * 0.0005;
-
-      vec3 c0 = texture2D(uMap, uv).rgb;
-      float l0 = luma(c0);
-      vec3 cx = texture2D(uMap, uv + vec2(uTexel, 0.0)).rgb;
-      vec3 cy = texture2D(uMap, uv + vec2(0.0, uTexel * 2.0)).rgb;
-      float lx = luma(cx) - l0;
-      float ly = luma(cy) - l0;
-
-      // 画里亮度差就是笔触走向：用它反锐化，抵掉贴图放大后的糊
-      vec2 grad = vec2(lx, ly);
-      // 以前这里是个二元开关（梯度一大就换成沿梯度方向），开关边界会把画面切成一块块硬边；
-      // 改成平滑过渡，笔触方向连续变化
-      float gl = length(grad);
-      vec2 gdir = gl > 1e-6 ? grad / gl : vec2(1.0, 0.0);
-      vec2 flow = normalize(mix(vec2(1.0, 0.0), vec2(-gdir.y, gdir.x), smoothstep(0.00015, 0.0016, gl)) + vec2(1e-6));
-      vec2 d = flow * uTexel * 2.4;
-      vec3 s1 = texture2D(uMap, uv + d).rgb;
-      vec3 s2 = texture2D(uMap, uv - d).rgb;
-      vec3 base = c0 + (c0 - 0.5 * (s1 + s2)) * 0.30;
-
-      // 颜料脊线：亮度当高度场，侧光扫过 → 厚涂真的立起来
-      vec3 nrm = normalize(vec3(-lx * 3.0, -ly * 3.0, 0.75));
-      vec3 L = normalize(vec3(-0.42, 0.72, 0.55));
-      float diff = max(dot(nrm, L), 0.0);
-      base *= 0.90 + 0.20 * diff;
-      base += pow(diff, 8.0) * 0.09 * vec3(1.0, 0.97, 0.88);
-
-      // 细笔触颗粒，近看不是塑料
-      vec2 buv = vec2(vUv.x * uRepeat, vUv.y) * uBrushScale;
-      base *= 0.955 + 0.075 * texture2D(uBrush, buv).r;
-
-      // 调色：钴蓝更深、星光更黄
-      base = mix(vec3(luma(base)), base, 1.26) * 0.90;
-
-      // 画布颗粒
-      base += (hash(gl_FragCoord.xy * 0.85) - 0.5) * 0.008;
-
-      // 地平线以下（画里没有内容）落进一层雾蓝，让棋盘像浮在夜里
-      float below = smoothstep(uMistTop, uMistBot, vUv.y);
-      vec3 lowMist = mix(vec3(0.055, 0.085, 0.155), vec3(0.012, 0.020, 0.045),
-                         smoothstep(uMistTop, uMistBot - 0.10, vUv.y));
-      base = mix(base, lowMist, below * 0.94);
-
-      // 上下压暗，让 HUD 与棋盘更清楚
-      float vig = smoothstep(0.0, 0.22, vUv.y) * smoothstep(0.0, 0.16, 1.0 - vUv.y);
-      base *= (0.74 + 0.26 * vig) * 0.92;
-
-      gl_FragColor = vec4(base, 1.0);
-      #include <colorspace_fragment>
-    }
-  `;
-
-  function setSkyTexture(url, brushUrl) {
+  function setSkyTexture(url) {
     if (!url || typeof url !== 'string' || typeof document === 'undefined') return;
-    const loader = new THREE.TextureLoader();
-    let map = null;
-    let brush = null;
-
-    function build() {
-      if (!map || !brush) return;
-      const maxAniso = renderer.capabilities.getMaxAnisotropy
-        ? renderer.capabilities.getMaxAnisotropy() : 4;
-      map.colorSpace = THREE.SRGBColorSpace;
-      // assets/sky-night.jpg 是离线做过「边缘淡接」的无缝图（首尾像素完全相同），
-      // 所以这里用普通重复平铺：镜像平铺会在折线处把画面翻过来，反而露出一道硬折痕。
-      map.wrapS = THREE.RepeatWrapping;
-      map.wrapT = THREE.RepeatWrapping;
-      map.anisotropy = Math.min(8, maxAniso);
-      // 不用 mipmap：贴图在接缝处首尾像素完全一致，但 mip 链是按「非周期」降采样的，
-      // 接缝那一行的低 mip 会把画面两端糊在一起，于是平铺边界上出现一条横贯天空的硬线。
-      // 天空基本是 1:1 采样，不用 mip 也不会闪。
-      map.minFilter = THREE.LinearFilter;
-      map.generateMipmaps = false;
-      brush.wrapS = brush.wrapT = THREE.MirroredRepeatWrapping;
-      brush.anisotropy = Math.min(4, maxAniso);
-      const mat = new THREE.ShaderMaterial({
-        uniforms: {
-          uMap: { value: map },
-          uBrush: { value: brush },
-          uTime: { value: 0 },
-          // 画幅沿 360° 铺 3 遍：这一档既能让笔触大小接近真迹，又不会让画面重复得太密
-          // 画幅沿 360° 铺两遍、纵向铺两遍：每个副本 180°×90°，长宽比与画作接近，
-          // 既不会把星星拉成长条，也不会因为铺四遍把同一片星云叠成一圈花边
-          // 画幅沿 360° 铺两遍、纵向铺两遍：每个副本 180°×90°，长宽比与画作接近
-          uOffset: { value: new THREE.Vector2(-0.62, -0.38) },
-          uRepeat: { value: 2 },
-          vScale: { value: 2 },
-          uBrushScale: { value: 34 },
-          uTexel: { value: 1 / (map.image ? map.image.width || 2048 : 2048) },
-          uMistTop: { value: 0.30 },
-          uMistBot: { value: 0.10 },
-        },
-        vertexShader: skyPaintVert,
-        fragmentShader: skyPaintFrag,
-        side: THREE.BackSide,
-        depthWrite: false,
-        fog: false,
-        toneMapped: false,
-      });
-      const mesh = new THREE.Mesh(skyGeo, mat);
-      mesh.renderOrder = -10;
-      skyDomeGroup.add(mesh);
-      painted = mesh;
-      paintedMat = mat;
+    skyBg.setTexture(url);
+    skyBg.onReady(() => {
+      painted = skyBg.texture;
       if (skyMesh) skyMesh.visible = false;
-      stars.visible = false;
-      moon.visible = false;
-      moonGlow.visible = false;
-    }
-
-    map = loader.load(url, build, undefined, () => { /* 失败：保留程序化夜空 */ });
-    brush = loader.load(brushUrl || './assets/impasto.jpg', build, undefined, () => {
-      // 没有笔触图也要能跑：给一张 1x1 中性灰
-      const d = new Uint8Array([128, 128, 128, 255]);
-      brush = new THREE.DataTexture(d, 1, 1, THREE.RGBAFormat);
-      brush.needsUpdate = true;
-      build();
+      if (stars) stars.visible = false;
+      if (moon) moon.visible = false;
+      if (moonGlow) moonGlow.visible = false;
     });
   }
 
@@ -972,7 +838,8 @@ export function createBoardScene(canvas, opts = {}) {
 
   function orbit(dx, dy) {
     cam.thetaT -= dx * 0.007;
-    cam.phiT = Math.max(0.16, Math.min(1.15, cam.phiT + dy * 0.006));
+    // 俯仰：地板以上 9°…80°，可以俯看整盘，但钻不到棋盘底下
+    cam.phiT = Math.max(0.16, Math.min(1.40, cam.phiT + dy * 0.006));
   }
   function zoom(f) {
     userZoomed = true;
@@ -1067,6 +934,7 @@ export function createBoardScene(canvas, opts = {}) {
     const cap = quality === 'high' ? 2 : 1;
     renderer.setPixelRatio(Math.min(dpr || 1, cap));
     renderer.setSize(w, h, false);
+    skyBg.setSize(w, h);
     camera.aspect = w / Math.max(1, h);
     camera.fov = w < h ? 50 : 44;
     camera.updateProjectionMatrix();
@@ -1240,8 +1108,14 @@ export function createBoardScene(canvas, opts = {}) {
     lanternLight.intensity = 0;
   }
 
+  /* 背景画自己的时钟：录 GIF 时可以 4× 加速，实机恒为 1 */
+  let skyT = 0;
+  let skyMul = 1;
+  function setSkySpeed(k) { skyMul = k > 0 ? k : 1; return skyMul; }
+
   function update(dt, state) {
     t += dt;
+    skyT += dt * skyMul;
     // 倒下的棋子：向一侧倾倒 + 缩到看不见
     for (let i = dying.length - 1; i >= 0; i--) {
       const n = dying[i];
@@ -1260,7 +1134,7 @@ export function createBoardScene(canvas, opts = {}) {
     if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
     applyCamera(dt);
     starMat.uniforms.uTime.value = t;
-    if (paintedMat) paintedMat.uniforms.uTime.value = t;
+    skyBg.update(skyT, quality);
     moonGlow.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
 
     // 棋子位移：抓起 → 抛物线飞出 → 落下；选中悬浮是叠加量
@@ -1370,11 +1244,18 @@ export function createBoardScene(canvas, opts = {}) {
       const r = hintRings[i];
       if (r.visible) r.scale.setScalar(1 + Math.sin(t * 3.4 + i * 1.2) * 0.07);
     }
+    renderFrame();
+  }
+
+  /* 背景先铺满、再画 3D：autoClear 关掉，自己 clear 一次 */
+  function renderFrame() {
+    renderer.clear();
+    if (skyBg.ready) skyBg.render();
     renderer.render(scene, camera);
   }
 
   function render() {
-    renderer.render(scene, camera);
+    renderFrame();
   }
 
   return {
@@ -1407,7 +1288,8 @@ export function createBoardScene(canvas, opts = {}) {
     setQuality,
     setSkyTexture,
     get painted() { return painted; },
-    get skyUniforms() { return paintedMat && paintedMat.uniforms; },
+    skyBg,
+    setSkySpeed,
     get quality() { return quality; },
     get baseDistance() { return baseDistance; },
     setZoomed(v) { userZoomed = v; },

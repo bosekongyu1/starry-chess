@@ -31,10 +31,14 @@ No build step, no framework, no CDN — one static folder, 10 languages, runs on
   think as long as you like — the pressure comes from *who* gets to act next, not from a timer.
 - **Several of your pieces can be ready at once.** Choosing which one acts now is the whole
   strategic layer: a good capture pushes the enemy timeline back and buys you a follow-up move.
-- **The board floats inside a painted sky.** The board sits inside an oil panorama painted in the
-  manner of *The Starry Night* — a double spiral, ringed stars, a cypress and a moonlit village. Its
-  own luminance drives a relief pass in the shader, so the impasto ridges catch the light and the
-  brushwork still reads when you swing the camera around.
+- **The board floats inside the real painting.** The backdrop is the 4096 px public-domain scan of
+  *The Starry Night* (Van Gogh, 1889) from Wikimedia Commons, not a stretched thumbnail, drawn as a
+  screen-space layer that fills any viewport. A two-octave noise field warps it on a ~60 s cycle and
+  each painted star breathes on its own phase, so the sky is alive without ever pulling focus off the
+  board. Edges feather into the page colour; a soft scrim sits under the board.
+- **The camera is yours.** Drag to swing a full 360° around the board, drag vertically for 9°–80° of
+  pitch, pinch or wheel to zoom (clamped near and far). Double-tap, or the ⟳ button, snaps back to the
+  default seat — you can pick and play pieces while the camera is still moving.
 - **Pieces are picked up and tossed, not slid.** Every move is a real parabola: the piece is lifted,
   carried across the board and dropped, with the height and airtime scaled to the distance.
 
