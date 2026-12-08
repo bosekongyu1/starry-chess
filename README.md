@@ -1,13 +1,14 @@
 # Starry Chess
 
-← Index: [game-hub](https://github.com/bosekongyu1/game-hub) · Status: prototype (web) · Platform: Web
+← Index: [game-hub](https://github.com/bosekongyu1/game-hub) · Status: live — v1.5.1 · Platform: Web ·
+[Play](https://bosekongyu1.github.io/starry-chess/)
 
 **3D chess where every piece has its own action timeline — no turns — and chess is only the verb,
 never the goal.**
 
 ![Starry Chess demo](docs/demo.gif)
 
-**[▶ Watch the 84-second demo](docs/demo.mp4)** · [Play in your browser](#run-it) ·
+**[▶ Watch the 88-second demo](docs/demo.mp4)** · [Play in your browser](#run-it) ·
 [How the action order works](#how-it-works) · [MIT](LICENSE)
 
 A single-board chess variant with the full standard rules, rendered in an animated Van Gogh
@@ -19,6 +20,7 @@ No build step, no framework, no CDN — one static folder, 10 languages, runs on
 ![Home screen with the action-order demo](docs/screenshots/demo.png)
 ![Night 1 — gather the stars](docs/screenshots/night.png)
 ![Mid-game, free play](docs/screenshots/game.png)
+![The 4096 px painting, camera tilted up close](docs/screenshots/sky.png)
 ![A capture](docs/screenshots/capture.png)
 ![A night cleared — pick a star sign](docs/screenshots/boons.png)
 ![Settings — quality and sound](docs/screenshots/settings.png)
@@ -83,7 +85,12 @@ node tools/sim-nights.mjs --tries 40
 
 | Night | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| win rate | 100% | 73% | 65% | 63% | 63% |
+| win rate | 100% | 73% | 57% | 60% | 78% |
+
+Numbers from the shipped build — **v1.5.1, commit `1762aed`** — run on the development sandbox
+(3 cores, 4 GB, software WebGL, Node 20.20.2, `--tries 40`). Each figure is the median of five
+separate 40-game runs (200 games per night), taken 2026-12-08 after the campaign's per-night AI
+profile settled; the spread between those five runs was 100 / 70–85 / 53–63 / 53–75 / 63–83.
 
 The harness mirrors `step()` exactly: only pieces whose `nextAt` has come up may act, two actions in
 a row force a hand-over, and acting late pushes your own army back. Simulating with pieces that are
@@ -93,13 +100,19 @@ edit `run.js`; `--fixed` swaps the opponent for an equal-depth, no-noise search 
 reproducible number instead of the in-game one.
 
 The in-game opponent is time-budgeted (90–260 ms per move), so its strength — and therefore these
-rates — move by about ten points between runs and between machines. Read them as a band, not a
-score. Night 3 lands anywhere from 45% to 65% across runs. Night 4 was the flattest of the five while
-its goal was "hold 34" (75–90% over three runs); raising the target to 40 brought it to 63% — mid-pack,
-where a night in the middle of the campaign belongs — and its failures now split evenly between
-getting mated (20 of 40) and running out of runway at dawn (20 of 40) instead of nearly all dawn. The
-40-run set above averages 73% across the five nights, a ramp from 100% down to the low sixties rather
-than a wall.
+rates — move by about ten points between runs and between machines: night 3 alone has landed anywhere
+from 53% to 63% across five runs on the same machine, with the same binary. Read them as a band, not a
+score. What the previous
+table (measured before 1.3.0) said vs. now: night 2 unchanged at 73%, night 3 65% → 57%, night 4
+63% → 60%, night 5 63% → 78%. The nights that moved are the ones whose opponent profile changed the
+most in 1.3.0, when the calm / deep night / eclipse choice started actually reaching the engine
+(search depth, thinking time, noise) instead of being partly ignored — nights 1–3 barely move. The
+nights are still a ramp, not a wall: 100% down through the fifties and sixties, back up at the end
+because night 5 gives you a full court and a mate goal rather than a resource race.
+
+Night 4's failures split evenly between getting mated (21 of 40) and running out of runway at dawn
+(19 of 40), instead of nearly all dawn back when its goal was "hold 34" (75–90% over three runs).
+Raising the target to 40 is what put it mid-pack.
 
 ## Features
 
@@ -114,7 +127,7 @@ than a wall.
 | Attacks / hints | red rings mark squares where the enemy acts again before your piece recovers; the king pulses red while in check |
 | Onboarding | 12 lessons, one mechanic each, playable out of order |
 | Languages | 10 — en, zh, zh-TW, ja, ko, es, fr, de, pt, ru |
-| Presentation | painted sky-dome, parabola piece toss, landing impact with sound and particles, starlight board on a win |
+| Presentation | 4096 px *Starry Night* backdrop whose paint flows along its own brushstrokes, free 360° orbit camera, parabola piece toss, landing impact with sound and particles, starlight board on a win |
 
 ## Checked, not claimed
 
@@ -131,10 +144,12 @@ node tools/sim-nights.mjs          # replays every night against the real engine
 node tools/verify-flows.cjs all    # ending paths: mate, stalemate, resignation, timeout, undo, check, combo
 node tools/verify-closeout.cjs     # close-out six: language, star pass, draw toast, undo entry, night 4
 node tools/verify-pages.cjs        # live Pages: shipped version, 8 audio files, boots, starts a game
+node tools/verify-sky-orbit.cjs    # 4096 px backdrop, brushstroke flow, 360°/pitch/zoom orbit
+node tools/shots.cjs               # the six README stills, re-shot at 2x on the shipped build
 ```
 
 Evidence lives in `docs/verify/` — one representative screenshot per flow plus `flows.jsonl`
-(45 assertions) and `closeout.jsonl` (18). `docs/verify/README.md` maps each claim to its file, and to
+(20 assertions) and `closeout.jsonl` (13). `docs/verify/README.md` maps each claim to its file, and to
 the second of `docs/demo.mp4` where a motion (piece hop, capture shards, double-capture callout, check
 pulse, screen fade) can be watched frame by frame. What the checks cover:
 
@@ -167,7 +182,8 @@ WeChat DevTools (the mini-game port has never been run), and iOS Safari's audio 
 - **Settings** — top-left on the home screen. **Quality**: High (shadows, up to 2x render
   resolution) or Low (no shadows, 1x — for older phones). **Sound**: on/off. Both are remembered;
   the first launch picks Low automatically on small high-DPI phones.
-- **Camera** — drag to orbit, pinch or scroll to zoom, double-tap to reset.
+- **Camera** — drag to swing 360°, drag vertically for 9°–80° of pitch, pinch or scroll to zoom
+  (clamped); double-tap or the `⟳` button snaps back to the default seat.
 
 ## Run it
 
@@ -198,11 +214,13 @@ en-passant, promotion, checkmate, stalemate). The variant lives entirely in `src
 
 ## Tech stack
 
-- **three.js r160** (vendored, no CDN) — procedural pieces, night-sky shader, orbit camera
+- **three.js r160** (vendored, no CDN) — procedural pieces, 4096 px painting layer with a
+  brushstroke-flow shader, orbit camera
 - **JavaScript ES Modules** — no framework, no build step
 - **HTML5 Canvas 2D** — the whole UI layer (HUD, sheets, 10-language text) is drawn on a canvas
 - **WebGL** — board, lighting, shadows, capture effects
-- ~2.7k lines of hand-written source, 660 KB of vendored library, MIT
+- ~9.1k lines of hand-written source (≈190 of them the experimental WeChat layer), 660 KB of
+  vendored library, MIT
 
 ## Project layout
 
@@ -212,12 +230,16 @@ main-web.js         boot + error surface
 src/rules.js        chess rules (positions, legality, results)
 src/ai.js           opponent (action-order search, 4 strengths) + danger hints
 src/run.js          The Night Run: nights, objectives, star signs, respawn rules
+src/lessons.js      12 lessons, one mechanic each
 src/scene3d.js      3D scene: board, pieces, camera, highlights
+src/sky.js          4096 px painting layer: brushstroke flow, star breathing, feathering
 src/fx.js           per-piece capture effects
 src/ui.js           canvas UI + 10-language dictionary
 src/app.js          action-order engine, demo loop, input
 src/plat-browser.js browser platform layer
+assets/             sky-starry-4096.jpg (painting) + sky-flow.jpg (stroke-direction field)
 audio/              ambient + move/capture/win sounds (mp3)
+tools/              build-sky-flow.py, sim-nights.mjs, verify-*.cjs, shots.cjs, demo-capture.cjs
 vendor/             three.js r160
 ```
 
@@ -245,7 +267,7 @@ The first launch follows the browser language; the choice is stored in `localSto
 在梵高《星月夜》的夜空下，用完整国际象棋规则下的一盘变体棋：没有回合制，每枚棋子带着自己的
 行动值，谁先行动由时间轴决定。兵与马频繁行动，后与王稀少。
 
-## 三个创新点
+## 五个不同之处
 
 - **不是轮流走。** 每枚棋子有自己的 `nextAt`，引擎永远推进到最早的那一个；便宜的子动得勤，
   昂贵的子动得慢。
@@ -253,8 +275,13 @@ The first launch follows the browser language; the choice is stored in `localSto
   而不是倒计时。
 - **同一时刻可能有多枚己方棋子就绪。** 选择让谁先动就是全部策略：一次好的击破会把对方全队的
   时序往后推，换回一段连走。
-- **棋盘浮在一整片油画星空里。** 四周是一张《星月夜》式的油画全景——双旋涡、带光晕的星、柏树和
-  山脚的村庄；着色器拿画面本身的明暗当作颜料的起伏重新打光，转动视角时笔触依然立得住。
+- **棋盘浮在一整片真迹里。** 背景是 Wikimedia Commons 上《星月夜》（梵高，1889）的 4096 px 公有领域
+  扫描，不是被拉伸的缩略图，铺满任意屏幕。而且颜料真的在动：笔触方向场是从画本身离线量出来的
+  （`tools/build-sky-flow.py`，随包带一张 50 KB 的 `assets/sky-flow.jpg`），着色器让每一小块颜料沿着
+  **它自己那条笔触**滑动——小弧转得快、大涡旋转得慢、每个区域各有相位，所以整幅画不会像一块布那样
+  平移。画上的每颗星按自己的节律呼吸，边缘羽化进页面底色，棋盘下面压一层柔和暗角。
+- **视角也是你的。** 拖动可以绕棋盘转整整 360°，上下拖动是 9°–80° 的俯仰，双指或滚轮缩放（近远都有
+  钳制）。双击或点 `⟳` 回到默认座位；镜头还在缓动的过程中就能点子和落子。
 - **棋子是被抓起来抛过去的，不是滑过去的。** 每一步都是一条真抛物线：抬起、飞越、落下，
   高度和滞空时间按距离缩放。
 
@@ -273,7 +300,8 @@ The first launch follows the browser language; the choice is stored in `localSto
 
 星象：**彗尾**（每次吃子拉动己方时序）、**长夜**（敌方回气 +1）、**回旋**（兵可以横走一格）、
 **疾蹄**（马回气更快）、**借时**与**静滞**（一次性推动时间轴）。难度「平静 / 深夜 / 月蚀」
-只改对手强度，从不改夜卡上写的那些数字。
+只改对手强度，从不改夜卡上写的那些数字——三档在引擎里是真差别（搜索深度、思考时间、走「只算还行」
+的着法的概率各不同），首页和夜卡上都能选，自由对弈中还能在暂停菜单里中途换档。
 
 **自由对弈。** 标准开局、标准规则、将死获胜，同样使用行动序。
 
@@ -290,7 +318,7 @@ The first launch follows the browser language; the choice is stored in `localSto
 | 提示 | 红圈＝敌方会在你回气前先动的格子；被将时王脚下红环脉冲 |
 | 上手 | 12 课教程，一课一个机制，可跳着上 |
 | 语言 | 10 种：简中、繁中、英、日、韩、西、法、德、葡、俄 |
-| 表现 | 油画天穹、抛子抛物线、落地音画打击、胜利全盘星光 |
+| 表现 | 4096 px 真迹背景（笔触沿自身方向流动）、360° 环绕视角、抛子抛物线、落地音画打击、胜利全盘星光 |
 
 ## 自测证据
 
@@ -307,9 +335,11 @@ node tools/verify-flows.cjs all    # 结束路径：将死、逼和、认输、�
 node tools/verify-closeout.cjs     # 收尾六项：语言、摘星、求和提示、悔棋入口、夜 4 目标
 node tools/verify-pages.cjs        # 线上 Pages：版本号、八条音频、能否启动并开局
 node tools/i18n-shots.cjs          # 10 语 × 3 屏截图，查版面不查键（每语单进程跑，见文件头注释）
+node tools/verify-sky-orbit.cjs    # 4096px 背景、笔触流动、360°/俯仰/缩放环绕
+node tools/shots.cjs               # README 六张图，按线上那一版 2 倍重拍
 ```
 
-证据在 `docs/verify/`：每条主流程一张代表图，加 `flows.jsonl`（45 条断言）与 `closeout.jsonl`（18 条）。
+证据在 `docs/verify/`：每条主流程一张代表图，加 `flows.jsonl`（20 条断言）与 `closeout.jsonl`（13 条）。
 `docs/verify/README.md` 是索引——结论对到文件，也把五个动态项（走子抛物线、吃子碎片、连吃提示、将军
 红脉冲、换屏缓动）对到 `docs/demo.mp4` 的秒数与帧号，可以原地逐帧核对。覆盖范围：首页空白处不会误
 开局、落点 26px 容错、只有选中棋子后才出现落点圆点、战役进度与设置刷新后保留、每种结束都进同一张
@@ -337,7 +367,7 @@ node tools/i18n-shots.cjs          # 10 语 × 3 屏截图，查版面不查键�
 - **悔棋**：顶栏的 `↺` 回到你上一步之前（对手的应招一起撤回）。
 - **设置**：首页左上角。画质 高（阴影 + 最高 2 倍渲染分辨率）/ 低（关阴影、1 倍分辨率，给老手机）；
   音效 开 / 关。两项都记住，首次进入按设备自动选。
-- **视角**：拖动旋转、双指或滚轮缩放、双击复位。
+- **视角**：拖动环绕 360°，上下拖动调 9°–80° 俯仰，双指或滚轮缩放（近远钳制）；双击或点 `⟳` 回到默认座位。
 
 ## 运行
 

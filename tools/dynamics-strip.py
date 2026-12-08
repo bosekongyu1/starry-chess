@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """把演示片里的五个动态项各切四帧，裁到看得清的地方，拼成 docs/verify/30-dynamics.png。
-   时间点按 tools/make-demo.py 的片段顺序算（8fps）：intro 3.0 + home 3.25 + order 11.0 +
-   capture 7.25 + combo 7.0 + check 5.0 + night 11.75 …… 改了片段顺序或时长，这里的 BASE_* 要跟着改。
+   时间点按 tools/make-demo.py 的片段顺序算（8fps）：intro 3.0 + home 2.5 + sky 9.75 +
+   order 10.0 + capture 6.75 + combo 7.0 + check 4.25 + night 11.125 …… 改了片段顺序或时长，
+   这里的 BASE_* 要跟着改（当前对应 1.5.1 版 87.6s 的片子）。
    用法：python3 tools/dynamics-strip.py"""
 import os
 import subprocess
@@ -12,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MP4 = os.path.join(HERE, '..', 'docs', 'demo.mp4')
 OUT = os.path.join(HERE, '..', 'docs', 'verify', '30-dynamics.png')
 
-BASE = {'order': 6.25, 'capture': 17.25, 'combo': 24.5, 'check': 31.5, 'night': 36.5}
+BASE = {'order': 15.25, 'capture': 25.25, 'combo': 32.0, 'check': 39.0, 'night': 43.25}
 
 # 每行：标题 / 片段 / 帧号（相对该片段）/ 裁剪框（看清这个动作的那一块）
 ROWS = [

@@ -15,9 +15,9 @@ FPS = int(next((a for a in sys.argv[1:] if a.isdigit()), 8))
 W, H = 390, 844
 TMP = '/tmp/demo-build'
 
-CLIPS = ['00-home', '01-order', '02-capture', '09-combo', '03-check',
+CLIPS = ['00-home', '10-sky', '01-order', '02-capture', '09-combo', '03-check',
          '04-night', '05-lesson', '06-settings', '07-mate', '08-undo']
-GROUPS = [(1, 2), (3, 4), (5, 6, 7), (8, 9, 10)]  # 四支 GIF 各含哪些片段（序号对应上面的 CLIPS）
+GROUPS = [(1, 2, 3), (4, 5), (6, 7), (8, 9, 10, 11)]  # 四支 GIF 各含哪些片段（序号对应上面的 CLIPS）
 
 
 def font(size, serif=False):
@@ -135,7 +135,7 @@ def main():
     # README 首图：只取首页 + 行动序两段，小一号，免得仓库首页被十几兆的 gif 拖住
     hero = concat([os.path.join(TMP, 'p01.mp4'), os.path.join(TMP, 'p02.mp4')],
                   os.path.join(TMP, 'hero.mp4'))
-    make_gif(hero, os.path.join(OUT, 'demo.gif'), fps=6, width=300)
+    make_gif(hero, os.path.join(OUT, 'demo.gif'), fps=5, width=280)
     print('docs/demo.gif  %.1fs  %.1f MB' % (duration(hero),
                                             os.path.getsize(os.path.join(OUT, 'demo.gif')) / 1e6))
 

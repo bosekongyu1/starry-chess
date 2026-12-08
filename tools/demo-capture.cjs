@@ -20,7 +20,45 @@ const CLIPS = {};
 /* 首页：呼吸镜头 + 行动序演示 */
 CLIPS['00-home'] = async (h) => {
   await h.sub('Starry Chess — a chess variant with no turns, floating in a Van Gogh sky');
-  await h.grab(26);
+  await h.grab(20);
+};
+
+/* 1b) 背景：4096px 真迹 → 笔触沿自身方向流动（4 倍速演示）→ 环绕视角 → 缩放 → 回正 */
+CLIPS['10-sky'] = async (h) => {
+  await h.game();
+  await h.sub('The backdrop is the real 4096 px painting, not a stretched thumbnail');
+  await h.grab(8);
+  /* 沙箱里天空时钟按每帧 0.125s 走，真实约 5 px/s 的位移在 8fps 片子里太细；
+     4 倍速只是把同一个流动快放，形状与方向都不改 */
+  await h.js(() => window.__game.debug.skySpeed(4));
+  await h.sub('Its paint slides along each brushstroke (shown at 4×): small arcs fast, big swirls slow');
+  await h.grab(22);
+  await h.js(() => window.__game.debug.skySpeed(1));
+  await h.sub('The camera is yours — drag to swing a full 360° around the board');
+  await h.p.mouse.move(195, 430);
+  await h.p.mouse.down();
+  for (let i = 1; i <= 26; i++) {
+    await h.p.mouse.move(195 + (210 * i) / 26, 430 + (70 * i) / 26);
+    await h.grab(1);
+  }
+  await h.p.mouse.up();
+  await h.grab(4);
+  const cam = await h.js(() => {
+    const c = window.__game.scene.cam;
+    return { theta: +c.theta.toFixed(2), phi: +c.phi.toFixed(2), r: +c.radius.toFixed(1) };
+  });
+  console.log('  orbit ->', JSON.stringify(cam));
+  await h.sub('Tilt for 9°–80° of pitch, pinch or wheel to zoom, ⟳ snaps back');
+  for (let i = 0; i < 2; i++) { await h.p.mouse.wheel({ deltaY: -120 }); await h.grab(3); }
+  await h.grab(4);
+  const hits = await h.js(() => window.__game.debug.hits());
+  const reset = hits.find((x) => x.id === 'reset');
+  if (reset) {
+    await h.p.mouse.click(reset.x + reset.w / 2, reset.y + reset.h / 2);
+    await h.grab(8);
+  } else {
+    console.log('  WARN: no reset button in hits()');
+  }
 };
 
 /* 1) 选子 → 落点圆点与危险环 → 落子 → 时间轴推进 */
@@ -32,10 +70,10 @@ CLIPS['01-order'] = async (h) => {
   await h.grab(18);
   await h.sub('Tap a piece, then a highlighted square');
   await h.js(() => window.__game.debug.move(12, 28));                   // e2-e4
-  await h.grab(24);
+  await h.grab(20);
   await h.sub('Red rings: squares where the enemy acts again before you recover');
   await h.js(() => window.__game.debug.sel(19));                        // d2 兵，露一次危险环
-  await h.grab(20);
+  await h.grab(16);
   await h.js(() => window.__game.debug.move(19, 35));
   await h.grab(18);
 };
@@ -52,7 +90,7 @@ CLIPS['02-capture'] = async (h) => {
   await h.js(() => window.__game.debug.sel(28));
   await h.grab(12);
   await h.js(() => window.__game.debug.move(28, 35));
-  await h.grab(22);
+  await h.grab(18);
   await h.sub('The fallen piece tips over — and the enemy timeline is pushed back');
   await h.grab(16);
 };
@@ -82,7 +120,7 @@ CLIPS['03-check'] = async (h) => {
   await h.js(() => window.__game.debug.force([
     { t: 'k', c: 'w', sq: 4 }, { t: 'r', c: 'b', sq: 60 }, { t: 'k', c: 'b', sq: 56 },
   ], 0));
-  await h.grab(24);
+  await h.grab(18);
   await h.sub('Every piece has a clock — the rooks keep coming back');
   await h.grab(16);
 };
@@ -98,15 +136,25 @@ CLIPS['04-night'] = async (h) => {
   await h.js(() => window.__game.debug.fadeMs(300));
   await sleep(800);
   await h.sub('Every night says out loud what you have to do');
-  await h.grab(22);
-  await h.js(() => window.__game.debug.press('night:0'));
-  await h.grab(14);
-  await sleep(800);
+  await h.grab(16);
+  /* 点夜卡进棋盘：rAF 关着的时候 ui.buttons() 要等一帧才建好，press 可能点空，
+     所以「点一下、走两帧、再看屏幕」循环到真的进 game；s 还是 null 时调 win() 会抛
+     Cannot read properties of null (reading 'mine')。 */
+  for (let i = 0; i < 8; i++) {
+    const scr = await h.js(() => window.__game.debug.press('night:0'));
+    await h.grab(2);
+    if (scr === 'game' || await h.js(() => window.__game.debug.view().screen) === 'game') break;
+  }
+  await h.grab(10);
+  await h.js(() => { if (window.__game.debug.state().card) window.__game.debug.press('cardOk'); });
+  await h.grab(3);
+  await sleep(600);
+  console.log('  night state hasState=' + await h.js(() => window.__game.debug.state().hasState));
   await h.js(() => { window.__game.debug.pauseAI(true); window.__game.debug.win(); });
   await sleep(1300);
   await h.grab(8);
   await h.sub('Clear it and you pick one of two star signs');
-  await h.grab(18);
+  await h.grab(14);
   await h.js(() => window.__game.debug.press('boon:0'));
   await h.grab(10);
   await sleep(800);
@@ -120,7 +168,7 @@ CLIPS['05-lesson'] = async (h) => {
   await h.js(() => window.__game.debug.hit('home2'));
   await sleep(700);
   await h.js(() => window.__game.debug.hit('lessons'));
-  await h.grab(14);
+  await h.grab(10);
   await sleep(700);
   await h.js(() => window.__game.debug.lesson(2));
   await h.grab(14);
@@ -137,7 +185,7 @@ CLIPS['05-lesson'] = async (h) => {
   if (mv) {
     await h.sub('Tap the glowing piece, then the glowing square');
     await h.js((m) => window.__game.debug.move(m.from, m.to), mv);
-    await h.grab(18);
+    await h.grab(14);
     await sleep(900);
     await h.grab(10);
   }
@@ -149,7 +197,7 @@ CLIPS['06-settings'] = async (h) => {
   await h.js(() => window.__game.debug.hit('home2'));
   await sleep(700);
   await h.js(() => window.__game.debug.hit('opts'));
-  await h.grab(16);
+  await h.grab(12);
   await h.js(() => window.__game.setLang('zh'));
   await h.grab(12);
   await h.js(() => window.__game.setLang('ja'));
@@ -170,7 +218,7 @@ CLIPS['07-mate'] = async (h) => {
   await h.js(() => window.__game.debug.sel(53));
   await h.grab(8);
   await h.js(() => window.__game.debug.move(53, 54, 'q'));
-  await h.grab(16);
+  await h.grab(12);
   await sleep(1600);                       // 1s 停留（真实定时器）
   await h.grab(6);
   await h.sub('Every ending lands on one card: time, moves, captures');
@@ -253,6 +301,7 @@ async function bootPage(b) {
     const { p, errs } = await bootPage(b);
     let n = 0;
     const h = {
+      p,
       js: (fn, ...a) => p.evaluate(fn, ...a),
       sub: (s) => p.evaluate((x) => window.__sub(x), s),
       /* 用 page.screenshot 而不是 canvas.toDataURL：
