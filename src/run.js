@@ -176,7 +176,7 @@ export const NIGHTS = [
     fen: '7r/1p5p/2n5/8/P7/8/6PP/R1BQ3R',
     obj: { type: 'escort', lantern: 'a4', target: 1 },
     ai: 1,
-    bDelay: 2,
+    bDelay: 1.5,   // 黑方起手等一下，先让玩家看懂「提灯能被咬」；2 太松（模拟 93% 胜率）
   },
   {
     id: 'hunt',
@@ -193,7 +193,9 @@ export const NIGHTS = [
       'A dama negra é o único fim desta noite. Tome-a em 15 ações suas.',
       'Чёрный ферзь — единственный исход этой ночи. Возьмите его за 15 действий.',
     ),
-    fen: '2r3k1/3p2p1/2n1q3/1B6/8/8/5PPP/3R2K1',
+    // c3 的白马是「猎人」的支点：它不直接咬 e6 的后，但一步就能跳到 d5/e4 封住后的退路。
+    // 没有它时，玩家只剩车象两枚长子，后几乎无法被围住（模拟胜率 25%）。
+    fen: '2r3k1/3p2p1/2n1q3/1B6/8/2N5/5PPP/3R2K1',
     obj: { type: 'hunt', target: 'q', limitMine: 15 },
     ai: 2,
   },

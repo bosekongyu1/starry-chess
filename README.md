@@ -56,6 +56,32 @@ changes the opponent's strength, never the numbers written on the night card.
 
 **Free play.** Standard start position, standard rules, checkmate wins. Same action order.
 
+### Balance
+
+`tools/sim-nights.mjs` plays each night against the real engine and the real per-night AI profile,
+with a white policy that plays *the objective* (push the lantern, guard it, take the queen) rather
+than a generic search:
+
+```
+node tools/sim-nights.mjs --tries 30
+```
+
+| Night | 1 | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- | --- |
+| win rate | 100% | 75% | 60% | 83% | 57% |
+
+The harness mirrors `step()` exactly: only pieces whose `nextAt` has come up may act, two actions in
+a row force a hand-over, and acting late pushes your own army back. Simulating with pieces that are
+not ready yet hands white free tempo and reports every night as easy — that is the number to
+distrust. `--fen 3=<FEN>` / `--limit 3=18` / `--target 4=40` / `--delay 2=2` test a change before you
+edit `run.js`; `--fixed` swaps the opponent for an equal-depth, no-noise search when you want a
+reproducible number instead of the in-game one.
+
+The in-game opponent is time-budgeted (90–260 ms per move), so its strength — and therefore these
+rates — move by about ten points between runs and between machines. Read them as a band, not a
+score: the ramp is 100 / 75 / 60 / 83 / 57 on a quiet machine, and night 4 is the flattest of the
+five because surviving is easier to play than attacking.
+
 ## How to play
 
 1. Tap a glowing piece, then a glowing square. Every legal move is a standard chess move.
