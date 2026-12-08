@@ -7,7 +7,7 @@ never the goal.**
 
 ![Starry Chess demo](docs/demo.gif)
 
-**[▶ Watch the 76-second demo](docs/demo.mp4)** · [Play in your browser](#run-it) ·
+**[▶ Watch the 84-second demo](docs/demo.mp4)** · [Play in your browser](#run-it) ·
 [How the action order works](#how-it-works) · [MIT](LICENSE)
 
 A single-board chess variant with the full standard rules, rendered in an animated Van Gogh
@@ -49,7 +49,7 @@ rule. Lose and you replay that night with what you already own.
 | 1 · Gathering | no kings, pawns and knights only | take 2 of 3 stars before black does |
 | 2 · The Lantern | a pawn to escort, no kings | walk the lantern pawn to the far rank; if it falls, the night goes out |
 | 3 · The Hunt | black queen + defenders | capture the queen within 15 of your actions |
-| 4 · Night Watch | you are down material | survive to action value 34; black spawns a pawn every 8 |
+| 4 · Night Watch | you are down material | survive to action value 40; black spawns a pawn every 8 |
 | 5 · Eclipse | full black court | mate within 20 of your actions; a fallen black piece revives every 8 |
 
 Star signs: **Comet Tail** (captures pull your army forward), **Long Night** (enemy recovery +1),
@@ -71,7 +71,7 @@ node tools/sim-nights.mjs --tries 40
 
 | Night | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| win rate | 100% | 70% | 63% | 75% | 70% |
+| win rate | 100% | 73% | 65% | 63% | 63% |
 
 The harness mirrors `step()` exactly: only pieces whose `nextAt` has come up may act, two actions in
 a row force a hand-over, and acting late pushes your own army back. Simulating with pieces that are
@@ -82,9 +82,12 @@ reproducible number instead of the in-game one.
 
 The in-game opponent is time-budgeted (90–260 ms per move), so its strength — and therefore these
 rates — move by about ten points between runs and between machines. Read them as a band, not a
-score. Two runs of the same code, `--tries 40` then `--tries 20`: night 3 lands anywhere from 45% to
-63%, night 4 from 75% to 90%, and night 4 is the flattest of the five because surviving is easier to
-play than attacking. The 40-run set above averages 76% across the five nights.
+score. Night 3 lands anywhere from 45% to 65% across runs. Night 4 was the flattest of the five while
+its goal was "hold 34" (75–90% over three runs); raising the target to 40 brought it to 63% — mid-pack,
+where a night in the middle of the campaign belongs — and its failures now split evenly between
+getting mated (20 of 40) and running out of runway at dawn (20 of 40) instead of nearly all dawn. The
+40-run set above averages 73% across the five nights, a ramp from 100% down to the low sixties rather
+than a wall.
 
 ## Features
 
@@ -109,20 +112,25 @@ so the checks step the simulation frame by frame instead of waiting in real time
 
 ```bash
 node tools/verify-fixes.cjs        # 14/14 PASS — UI, input, save/resume, per-night setup
-node tools/test-i18n.mjs           # 10 languages × 120 keys, no missing or stray strings
+node tools/test-i18n.mjs           # 10 languages × 124 keys, no missing or stray strings
 node tools/test-rules.mjs          # rules: castling, en passant, promotion, repetition, 50-move
 node tools/test-objectives.mjs     # five nights: each goal fires and each failure reason is named
 node tools/sim-nights.mjs          # replays every night against the real engine (balance table above)
 node tools/verify-flows.cjs all    # ending paths: mate, stalemate, resignation, timeout, undo, check, combo
+node tools/verify-closeout.cjs     # close-out six: language, star pass, draw toast, undo entry, night 4
+node tools/verify-pages.cjs        # live Pages: shipped version, 8 audio files, boots, starts a game
 ```
 
-Evidence lives in `docs/verify/` (screenshots + `flows.jsonl`). What the checks cover:
+Evidence lives in `docs/verify/` — one representative screenshot per flow plus `flows.jsonl`
+(45 assertions) and `closeout.jsonl` (18). `docs/verify/README.md` maps each claim to its file, and to
+the second of `docs/demo.mp4` where a motion (piece hop, capture shards, double-capture callout, check
+pulse, screen fade) can be watched frame by frame. What the checks cover:
 
 | Check | Evidence |
 | --- | --- |
 | Tapping empty space on the home screen never starts a game | `verify-fixes` |
 | A tap within 26 px of a legal square still lands (thumb-sized tolerance) | `verify-fixes` |
-| Landing dots only appear on legal squares, and only after a piece is selected | `verify-fixes`, `docs/verify/*.png` |
+| Landing dots only appear on legal squares, and only after a piece is selected | `verify-fixes`, `docs/verify/02-move-dots.png` |
 | Expedition progress, star signs and settings survive a reload | `verify-fixes` |
 | Every ending reaches a result card with time / moves / captures | `verify-flows` |
 | One-second board hold before the result card, no snap | `verify-flows` (camera + hold timings) |
@@ -248,7 +256,7 @@ The first launch follows the browser language; the choice is stored in `localSto
 | 1 · 摘星 | 无王，只剩兵与马 | 抢在对手之前摘到三颗星中的两颗 |
 | 2 · 护灯 | 无王，一枚兵要护送 | 把提灯兵送到对面底线；它被吃，这一夜就灭了 |
 | 3 · 猎后 | 黑后带护卫 | 在自己的 15 次行动之内吃掉黑后 |
-| 4 · 守夜 | 你子力吃亏 | 撑到行动值 34；黑方每 8 个行动值补一枚兵 |
+| 4 · 守夜 | 你子力吃亏 | 撑到行动值 40；黑方每 8 个行动值补一枚兵 |
 | 5 · 月蚀 | 黑方全员在场 | 在自己的 20 次行动之内将死；黑方每 8 个行动值复活一枚倒下的子 |
 
 星象：**彗尾**（每次吃子拉动己方时序）、**长夜**（敌方回气 +1）、**回旋**（兵可以横走一格）、
@@ -279,22 +287,29 @@ The first launch follows the browser language; the choice is stored in `localSto
 
 ```bash
 node tools/verify-fixes.cjs        # 14/14 PASS：界面、输入、存档续玩、逐夜配置
-node tools/test-i18n.mjs           # 10 语 × 120 键，无缺失、无残留英文
+node tools/test-i18n.mjs           # 10 语 × 124 键，无缺失、无残留英文
 node tools/test-rules.mjs          # 规则：王车易位、吃过路兵、升变、三次重复、五十步
 node tools/test-objectives.mjs     # 五夜：每个目标都会触发，每种失败原因都有名字
 node tools/sim-nights.mjs          # 用真实引擎逐夜重放（见上表胜率）
 node tools/verify-flows.cjs all    # 结束路径：将死、逼和、认输、超时、悔棋、将军、连吃
+node tools/verify-closeout.cjs     # 收尾六项：语言、摘星、求和提示、悔棋入口、夜 4 目标
+node tools/verify-pages.cjs        # 线上 Pages：版本号、八条音频、能否启动并开局
 node tools/i18n-shots.cjs          # 10 语 × 3 屏截图，查版面不查键（每语单进程跑，见文件头注释）
 ```
 
-证据在 `docs/verify/`（截图 + `flows.jsonl`）。覆盖范围：首页空白处不会误开局、落点 26px 容错、
-只有选中棋子后才出现落点圆点、战役进度与设置刷新后保留、每种结束都进同一张带账结算卡、结算前
-停留 1 秒、悔棋连对手应手一起回滚、全程无 console 报错。
+证据在 `docs/verify/`：每条主流程一张代表图，加 `flows.jsonl`（45 条断言）与 `closeout.jsonl`（18 条）。
+`docs/verify/README.md` 是索引——结论对到文件，也把五个动态项（走子抛物线、吃子碎片、连吃提示、将军
+红脉冲、换屏缓动）对到 `docs/demo.mp4` 的秒数与帧号，可以原地逐帧核对。覆盖范围：首页空白处不会误
+开局、落点 26px 容错、只有选中棋子后才出现落点圆点、战役进度与设置刷新后保留、每种结束都进同一张
+带账结算卡、结算前停留 1 秒、悔棋连对手应手一起回滚、求和被拒有明确一句提示、兵两格越过星也算摘到、
+全程无 console 报错。
 
-`docs/verify/i18n/` 是十种语言各三张真机尺寸截图（390×844 的夜卡 / 通关结算卡 / 设置页）。查的是
-最长的那几种文案（德语复合词、俄语名词变格、日文与繁中长句）有没有被截断、按钮有没有被挤出屏幕——
-逐语打开看过，十种语言都没有溢出。注意每语必须单独起一个进程：同一个浏览器连着开三页之后
-渲染进程会被系统回收，`evaluate` 报 `Execution context was destroyed`，那是沙箱内存问题不是应用报错。
+十语版面走查（en / zh / zh-TW / ja / ko / es / fr / de / pt / ru × 夜卡 / 通关结算卡 / 设置页，390×844）
+逐语单独起进程打开看过：德语复合词、俄语变格、日文与繁中长句都没有溢出、没有把按钮挤出屏幕。那 30 张
+截图不进仓库（本地留在 `/workspace/media/verify-archive/i18n/`，`tools/i18n-shots.cjs` 随时重拍），
+键与文案由 `tools/test-i18n.mjs`（10 语 × 124 键）继续守着。注意每语必须单独起一个进程：同一个浏览器
+连着开三页之后渲染进程会被系统回收，`evaluate` 报 `Execution context was destroyed`，那是沙箱内存
+问题不是应用报错。
 
 沙箱测不了的：真机帧率（只有软件渲染）、微信开发者工具（小游戏端从未跑过）、iOS Safari 的音频解锁。
 

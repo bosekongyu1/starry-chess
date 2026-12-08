@@ -156,12 +156,65 @@ export function start(platform) {
   };
 
   /* ---------- 语言 ---------- */
-  const savedLang = platform.storage.get('starry3d.lang', null);
-  ui.setLang(savedLang || normalizeLocale(platform.language()));
+  /* 语言必须在刷新之后还认得出来。localStorage 在某些环境下会抛异常、被清空或被第三方
+     iframe 隔离，所以读的时候走一条链兜底：storage → sessionStorage → cookie → URL(?lang=)
+     → 浏览器语言；用户选定之后四处都写一遍，下次刷新谁还在就用谁。 */
+  const LANG_KEY = 'starry3d.lang';
+
+  function cookieGet(name) {
+    try {
+      if (typeof document === 'undefined' || !document.cookie) return null;
+      const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : null;
+    } catch (e) { return null; }
+  }
+  function cookieSet(name, val) {
+    try {
+      if (typeof document === 'undefined') return;
+      document.cookie = name + '=' + encodeURIComponent(val) + '; path=/; max-age=31536000; SameSite=Lax';
+    } catch (e) { /* 隐私模式下写不了 cookie 也不影响游戏 */ }
+  }
+  function sessionGet(key) {
+    try { return typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(key); } catch (e) { return null; }
+  }
+  function sessionSet(key, val) {
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(key, val); } catch (e) { /* 忽略 */ }
+  }
+  function queryLang() {
+    try {
+      /* 注意：本文件里的 history 是悔棋快照数组，浏览器历史要显式走 window.history */
+      if (typeof window === 'undefined' || !window.location || !window.location.search) return null;
+      return new URLSearchParams(window.location.search).get('lang');
+    } catch (e) { return null; }
+  }
+  /* 把语言留在地址栏里：storage 被清掉（隐私模式 / 隔离 iframe）时，刷新仍然认得出 */
+  function urlLang(id) {
+    try {
+      if (typeof window === 'undefined' || !window.location || !window.history || !window.history.replaceState) return;
+      const u = new URL(window.location.href);
+      if (u.searchParams.get('lang') === id) return;
+      u.searchParams.set('lang', id);
+      window.history.replaceState(null, '', u.toString());
+      return u.toString();
+    } catch (e) { /* file:// 下 replaceState 可能受限，忽略 */ }
+  }
+  function writeLang(id) {
+    platform.storage.set(LANG_KEY, id);
+    sessionSet(LANG_KEY, id);
+    cookieSet(LANG_KEY, id);
+    urlLang(id);
+  }
+
+  const savedLang = platform.storage.get(LANG_KEY, null)
+    || sessionGet(LANG_KEY)
+    || cookieGet(LANG_KEY)
+    || queryLang();
+  ui.setLang(savedLang ? normalizeLocale(savedLang) : normalizeLocale(platform.language()));
+  writeLang(ui.lang);            // 启动即回写：以前只有「用户主动选」才写，存档一丢就永远回浏览器语言
 
   function setLang(id) {
     ui.setLang(id);
-    platform.storage.set('starry3d.lang', ui.lang);
+    writeLang(ui.lang);
   }
 
   /* ---------- 对局状态 ---------- */
@@ -201,8 +254,9 @@ export function start(platform) {
   /* 场景切换：先压暗、在中间那一刻换场、再亮回来，共 300ms。
      以前是硬切，眼睛会「跳」一下。 */
   let fade = null;
+  let fadeDur = 300;           // 默认 300ms；录制演示片时用 debug.fadeMs() 放慢，好让逐帧截图抓得到中间态
   function switchScreen(fn, dur) {
-    const d = dur || 300;
+    const d = dur || fadeDur;
     if (fade) return;                       // 正在切就忽略连点
     fade = { t0: platform.now(), dur: d };
     setTimeout(() => { try { fn(); } catch (e) { /* 切场失败不影响主循环 */ } }, d / 2);
@@ -1026,6 +1080,11 @@ export function start(platform) {
       }
       // 星星与计分同一个瞬间：落地才摘星，落地才加计数
       if (run) {
+        // 顺手带走的星（兵两格的中转格、滑子扫过的格）给一声脆响，不然只会看到计数莫名 +1
+        if (info.starPassed && info.starPassed.length) {
+          platform.audio.play('check');
+          platform.vibrate(8);
+        }
         scene.setStars(s.obj);
         refreshNight();
       }
@@ -1633,7 +1692,7 @@ export function start(platform) {
     menuOpen = false;
     view.menu = false;
     if (run) {
-      view.toast = { kind: 'noDraw', until: platform.now() + 2000 };
+      view.toast = { kind: 'noDraw', until: platform.now() + 2200 };
       resumeClock();
       return;
     }
@@ -1646,7 +1705,7 @@ export function start(platform) {
       endGame();
       return;
     }
-    view.toast = { kind: 'drawNo', until: platform.now() + 2000 };
+    view.toast = { kind: 'drawNo', until: platform.now() + 2400 };
     platform.audio.play('slam');
     resumeClock();
   }
@@ -1702,7 +1761,12 @@ export function start(platform) {
       view.toast = { kind: audioPrefs.muted ? 'muted' : 'unmuted', until: platform.now() + 1400 };
       return;
     }
-    if (id === 'undo') { undo(); return; }
+    if (id === 'undo') {
+      /* 暂停菜单里也有悔棋：先把弹层收起来，否则 undo() 会因为 menuOpen 直接返回 */
+      if (view.menu || menuOpen) { menuOpen = false; view.menu = false; }
+      undo();
+      return;
+    }
     if (id === 'start') { switchScreen(() => (run ? openNights() : startRun(1))); return; }
     if (id === 'free') { switchScreen(newGame); return; }
     if (id === 'cardOk') { beginNight(); return; }
@@ -1823,6 +1887,8 @@ export function start(platform) {
     view.readyCount = readyIds.size;
     view.canMove = readyIds.size;
     view.canUndo = history.length > 0 && !promoOpen && !menuOpen && !lesson;
+    /* 暂停菜单里的悔棋入口：菜单开着的时候 canUndo 必然是 false，单独给一个字段 */
+    view.canUndoMenu = history.length > 0 && !lesson && !view.result;
     view.canDraw = !!s && !lesson && !run && view.screen === 'game' && !view.result && phase !== 'over';
     view.inRun = !!run && view.screen === 'game';
     view.inCheck = view.screen === 'game' ? checkCache : false;
@@ -1850,7 +1916,7 @@ export function start(platform) {
   platform.raf(frame);
 
   return {
-    newGame, scene, platform, fx,
+    newGame, scene, platform, fx, ui,
     setLang, setQuality, setSound, undo,
     // 仅用于自动化截图/验收：直接呈现某个弹层
     debug: {
@@ -1897,6 +1963,7 @@ export function start(platform) {
         for (let i = 0; i < k; i++) { prev += dt * 1000; stepFrame(dt); }
         return k;
       },
+      fadeMs: (ms) => { fadeDur = ms > 0 ? ms : 300; return fadeDur; },
       startRun: (d) => { startRun(d == null ? 1 : d); return { run, spec }; },
       run: () => run,
       spec: () => spec,

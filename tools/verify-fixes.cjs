@@ -7,12 +7,16 @@ const puppeteer = require(process.env.PUPPETEER || '/tmp/pp/node_modules/puppete
 
 const URL = process.env.SHOT_URL || 'http://127.0.0.1:3000/';
 const OUT = path.join(__dirname, '..', 'docs', 'verify');
+/* 仓库里只留每流程一张代表图，其余机位写到 /tmp（需要时自己去看），免得 docs/verify 越跑越胖 */
+const KEEP = new Set(['01-home', '02-move-dots', '03-menu']);
+const SCRATCH = '/tmp/verify-shots';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rows = [];
 const ok = (id, pass, note) => { rows.push({ id, pass, note }); console.log((pass ? 'PASS ' : 'FAIL ') + id + '  ' + note); };
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
+  fs.mkdirSync(SCRATCH, { recursive: true });
   const b = await puppeteer.launch({
     executablePath: process.env.CHROME || '/usr/bin/chromium',
     headless: 'new',
@@ -22,7 +26,9 @@ const ok = (id, pass, note) => { rows.push({ id, pass, note }); console.log((pas
   await p.setViewport({ width: 430, height: 900, deviceScaleFactor: 1 });
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  const shot = (name) => p.screenshot({ path: path.join(OUT, name + '.png') });
+  const shot = (name) => p.screenshot({
+    path: path.join(KEEP.has(name) ? OUT : SCRATCH, name + '.png'),
+  });
   const G = (fn, ...a) => p.evaluate(fn, ...a);
 
   async function boot() {
@@ -104,8 +110,12 @@ const ok = (id, pass, note) => { rows.push({ id, pass, note }); console.log((pas
   const n1 = await G(() => window.__game.debug.pieces());
   ok('09a 第 1 夜入局', n1.length > 0, 'pieces=' + n1.length);
   await G(() => window.__game.debug.win());
-  await sleep(1600);
-  const clearCard = await G(() => window.__game.debug.card());
+  let clearCard = null;
+  for (let i = 0; i < 24; i++) {
+    await sleep(300);
+    clearCard = await G(() => window.__game.debug.card());
+    if (clearCard && clearCard.stat) break;
+  }
   await shot('06-clear-card');
   ok('02c 夜卡带用时/步数/吃子', !!(clearCard && clearCard.stat),
     JSON.stringify(clearCard && clearCard.stat));
@@ -189,8 +199,12 @@ const ok = (id, pass, note) => { rows.push({ id, pass, note }); console.log((pas
   await sleep(500);
   await p.mouse.click(cap.x, cap.y);
   for (let i = 0; i < 4; i++) { await sleep(150); await shot('09-capture-f' + i); }
-  await sleep(900);
-  const after2 = await G(() => ({ tally: window.__game.debug.view().tally, snd: window.__snd }));
+  let after2 = null;
+  for (let i = 0; i < 16; i++) {
+    await sleep(250);
+    after2 = await G(() => ({ tally: window.__game.debug.view().tally, snd: window.__snd }));
+    if (after2.tally.w === 1) break;
+  }
   ok('06 吃子：落地 + 音效同帧', after2.tally.w === 1 && after2.snd.includes('capture'),
     'tally=' + JSON.stringify(after2.tally) + ' 音效序列=' + after2.snd.join(','));
 

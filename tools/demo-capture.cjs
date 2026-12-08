@@ -58,6 +58,24 @@ CLIPS['02-capture'] = async (h) => {
 };
 
 /* 3) 将军：红环 + 王脉冲 */
+/* 2b) 连吃：连续两手吃子 → 画面正中跳出「连吃 ×2」 */
+CLIPS['09-combo'] = async (h) => {
+  await h.sub('Take twice in a row and the board calls it out');
+  await h.game();
+  await h.js(() => window.__game.debug.force([
+    { t: 'r', c: 'w', sq: 32 }, { t: 'k', c: 'w', sq: 4 },
+    { t: 'p', c: 'b', sq: 33 }, { t: 'p', c: 'b', sq: 41 },
+    { t: 'k', c: 'b', sq: 62 },
+  ], 0));
+  await h.grab(8);
+  await h.js(() => window.__game.debug.move(32, 33));      // 车 a5 吃 b5 兵
+  await h.grab(20);
+  await h.js(() => window.__game.debug.move(33, 41));      // 车 b5 再吃 b6 兵
+  await h.grab(14);
+  await h.sub('Two in a row — streak, chime and the enemy timeline both react');
+  await h.grab(14);
+};
+
 CLIPS['03-check'] = async (h) => {
   await h.sub('Check: the king pulses red and the threat is on the board');
   await h.game();
@@ -72,8 +90,12 @@ CLIPS['03-check'] = async (h) => {
 /* 4) 战役：夜晚列表 → 进夜 → 通关夜卡 → 星象二选一 */
 CLIPS['04-night'] = async (h) => {
   await h.sub('Expedition: five nights, each with a goal that is not checkmate');
+  /* 换屏压暗只有 300ms，按真实时间推进：逐帧截图一帧就要 2-4s，抓不到中间态。
+     录制时把遮罩放慢到 20s（等于 6 倍慢动作），片子里就看得到「压暗 → 换场 → 亮回来」。 */
+  await h.js(() => window.__game.debug.fadeMs(20000));
   await h.js(() => window.__game.debug.hit('start'));
   await h.grab(10);
+  await h.js(() => window.__game.debug.fadeMs(300));
   await sleep(800);
   await h.sub('Every night says out loud what you have to do');
   await h.grab(22);

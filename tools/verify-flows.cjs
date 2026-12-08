@@ -9,6 +9,9 @@ const puppeteer = require(process.env.PUPPETEER || '/tmp/pp/node_modules/puppete
 
 const URL = process.env.SHOT_URL || 'http://127.0.0.1:3000/';
 const OUT = path.join(__dirname, '..', 'docs', 'verify');
+/* 仓库只留每流程一张代表图；多机位的（夜晚列表两种镜头、换屏中转帧）写到 /tmp */
+const DROP = new Set(['22-nights-list', '23-screen-switch']);
+const SCRATCH = '/tmp/verify-shots';
 const ARG = process.argv[2] || '';
 const ONLY = ARG === 'all' ? '' : ARG;      // node tools/verify-flows.cjs all = 全跑
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -137,10 +140,15 @@ SECTIONS.run = async (h) => {
   await h.G(() => window.__game.debug.win());
   await h.until(() => window.__game.debug.card());
   await h.frames(3);
-  await h.G(() => window.__game.debug.press('nights'));
-  await h.frames(5);
-  await sleep(600);
-  const screen = await h.G(() => window.__game.debug.view().screen);
+  /* 换屏那 300ms 里 switchScreen 会吞掉点击（防连点），所以重按到真的换过去为止 */
+  let screen = 'game';
+  for (let i = 0; i < 6; i++) {
+    await h.G(() => window.__game.debug.press('nights'));
+    await h.frames(3);
+    await sleep(500);
+    screen = await h.G(() => window.__game.debug.view().screen);
+    if (screen === 'nights') break;
+  }
   await h.shot('22-nights-list');
   ok('14f 通关夜卡可回夜晚列表', screen === 'nights', 'screen=' + screen);
   const saved = await h.G(() => localStorage.getItem('starry3d.run'));
@@ -291,6 +299,7 @@ SECTIONS.combo = async (h) => {
 /* ---------- 运行器 ---------- */
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
+  fs.mkdirSync(SCRATCH, { recursive: true });
   const launch = () => puppeteer.launch({
     executablePath: process.env.CHROME || '/usr/bin/chromium',
     headless: 'new',
@@ -307,7 +316,9 @@ SECTIONS.combo = async (h) => {
   const h = {
     G,
     frames: (n, dt = 1 / 30) => G((n2, dt2) => window.__game.debug.step(dt2, n2), n, dt),
-    shot: (name) => page.screenshot({ path: path.join(OUT, name + '.png') }),
+    shot: (name) => page.screenshot({
+      path: path.join(DROP.has(name) ? SCRATCH : OUT, name + '.png'),
+    }),
     async boot() {
       for (let i = 0; i < 26; i++) {
         if (await G(() => !!(window.__game && window.__game.debug))) return true;
@@ -350,6 +361,8 @@ SECTIONS.combo = async (h) => {
   };
 
   const names = ONLY ? [ONLY] : Object.keys(SECTIONS);
+  /* 一次跑全量就重写 flows.jsonl：只留本次结果，不叠历史 */
+  if (!ONLY) fs.writeFileSync(path.join(OUT, 'flows.jsonl'), '');
   for (const name of names) {
     /* 软件渲染偶尔会把整个 WebGL 上下文打崩（Execution context destroyed），
        段与段之间本来就互不依赖，所以整段重来一次即可；失败的尝试不计入结果。 */

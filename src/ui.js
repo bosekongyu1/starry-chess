@@ -1215,6 +1215,52 @@ const EXTRA6 = {
 };
 for (const id of Object.keys(EXTRA6)) Object.assign(L[id], EXTRA6[id]);
 
+/* 第七批词条：顶栏图标的文字标注（回正 / 悔棋）、暂停菜单里的悔棋、
+   以及「悔棋回滚到哪」这一句说明 */
+const EXTRA7 = {
+  en: {
+    undoBtn: 'Undo', undoHint: 'Back to before your last action — the reply it caused is rolled back too',
+    camResetBtn: 'View', menuBtn: 'Menu',
+  },
+  zh: {
+    undoBtn: '悔棋', undoHint: '回到你上一步行动之前，对手之后的应手一起回滚',
+    camResetBtn: '回正', menuBtn: '菜单',
+  },
+  'zh-TW': {
+    undoBtn: '悔棋', undoHint: '回到你上一步行動之前，對手之後的應手一起回滾',
+    camResetBtn: '回正', menuBtn: '選單',
+  },
+  ja: {
+    undoBtn: '待った', undoHint: '自分の直前の行動の前に戻る。相手の応手も一緒に戻ります',
+    camResetBtn: '視点', menuBtn: 'メニュー',
+  },
+  ko: {
+    undoBtn: '무르기', undoHint: '내 직전 행동 이전으로 돌아갑니다. 상대의 응수도 함께 취소됩니다',
+    camResetBtn: '시점', menuBtn: '메뉴',
+  },
+  es: {
+    undoBtn: 'Deshacer', undoHint: 'Vuelve a antes de tu última acción: también se deshace la respuesta',
+    camResetBtn: 'Centro', menuBtn: 'Menú',
+  },
+  fr: {
+    undoBtn: 'Annuler', undoHint: 'Revient avant votre dernière action : la réponse est annulée aussi',
+    camResetBtn: 'Vue', menuBtn: 'Menu',
+  },
+  de: {
+    undoBtn: 'Zurück', undoHint: 'Zurück vor deine letzte Aktion – die Antwort wird mit zurückgenommen',
+    camResetBtn: 'Mitte', menuBtn: 'Menü',
+  },
+  pt: {
+    undoBtn: 'Desfazer', undoHint: 'Volta a antes da sua última ação: a resposta também é desfeita',
+    camResetBtn: 'Centro', menuBtn: 'Menu',
+  },
+  ru: {
+    undoBtn: 'Отменить', undoHint: 'Возврат к моменту до вашего действия: ответ соперника тоже отменяется',
+    camResetBtn: 'Центр', menuBtn: 'Меню',
+  },
+};
+for (const id of Object.keys(EXTRA7)) Object.assign(L[id], EXTRA7[id]);
+
 
 
 
@@ -1233,6 +1279,7 @@ export function normalizeLocale(raw) {
 export function createUI(platform) {
   const ctx = platform.ctx;
   let lang = 'en';
+  let paintedToast = null;
   const hits = [];
 
   const T = () => L[lang] || L.en;
@@ -1640,9 +1687,13 @@ export function createUI(platform) {
       text(v.demo ? T().demoHint : T().sub, col.x + 54, safe.top + 43, { size: 9.5, color: DIM, spacing: 0.6 });
     }
 
-    text('⟳', col.x + col.w - 20, safe.top + 30, { size: 18, color: CREAM, align: 'right', baseline: 'middle', alpha: 0.85 });
+    /* 顶栏右角：每个图标下面挂一行小字，说明它到底是什么。
+       以前 ⟳（回正视角）和 ↺（悔棋）只差一个弯的方向，玩家分不清哪个是悔棋。 */
+    text('⟳', col.x + col.w - 20, safe.top + 26, { size: 18, color: CREAM, align: 'right', baseline: 'middle', alpha: 0.85 });
+    text(T().camResetBtn, col.x + col.w - 20, safe.top + 42, { size: 8.5, color: DIM, align: 'right', baseline: 'middle', spacing: 0.4 });
     hits.push({ id: 'reset', x: col.x + col.w - 54, y: safe.top + 6, w: 44, h: 44 });
-    text('≡', col.x + col.w - 62, safe.top + 30, { size: 17, color: CREAM, align: 'right', baseline: 'middle', alpha: 0.85 });
+    text('≡', col.x + col.w - 62, safe.top + 26, { size: 17, color: CREAM, align: 'right', baseline: 'middle', alpha: 0.85 });
+    text(T().menuBtn, col.x + col.w - 62, safe.top + 42, { size: 8.5, color: DIM, align: 'right', baseline: 'middle', spacing: 0.4 });
     hits.push({ id: 'menu', x: col.x + col.w - 98, y: safe.top + 6, w: 44, h: 44 });
 
     // 静音：一键闭嘴，不动设置里的音量
@@ -1663,11 +1714,15 @@ export function createUI(platform) {
     }
     hits.push({ id: 'mute', x: mx - 16, y: safe.top + 8, w: 32, h: 40 });
 
-    // 悔棋：回到自己上一次行动之前
+    // 悔棋：回到自己上一次行动之前（对手之后的应手一起回滚）
     const canUndo = !!v.canUndo && !v.result && !v.menu && !v.promo;
-    text('↺', col.x + col.w - 106, safe.top + 29, {
-      size: 19, color: canUndo ? CREAM : DIM, align: 'right', baseline: 'middle',
-      alpha: canUndo ? 0.9 : 0.3,
+    text('↺', col.x + col.w - 106, safe.top + 26, {
+      size: 19, color: canUndo ? GOLD : DIM, align: 'right', baseline: 'middle',
+      alpha: canUndo ? 0.95 : 0.3,
+    });
+    text(T().undoBtn, col.x + col.w - 106, safe.top + 42, {
+      size: 8.5, color: canUndo ? GOLD : DIM, align: 'right', baseline: 'middle',
+      alpha: canUndo ? 0.9 : 0.3, spacing: 0.4,
     });
     if (canUndo) hits.push({ id: 'undo', x: col.x + col.w - 142, y: safe.top + 6, w: 44, h: 44 });
 
@@ -1724,6 +1779,38 @@ export function createUI(platform) {
       ctx.globalAlpha = Math.max(0, Math.min(1, a));
       text(T().combo + ' ×' + v.combo.n, w / 2, h * 0.44, {
         size: 30, align: 'center', baseline: 'middle', color: GOLD, serif: true, weight: '700', shadow: 12,
+      });
+      ctx.restore();
+    }
+
+    /* 求和回话：答应就进和棋结算，拒绝也必须有明确一句 —— 不许点完静默关菜单。
+       放在画面中部，不受「轮到你 / 黑方行动」那几行 HUD 的显示条件影响。 */
+    if (v.toast && (v.toast.kind === 'drawNo' || v.toast.kind === 'noDraw') && platform.now() < (v.toast.until || 0)) {
+      paintedToast = v.toast.kind;
+      const left = v.toast.until - platform.now();
+      const total = v.toast.kind === 'drawNo' ? 2400 : 2200;
+      const k = 1 - left / total;
+      const a = k < 0.12 ? k / 0.12 : k > 0.76 ? (1 - k) / 0.24 : 1;
+      const msg = v.toast.kind === 'drawNo' ? T().drawNo : T().noDraw;
+      const lines = wrap(msg, Math.min(col.w - 56, 360), 12.5, '600').slice(0, 2);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, a));
+      const tw = Math.max(...lines.map((ln) => measure(ln, 12.5, '600'))) + 34;
+      const th = 24 + lines.length * 17;
+      const ty = h * 0.5 - th / 2;
+      roundRect(w / 2 - tw / 2, ty, tw, th, 12);
+      ctx.fillStyle = 'rgba(10,16,34,0.82)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(232,197,122,0.55)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, a));
+      lines.forEach((ln, i) => {
+        text(ln, w / 2, ty + 21 + i * 17, {
+          size: 12.5, align: 'center', baseline: 'middle', color: CREAM, weight: '600', shadow: 6,
+        });
       });
       ctx.restore();
     }
@@ -2162,7 +2249,9 @@ export function createUI(platform) {
     // 自由对弈才有「求和 / 认输」；远征里认输 = 放弃这一夜，和棋不存在
     const canDraw = !!v.canDraw;
     const canResign = !v.lesson;
-    const { py, panelH } = sheet(w, h, cw, canDraw ? 470 : (v.inRun ? 462 : (canResign ? 412 : 360)));
+    const canUndo = !!v.canUndoMenu;
+    const base = canDraw ? 470 : (v.inRun ? 462 : (canResign ? 412 : 360));
+    const { py, panelH } = sheet(w, h, cw, base + (canUndo ? 76 : 0));
     text(T().pause, w / 2, py + 52, { size: 20, align: 'center', serif: true, color: CREAM, weight: '600' });
 
     const bx = (w - cw) / 2 + 22;
@@ -2170,6 +2259,14 @@ export function createUI(platform) {
     let by = py + 88;
     button('resume', T().resume, bx, by, bw, 48, { primary: true, size: 15 });
     by += 58;
+    // 悔棋：回滚到「你上一次行动之前」，对手之后的应手一起作废
+    if (canUndo) {
+      button('undo', T().undoBtn, bx, by, bw, 42, { size: 13.5 });
+      by += 44;
+      wrap(T().undoHint, bw - 8, 9.5, '400').slice(0, 2)
+        .forEach((ln, i) => text(ln, w / 2, by + i * 13, { size: 9.5, align: 'center', color: DIM }));
+      by += 30;
+    }
     if (canDraw) {
       const hw = (bw - 10) / 2;
       button('offerDraw', T().drawOffer, bx, by, hw, 42, { size: 12.5 });
@@ -2456,6 +2553,7 @@ export function createUI(platform) {
   }
 
   function draw(v) {
+    paintedToast = null;
     const { w, h } = v;
     ctx.clearRect(0, 0, w, h);
     hits.length = 0;
@@ -2512,6 +2610,8 @@ export function createUI(platform) {
 
   return {
     draw, hit, setLang, T,
+    /* 验收用：上一次 draw 真的把「求和被拒 / 远征没有和棋」这句画出来了没有 */
+    paintedToast: () => paintedToast,
     buttons: () => hits.map((b) => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h })),
     get lang() { return lang; },
     langName: () => (LANGS.find((l) => l.id === lang) || LANGS[0]).name,

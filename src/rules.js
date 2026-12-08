@@ -462,6 +462,23 @@ export function agreeDraw(s) {
   return s.result;
 }
 
+/* 这一手“碰到的格子”：落点 + 沿途经过的格子，从近到远排，最后一个一定是落点。
+   行动序里一步就是一个动作，玩家看到的是棋子从 A 走到 B，中间压过的格子也算“经过”：
+   兵直进两格的中转格、车象后的整条线、易位时王经过的那一格。马是跳过去的，只有落点。 */
+export function touchedSquares(move) {
+  const from = move.from, to = move.to;
+  const ff = from % 8, fr = (from / 8) | 0;
+  const tf = to % 8, tr = (to / 8) | 0;
+  const df = tf - ff, dr = tr - fr;
+  if ((Math.abs(df) === 1 && Math.abs(dr) === 2) || (Math.abs(df) === 2 && Math.abs(dr) === 1)) return [to];
+  if (!(df === 0 || dr === 0 || Math.abs(df) === Math.abs(dr))) return [to];
+  const out = [];
+  const sf = Math.sign(df), sr = Math.sign(dr);
+  let f = ff, r = fr;
+  while (f !== tf || r !== tr) { f += sf; r += sr; out.push(r * 8 + f); }
+  return out.length ? out : [to];
+}
+
 /* ---------- 执行 ---------- */
 export function applyMove(s, move, promoType) {
   const piece = s.board[move.from];
@@ -530,12 +547,15 @@ export function applyMove(s, move, promoType) {
   // 吃过路兵目标
   s.ep = move.dbl ? (move.from + move.to) / 2 : -1;
 
-  // 星标：任何棋子落到星格即把它摘走
+  // 星标：落点摘走；沿途压过的星也算摘到（兵直进两格的中转格、车象后扫过的整条线）
   if (s.obj && s.obj.stars) {
+    const touched = touchedSquares(move);
     for (const st of s.obj.stars) {
-      if (st.by == null && st.sq === move.to) {
+      if (st.by == null && touched.includes(st.sq)) {
         st.by = piece.color;
         info.star = piece.color;
+        (info.starsClaimed || (info.starsClaimed = [])).push(st.sq);
+        if (st.sq !== move.to) (info.starPassed || (info.starPassed = [])).push(st.sq);
       }
     }
   }

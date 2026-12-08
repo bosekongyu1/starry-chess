@@ -101,7 +101,7 @@ t('夜4 守夜 hold', () => {
   const mated = checkObjective(state, spec);
   return {
     pass: before === null && win && win.win && win.why === 'dawn' &&
-      mated && mated.win === false && mated.why === 'mate' && target === 34,
+      mated && mated.win === false && mated.why === 'mate' && target === 40,
     note: `目标=${target} 差2=${before} 到点=${JSON.stringify(win)} 被将死=${JSON.stringify(mated)}`,
   };
 });

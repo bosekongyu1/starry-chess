@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """把 /tmp/demo 下的帧序列拼成 docs/demo.mp4 与四支 GIF。
    帧由 tools/demo-capture.cjs 逐帧截取（沙箱约 1fps，实时录屏不可能流畅）。
-   用法：python3 tools/make-demo.py [fps]     # 默认 8fps
+   用法：python3 tools/make-demo.py [fps] [--chapters]    # 默认 8fps，只出 mp4 + 首图 gif；
+        加 --chapters 额外生成四支 6-8 MB 的分章 gif（不进仓库）
 """
 import os
 import subprocess
@@ -10,13 +11,13 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = '/tmp/demo'
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'docs'))
-FPS = int(sys.argv[1]) if len(sys.argv) > 1 else 8
+FPS = int(next((a for a in sys.argv[1:] if a.isdigit()), 8))
 W, H = 390, 844
 TMP = '/tmp/demo-build'
 
-CLIPS = ['00-home', '01-order', '02-capture', '03-check',
+CLIPS = ['00-home', '01-order', '02-capture', '09-combo', '03-check',
          '04-night', '05-lesson', '06-settings', '07-mate', '08-undo']
-GROUPS = [(1, 2), (3, 4), (5, 6), (7, 8, 9)]     # 四支 GIF 各含哪些片段
+GROUPS = [(1, 2), (3, 4), (5, 6, 7), (8, 9, 10)]  # 四支 GIF 各含哪些片段（序号对应上面的 CLIPS）
 
 
 def font(size, serif=False):
@@ -118,7 +119,10 @@ def main():
     final = concat(parts, os.path.join(OUT, 'demo.mp4'))
     print('docs/demo.mp4  %.1fs  %.1f MB' % (duration(final), os.path.getsize(final) / 1e6))
 
+    # 分章 GIF 不进仓库（每支 6-8 MB，README 只用首图与 mp4）；需要时加 --chapters 现生成
     for k, group in enumerate(GROUPS, start=1):
+        if '--chapters' not in sys.argv:
+            break
         sub = [os.path.join(TMP, 'p%02d.mp4' % i) for i in group]
         sub = [p for p in sub if os.path.exists(p)]
         if len(sub) < 2 and len(group) > 1:

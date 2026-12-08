@@ -1,7 +1,7 @@
 # 推送日清单（星夜弈 / Starry Chess）
 
 > 目标：一次推完，Pages 能打开，README 上的图和视频都能显示。
-> 现状：仓库在 `/workspace/project`，HEAD `e9b61a0`，本轮修复还在工作区（未提交）。
+> 现状：仓库在 `/workspace/project`，本轮收尾已改在工作区（提交前跑一遍本清单）。
 
 ## 0. 前置检查（只读，不动仓库）
 
@@ -10,7 +10,8 @@ cd /workspace/project
 git status --porcelain          # 预期：M README.md src/app.js src/ui.js src/scene3d.js + 未跟踪的 docs/verify tools/*
 git log -1 --oneline            # 预期：e9b61a0
 node tools/verify-fixes.cjs     # 预期：14/14 PASS
-node tools/test-i18n.mjs        # 预期：10 语 × 120 键 ALL PASS
+node tools/test-i18n.mjs        # 预期：10 语 × 124 键 ALL PASS
+node tools/verify-closeout.cjs  # 预期：18 条全 PASS（语言 / 摘星 / 求和 / 悔棋入口 / 夜 4）
 ls -l docs/demo.mp4 docs/demo-*.gif docs/screenshots/
 ```
 
@@ -23,9 +24,9 @@ ls -l docs/demo.mp4 docs/demo-*.gif docs/screenshots/
 | `vendor/three.module.min.js` | vendored three.js r160 | 存在（不依赖 CDN） |
 | `audio/*.mp3` | move / capture / captureBig / combo / slam / win / night / **check** | **`audio/check.mp3` 必须在**（16849a0 引入，漏了就没有将军音） |
 | `docs/demo.mp4` | 演示片（新增） | ≤ 90s，能播放 |
-| `docs/demo.gif` + `docs/demo-1..4.gif` | README 用 | 首帧不是黑屏 |
+| `docs/demo.gif` | README 首屏动图 | 首帧不是黑屏（分章 gif 不进仓库，用 `tools/make-demo.py` 现生成） |
 | `docs/screenshots/*.png` | README 用 | 与本轮版本一致（重截） |
-| `docs/verify/*.png` + `flows.jsonl` | 测试证据 | 可选，建议一起推（回答评审用） |
+| `docs/verify/*.png` + `flows.jsonl` + `closeout.jsonl` + `README.md` | 测试证据与索引 | 一起推（回答评审用），每流程一张代表图 |
 | `docs/facts-before-after.md` | 赛前/赛中切分 | 新增 |
 | `LICENSE`（MIT）`README.md` | 开源门面 | MIT 年份与作者正确 |
 | `tools/*.cjs` `tools/*.mjs` | 截图/录制/测试/模拟器 | 每个都能 `node` 直接跑 |
