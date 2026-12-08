@@ -44,8 +44,12 @@
 1. `assets/sky.jpg` 底部有 ~251px 纯深色信箱边，`vScale 4.2` 平铺 → 反复出现硬边黑带。裁掉后另存 `assets/sky-night.jpg`（1792×571）。
 2. 离线做「边缘淡接」：左/右、上/下各用对侧镜像带宽 16% 线性淡入，接缝像素差 0.0；因此 `wrapS/wrapT` 改回普通 `RepeatWrapping`（镜像平铺会在折线处把画面翻过来，反而露硬折痕）。
 3. 着色器里的硬开关：`flow = length(grad) > 0.0008 ? … : vec2(1,0)` 会在阈值处把画面切成一块块硬边；改成 `smoothstep` 过渡。同时把反锐化 0.85→0.30、浮雕侧光 7→3、颗粒 0.018→0.008，配合 1.1px 高斯预柔化，笔触不再像贴片。
+4. 淡接的 ramp 从线性换成 smoothstep（带宽 11%）：线性 ramp 在带末端导数突变，会看出一条「马赫带」式的横线。
+5. 天空贴图关掉 mipmap（`minFilter = LinearFilter` / `generateMipmaps = false`）：首尾像素虽然完全一致，但 mip 链是按非周期降采样的，接缝那一行的低 mip 会把画面两端糊在一起，于是平铺边界上出现一条横贯天空的硬线。天空基本是 1:1 采样，不用 mip 也不会闪。
 
 平铺参数：`uRepeat 2 / vScale 2`（每个副本 180°×90°，长宽比接近画作）。
+
+证据：`docs/verify/36-sky-game.png`（对局视角）、`docs/verify/35-sky-seamless.png`（转 120° 后同一片天，没有折痕）。
 
 ## 5 · 自由对弈不再滚雪球
 
