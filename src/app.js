@@ -365,11 +365,48 @@ export function start(platform) {
     platform.audio.play('move');
   }
 
-  function startRun(difficulty) {
+  /* ---------- 远征进度落盘 ----------
+     cleared / boons / difficulty 存 localStorage，刷新或重开都保留解锁；
+     「再来一次远征」才真正清零。 */
+  const RUN_KEY = 'starry3d.run';
+
+  function saveRun() {
+    if (!run) return;
+    platform.storage.set(RUN_KEY, {
+      cleared: run.cleared || 0,
+      boons: (run.boons || []).slice(),
+      difficulty: run.difficulty == null ? 1 : run.difficulty,
+      best: run.best || 0,
+    });
+  }
+
+  function loadRun(difficulty) {
+    const saved = platform.storage.get(RUN_KEY, null) || {};
+    const r = createRun();
+    r.cleared = Math.max(0, Math.min(NIGHTS.length, saved.cleared | 0));
+    r.boons = Array.isArray(saved.boons)
+      ? saved.boons.filter((id) => BOONS.some((b) => b.id === id))
+      : [];
+    r.best = saved.best || 0;
+    r.difficulty = difficulty == null
+      ? (saved.difficulty == null ? 1 : saved.difficulty)
+      : difficulty;
+    // 接着上次的夜打；已经全通就回到第一夜（但解锁保留）
+    r.night = r.cleared >= NIGHTS.length ? 0 : r.cleared;
+    return r;
+  }
+
+  function startRun(difficulty, fresh) {
     stopDemo();
     clearTimeout(timerHandle);
-    run = createRun();
-    run.difficulty = difficulty == null ? 1 : difficulty;
+    if (fresh) {
+      platform.storage.set(RUN_KEY, null);
+      run = createRun();
+      run.difficulty = difficulty == null ? 1 : difficulty;
+    } else {
+      run = loadRun(difficulty);
+    }
+    saveRun();
     openNights();
   }
 
@@ -403,6 +440,9 @@ export function start(platform) {
     view.langMenu = false;
     view.opts = false;
     view.ply = 0;
+    // 每一夜从零计时，否则夜卡上的「用时」会把上一夜一起算进来
+    elapsed = 0;
+    view.elapsed = 0;
     view.tally = tally;
     view.screen = 'game';
     view.canUndo = false;
@@ -460,8 +500,15 @@ export function start(platform) {
     scene.checkRing.visible = false;
     platform.audio.play(win ? 'win' : 'slam');
     platform.vibrate(win ? 30 : 45);
-    scene.setStars(s.obj);
+    scene.setStars(s ? s.obj : null);
     if (win) celebrateBoard();
+    // 每张夜卡都带账：用时 / 步数 / 双方吃子
+    const stat = {
+      secs: Math.round(elapsed) || 0,
+      ply: view.ply || 0,
+      w: tally.w || 0,
+      b: tally.b || 0,
+    };
 
     if (!win) {
       // 输也要说清楚输在哪一步：结算卡第一行是原因，不是关卡简介
@@ -470,6 +517,7 @@ export function start(platform) {
         why: whyText(why || 'stale', ui.lang),
         brief: tx(spec.brief, ui.lang),
         goal: tx(spec.name, ui.lang),
+        stat,
       };
       const seq0 = ++cardSeq;
       later(() => {
@@ -480,19 +528,21 @@ export function start(platform) {
       return;
     }
     run.cleared = Math.max(run.cleared, run.night + 1);
+    saveRun();
     const last = run.night + 1 >= NIGHTS.length;
     if (last) {
       card = {
         kind: 'done',
         cleared: run.cleared,
         total: NIGHTS.length,
+        stat,
         boons: run.boons
           .map((id) => BOONS.find((b) => b.id === id))
           .filter(Boolean)
           .map((b) => ({ icon: b.icon, name: tx(b.name, ui.lang) })),
       };
     } else {
-      card = { kind: 'clear', mine: s.mine, boons: pickBoons(), picked: -1 };
+      card = { kind: 'clear', mine: s.mine, boons: pickBoons(), picked: -1, stat };
     }
     // 胜利：全盘星光先亮一会儿，再让结算卡盖上来（卡片会遮住庆祝）
     const made = card;
@@ -525,6 +575,7 @@ export function start(platform) {
     if (!b) return;
     if (!run.boons.includes(b.id)) run.boons.push(b.id);
     platform.audio.play('capture');
+    saveRun();
     card = null;
     view.card = null;
     openNight(run.night + 1);
@@ -958,15 +1009,18 @@ export function start(platform) {
         platform.audio.play(heavy ? 'captureBig' : 'capture');
         platform.vibrate(heavy ? 26 : 16);
         scene.shake(heavy ? 0.055 : 0.03);
-        if (comboColor === info.piece.color) comboCount += 1;
-        else { comboColor = info.piece.color; comboCount = 1; }
-        if (comboCount >= 2 && info.piece.color === 'w') {
-          comboUntil = platform.now() + 1100;
-          view.combo = { n: comboCount, until: comboUntil };
-          platform.audio.play('combo');
+        /* 连吃只算「你」的：行动序里对手几乎一定会插两手进来，
+           若把对手的安静走子也算中断，这个提示在实战里永远亮不起来。 */
+        if (info.piece.color === 'w') {
+          comboCount += 1;
+          if (comboCount >= 2) {
+            comboUntil = platform.now() + 1100;
+            view.combo = { n: comboCount, until: comboUntil };
+            platform.audio.play('combo');
+          }
         }
       } else {
-        comboCount = 0;
+        if (info.piece.color === 'w') comboCount = 0;
         comboColor = info.piece.color;
         platform.audio.play('move');
       }
@@ -1180,6 +1234,18 @@ export function start(platform) {
     return bd <= 46 * 46 ? best : -1;
   }
 
+  /* 落点容错：点偏了也认——先找 ±64px 内最近的合法落点，比「最近的格心」更准 */
+  function snapToMove(x, y) {
+    let best = null;
+    let bd = 64 * 64;
+    for (const mv of moves) {
+      const pt = scene.sqScreen(mv.to, W, H);
+      const d = (pt[0] - x) * (pt[0] - x) + (pt[1] - y) * (pt[1] - y);
+      if (d <= bd) { bd = d; best = mv; }
+    }
+    return best;
+  }
+
   /* 一次点按的落点候选：棋子/星星给的格子，棋盘平面给的格子，最近格心兜底 */
   function tapCandidates(hit, x, y) {
     const list = [];
@@ -1229,6 +1295,8 @@ export function start(platform) {
         return;
       }
       if (selected) {
+        const near2 = snapToMove(x, y);
+        if (near2) { doMove(selected, near2); return; }
         for (const c of tapCandidates(hit, x, y)) {
           const mv = moves.find((m) => m.to === c);
           if (mv) { doMove(selected, mv); return; }
@@ -1242,6 +1310,8 @@ export function start(platform) {
 
     // 2) 已经选中了，点是落点
     if (selected) {
+      const near = snapToMove(x, y);
+      if (near) { doMove(selected, near); return; }
       for (const c of tapCandidates(hit, x, y)) {
         const mv = moves.find((m) => m.to === c);
         if (mv) { doMove(selected, mv); return; }
@@ -1278,11 +1348,8 @@ export function start(platform) {
 
     if (view.screen === 'lessons') return;
 
-    // 首页：点任意处结束演示，直接进入对局
-    if (view.screen === 'home') {
-      newGame();
-      return;
-    }
+    // 首页只认按钮：点空白处不再开局（曾经点设置附近就误入对局）
+    if (view.screen === 'home') return;
     if (view.screen !== 'game') return;
 
     if (menuOpen || promoOpen || view.result || card) return;
@@ -1648,7 +1715,7 @@ export function start(platform) {
     }
     if (id.startsWith('boon:')) { takeBoon(Number(id.slice(5))); return; }
     if (id === 'retryNight') { retryNight(); return; }
-    if (id === 'againRun') { const d = run ? run.difficulty : 1; switchScreen(() => startRun(d)); return; }
+    if (id === 'againRun') { const d = run ? run.difficulty : 1; switchScreen(() => startRun(d, true)); return; }
     if (id.startsWith('power:')) { usePower(id.slice(6)); return; }
     if (id === 'how') { stopDemo(); view.howFrom = 'home'; view.screen = 'how'; return; }
     if (id === 'back') {
@@ -1697,10 +1764,11 @@ export function start(platform) {
   let prev = platform.now();
   let homeT = 0;
 
-  function frame() {
-    const t = platform.now();
-    const dt = Math.min(0.06, Math.max(0, (t - prev) / 1000));
-    prev = t;
+  /* 一帧的全部工作。dt / t 由调用方给：
+     正常跑由 rAF 按真实时间给；验收与录屏走 debug.step() 按固定步长给，
+     这样沙箱 1fps 也能逐帧步进出流畅的动画（每帧都是全新渲染，不是拉伸时间轴）。 */
+  function stepFrame(dt, tAbs) {
+    const t = tAbs == null ? platform.now() : tAbs;
     view.t = t / 1000;
 
     /* 用时：只有真在下棋时才走表。菜单 / 玩法 / 升变 / 结算都停表。 */
@@ -1762,7 +1830,16 @@ export function start(platform) {
       view.status = phase === 'black' ? 'black' : 'white';
     }
     ui.draw(view);
+  }
 
+  let loopOn = true;
+  let rafOn = true;          // 仅调试用：关掉 rAF 后主线程不再被渲染占满，setTimeout 的延迟才是真延迟
+  function frame() {
+    if (!rafOn) return;
+    const t = platform.now();
+    const dt = Math.min(0.06, Math.max(0, (t - prev) / 1000));
+    prev = t;
+    if (loopOn) stepFrame(dt, t);
     platform.raf(frame);
   }
 
@@ -1780,6 +1857,11 @@ export function start(platform) {
       press: (id) => { handleHit(id); return view.screen; },
       hits: () => ui.buttons(),
       view: () => view,
+      /* 内部状态快照：验「结束路径 / 卡片时序」这类问题时，光看 view 不够 */
+      state: () => ({
+        phase, cardSeq, speedMul, menuOpen, hasState: !!s, inRun: !!run,
+        card: card && card.kind, result: view.result && view.result.reason,
+      }),
       tapSq: (sq) => {
         const [x, y] = scene.sqScreen(sq, W, H);
         const p = scene.squareAt(x, y, W, H);
@@ -1803,6 +1885,18 @@ export function start(platform) {
       close: () => { view.result = null; view.promo = false; view.menu = false; menuOpen = false; },
       pauseAI: (v) => { aiPaused = !!v; if (aiPaused) clearTimeout(timerHandle); },
       speed: (k) => { speedMul = Math.max(0, k); return speedMul; },
+      /* 逐帧步进：loop(false) 停掉 rAF 步进，然后自己按固定 dt 打帧 */
+      loop: (on) => { loopOn = !!on; return loopOn; },
+      raf: (on) => {
+        rafOn = !!on;
+        if (rafOn) platform.raf(frame);
+        return rafOn;
+      },
+      step: (dt, n) => {
+        const k = Math.max(1, n || 1);
+        for (let i = 0; i < k; i++) { prev += dt * 1000; stepFrame(dt); }
+        return k;
+      },
       startRun: (d) => { startRun(d == null ? 1 : d); return { run, spec }; },
       run: () => run,
       spec: () => spec,

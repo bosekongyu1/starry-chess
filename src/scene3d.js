@@ -633,13 +633,15 @@ export function createBoardScene(canvas, opts = {}) {
     color: 0x2a3c60, roughness: 0.5, metalness: 0.3,
     clearcoat: 0.26, clearcoatRoughness: 0.4,
     sheen: 0.42, sheenColor: new THREE.Color(0x8fb6ee), sheenRoughness: 0.5,
-    emissive: 0x16253f, emissiveIntensity: 0.55,
+    emissive: 0x1a2b47, emissiveIntensity: 0.62,
     bumpMap: grain, bumpScale: 0.022, roughnessMap: grain,
   });
   // 蓝子的亮部走冷银（月光），白子走暖金（烛光）：两侧靠色温分辨，不靠明度硬撑
+  // 蓝子的「识别线」（王的十字、后的冠、象的尖）在远景里必须比形体本身更亮，
+  // 否则深藏青在深格上会糊成一团剪影
   const onyxTrim = new THREE.MeshStandardMaterial({
-    color: 0xdbe8ff, roughness: 0.22, metalness: 0.86,
-    emissive: 0x46689c, emissiveIntensity: 0.5,
+    color: 0xe8f2ff, roughness: 0.22, metalness: 0.86,
+    emissive: 0x5b86c4, emissiveIntensity: 0.88,
   });
   const onyxShade = new THREE.MeshStandardMaterial({ color: 0x0b1424, roughness: 0.6, metalness: 0.3, emissive: 0x060c18, emissiveIntensity: 0.25 });
   // 描边壳：给两种颜色都套一层，蓝子在深格上的轮廓靠它撑住
@@ -647,11 +649,11 @@ export function createBoardScene(canvas, opts = {}) {
     color: 0xffe3ac, side: THREE.BackSide, transparent: true, opacity: 0.22, depthWrite: false,
   });
   const hullMat = new THREE.MeshBasicMaterial({
-    color: 0xbcd6ff, side: THREE.BackSide, transparent: true, opacity: 0.5, depthWrite: false,
+    color: 0xd2e6ff, side: THREE.BackSide, transparent: true, opacity: 0.78, depthWrite: false,
   });
 
   /* 给一枚棋子套上描边：每个 mesh 同几何、放大一点点、只画背面 */
-  function addHull(group, mat) {
+  function addHull(group, mat, k = 1.032) {
     const add = [];
     group.traverse((o) => {
       if (o.isMesh && o.geometry) add.push(o);
@@ -660,7 +662,7 @@ export function createBoardScene(canvas, opts = {}) {
       const hull = new THREE.Mesh(o.geometry, mat);
       // 描边壳必须继承原 mesh 的缩放：马头是 0.74 缩放的挤出体，
       // 直接写死 1.032 会生成一个放大 40% 的幽灵轮廓
-      hull.scale.copy(o.scale).multiplyScalar(1.032);
+      hull.scale.copy(o.scale).multiplyScalar(k);
       hull.position.copy(o.position);
       hull.rotation.copy(o.rotation);
       hull.userData.hull = true;
@@ -679,7 +681,7 @@ export function createBoardScene(canvas, opts = {}) {
       w: buildPiece(t, { body: ivory, trim: ivoryTrim, shade: ivoryShade, eye: eyeW }),
       b: buildPiece(t, { body: onyx, trim: onyxTrim, shade: onyxShade, eye: eyeB }),
     };
-    addHull(proto[t].b, hullMat);   // 蓝子：金边更实，深格上也认得出
+    addHull(proto[t].b, hullMat, 1.055);  // 蓝子：描边更厚一档，远景也能分出王/后/象
     addHull(proto[t].w, hullMatW);  // 白子：极淡一圈暖边，去掉塑料平涂感
   }
 
@@ -806,13 +808,14 @@ export function createBoardScene(canvas, opts = {}) {
   const hlPool = [];
   const hlGroup = new THREE.Group();
   scene.add(hlGroup);
-  const hlMatMove = new THREE.MeshBasicMaterial({ color: 0x7ff0d8, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
-  const hlMatCap = new THREE.MeshBasicMaterial({ color: 0xf3c463, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false });
+  // 落点要一眼看得见：颜色更亮、面积更大、不透明度更高（远景/低亮度屏都吃得住）
+  const hlMatMove = new THREE.MeshBasicMaterial({ color: 0x9dffe8, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+  const hlMatCap = new THREE.MeshBasicMaterial({ color: 0xffd483, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false });
   const dangerGeo = new THREE.RingGeometry(0.44, 0.52, 40);
   const hlMatDanger = new THREE.MeshBasicMaterial({ color: 0xff5468, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false });
   const dgPool = [];
-  const discGeo = new THREE.RingGeometry(0.16, 0.3, 32);
-  const ringGeo = new THREE.RingGeometry(0.3, 0.44, 40, 1, 0, Math.PI * 2);
+  const discGeo = new THREE.RingGeometry(0.19, 0.38, 32);
+  const ringGeo = new THREE.RingGeometry(0.34, 0.5, 40, 1, 0, Math.PI * 2);
 
   function clearHighlights() {
     for (const m of hlPool) m.visible = false;
@@ -1354,7 +1357,7 @@ export function createBoardScene(canvas, opts = {}) {
     get quality() { return quality; },
     get baseDistance() { return baseDistance; },
     setZoomed(v) { userZoomed = v; },
-    selRing, checkRing, lastMarks, readyRings,
+    cam, selRing, checkRing, lastMarks, readyRings,
     moonLight,
     dispose() { renderer.dispose(); },
   };

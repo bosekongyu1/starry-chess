@@ -29,7 +29,7 @@ const L = {
     how: 'How to play',
     note: 'Open source · MIT',
     demo: 'No turns — every piece has its own moment to act.',
-    demoHint: 'Tap anywhere to play',
+    demoHint: 'Press Start to play',
     yourTurn: 'Your move',
     blackTurn: 'Black is thinking',
     pick: 'Tap a lit piece, then a lit square',
@@ -84,7 +84,7 @@ const L = {
     how: '玩法',
     note: '开源 · MIT 许可',
     demo: '不是轮流走——每枚棋子都有自己的行动时刻。',
-    demoHint: '点任意处开始对局',
+    demoHint: '按「开局」进入对局',
     yourTurn: '该你走子',
     blackTurn: '黑方思考中',
     pick: '点亮棋子 → 点亮落点',
@@ -140,7 +140,7 @@ const L = {
     how: '玩法',
     note: '開源 · MIT 授權',
     demo: '不是輪流走——每枚棋子都有自己的行動時刻。',
-    demoHint: '點任意處開始對局',
+    demoHint: '按「開局」進入對局',
     yourTurn: '輪到你了',
     blackTurn: '黑方思考中',
     pick: '點亮棋子 → 點亮落點',
@@ -196,7 +196,7 @@ const L = {
     how: '遊び方',
     note: 'オープンソース · MIT',
     demo: '手番制ではありません。どの駒にも、それぞれの行動の時があります。',
-    demoHint: '画面をタップして対局へ',
+    demoHint: '「開始」で対局へ',
     yourTurn: 'あなたの番です',
     blackTurn: '黒が考えています',
     pick: '光った駒 → 光ったマス',
@@ -252,7 +252,7 @@ const L = {
     how: '게임 방법',
     note: '오픈 소스 · MIT',
     demo: '턴제가 아닙니다. 모든 기물에게 자기만의 행동 시점이 있습니다.',
-    demoHint: '화면을 탭하면 대국이 시작됩니다',
+    demoHint: '「시작」을 누르면 대국이 시작됩니다',
     yourTurn: '당신의 차례',
     blackTurn: '흑이 생각 중',
     pick: '빛나는 기물 → 빛나는 칸',
@@ -308,7 +308,7 @@ const L = {
     how: 'Cómo jugar',
     note: 'Código abierto · MIT',
     demo: 'No hay turnos: cada pieza tiene su propio momento para actuar.',
-    demoHint: 'Toca la pantalla para jugar',
+    demoHint: 'Pulsa Empezar para jugar',
     yourTurn: 'Tu turno',
     blackTurn: 'Negras pensando',
     pick: 'Toca una pieza iluminada y luego una casilla iluminada',
@@ -363,7 +363,7 @@ const L = {
     how: 'Comment jouer',
     note: 'Open source · MIT',
     demo: 'Pas de tours : chaque pièce a son propre instant pour agir.',
-    demoHint: 'Touchez l’écran pour jouer',
+    demoHint: 'Appuyez sur Commencer',
     yourTurn: 'À vous de jouer',
     blackTurn: 'Les Noirs réfléchissent',
     pick: 'Touchez une pièce allumée, puis une case allumée',
@@ -418,7 +418,7 @@ const L = {
     how: 'Spielregeln',
     note: 'Open Source · MIT',
     demo: 'Keine Runden: Jede Figur hat ihren eigenen Moment zu handeln.',
-    demoHint: 'Tippe irgendwo, um zu spielen',
+    demoHint: 'Zum Spielen auf Start tippen',
     yourTurn: 'Du bist am Zug',
     blackTurn: 'Schwarz überlegt',
     pick: 'Erst eine leuchtende Figur, dann ein leuchtendes Feld',
@@ -473,7 +473,7 @@ const L = {
     how: 'Como jogar',
     note: 'Código aberto · MIT',
     demo: 'Não há turnos: cada peça tem o seu próprio momento de agir.',
-    demoHint: 'Toque em qualquer lugar para jogar',
+    demoHint: 'Toque em Começar para jogar',
     yourTurn: 'Sua vez',
     blackTurn: 'As pretas estão pensando',
     pick: 'Toque numa peça acesa e depois numa casa acesa',
@@ -528,7 +528,7 @@ const L = {
     how: 'Как играть',
     note: 'Открытый код · MIT',
     demo: 'Здесь нет ходов по очереди: у каждой фигуры своё время действовать.',
-    demoHint: 'Коснитесь экрана, чтобы играть',
+    demoHint: 'Нажмите «Начать», чтобы играть',
     yourTurn: 'Ваш ход',
     blackTurn: 'Чёрные думают',
     pick: 'Коснитесь подсвеченной фигуры, затем подсвеченной клетки',
@@ -1066,10 +1066,10 @@ const EXTRA6 = {
     nightsTitle: 'FIVE NIGHTS', nightsSub: 'Pick a night. Locked ones show the goal only.',
     nightLocked: 'Locked — clear night {n} first', nightEnter: 'Enter',
     ruleGather: 'Win: take {t} stars. Lose: black takes {t} first.',
-    ruleEscort: 'Win: walk the lantern pawn to the far rank. Lose: it is captured.',
-    ruleHunt: 'Win: take the black queen within {t} of your actions. Lose: run out, or get mated.',
-    ruleHold: 'Win: survive to action value {t}. Lose: your king is mated.',
-    ruleMate: 'Win: mate the black king within {t} of your actions. Lose: run out.',
+    ruleEscort: 'Win: get the lantern pawn to the far rank. Lose: it dies.',
+    ruleHunt: 'Win: take the black queen within {t} actions. Lose: run out or get mated.',
+    ruleHold: 'Win: survive to action value {t}. Lose: king mated.',
+    ruleMate: 'Win: mate the black king within {t} actions. Lose: run out.',
     tagPassive: 'Whole night', tagOnce: 'Once per night', tagStack: 'Stacks',
     tagNoStack: 'Does not stack',
     rewardNote: 'One boon per night, carried to the next. Passive boons stay all night; charged ones come back every night.',
@@ -1791,7 +1791,8 @@ export function createUI(platform) {
         text(T().muteBtn, w / 2, base - 54, { size: 10.5, align: 'center', color: DIM, alpha: 0.95 });
       }
 
-      if (v.inCheck) {
+      /* 教学关顶部是提示卡，CHECK 两个字会压在卡片正文上；提示卡本身已经说明被将 */
+      if (v.inCheck && !v.lesson) {
         text(T().check, w / 2, safe.top + 130, { size: 11, align: 'center', color: '#ff6b7a', weight: '700', spacing: 2 });
       }
     }
@@ -1915,7 +1916,8 @@ export function createUI(platform) {
       parts.push(['btn', cy, 'cardOk', T().begin, 50]); cy += 50 + 10;
       parts.push(['btn', cy, 'exitRun', T().exitRun, 40]); cy += 40 + 22;
     } else if (c.kind === 'clear') {
-      parts.push(['big', cy + 42, T().win, GOLD]); cy += 48;
+      parts.push(['big', cy + 42, T().win, GOLD]); cy += 50;
+      parts.push(['stats', cy]); cy += 44;
       if (c.mine > 0) { parts.push(['why', cy + 8, T().moves + ' ' + c.mine]); cy += 24; }
       parts.push(['label', cy + 10, T().boonPick]); cy += 26;
       (c.boons || []).forEach((b, i) => {
@@ -1924,7 +1926,8 @@ export function createUI(platform) {
       });
       const nl = wrap(T().rewardNote, pw, 9.5, '400');
       nl.slice(0, 3).forEach((ln, i) => parts.push(['note', cy + 6 + i * 13, ln]));
-      cy += Math.min(3, nl.length) * 13 + 16;
+      cy += Math.min(3, nl.length) * 13 + 14;
+      parts.push(['btn', cy, 'nights', T().nightsTitle, 40]); cy += 40 + 20;
     } else if (c.kind === 'lwin') {
       parts.push(['big', cy + 40, '✦', GOLD]); cy += 46;
       parts.push(['label', cy + 10, T().lessonLearned]); cy += 24;
@@ -1933,7 +1936,8 @@ export function createUI(platform) {
       parts.push(['btn', cy, 'lretry', T().lessonRetry, 44]); cy += 44 + 10;
       parts.push(['btn', cy, 'lback', T().lessonAll, 44]); cy += 44 + 22;
     } else if (c.kind === 'fail') {
-      parts.push(['big', cy + 42, T().lose, '#c9d2e6']); cy += 52;
+      parts.push(['big', cy + 42, T().lose, '#c9d2e6']); cy += 50;
+      parts.push(['stats', cy]); cy += 44;
       // 第一行必须是「为什么结束」，然后才是关卡说明
       if (c.why) {
         const wl = wrap(c.why, pw, 14, '600');
@@ -1944,9 +1948,11 @@ export function createUI(platform) {
       bl.slice(0, 3).forEach((ln, i) => parts.push(['text', cy + 14 + i * 18, ln]));
       cy += Math.min(3, bl.length) * 18 + 22;
       parts.push(['btn', cy, 'retryNight', T().retry, 50]); cy += 50 + 10;
-      parts.push(['btn', cy, 'home2', T().home, 44]); cy += 44 + 22;
+      parts.push(['btn', cy, 'nights', T().nightsTitle, 42]); cy += 42 + 10;
+      parts.push(['btn', cy, 'home2', T().home, 42]); cy += 42 + 22;
     } else {
       parts.push(['big', cy + 42, T().runDone, GOLD]); cy += 50;
+      parts.push(['stats', cy]); cy += 44;
       parts.push(['label', cy + 12, T().clearedWord]); cy += 24;
       parts.push(['num', cy + 30, c.cleared + ' / ' + c.total]); cy += 42;
       (c.boons || []).forEach((b, i) => {
@@ -1954,7 +1960,8 @@ export function createUI(platform) {
       });
       cy += 34;
       parts.push(['btn', cy, 'againRun', T().againRun, 50]); cy += 50 + 10;
-      parts.push(['btn', cy, 'home2', T().home, 44]); cy += 44 + 22;
+      parts.push(['btn', cy, 'nights', T().nightsTitle, 42]); cy += 42 + 10;
+      parts.push(['btn', cy, 'home2', T().home, 42]); cy += 42 + 22;
     }
     const ch = Math.min(cy, h - 32);
     const py = Math.max(16, (h - ch) / 2);
@@ -2022,6 +2029,25 @@ export function createUI(platform) {
           size: pt[4] > 46 ? 15.5 : 13.5,
           serif: pt[4] > 46,
         });
+      } else if (pt[0] === 'stats') {
+        // 一局的账：用时 / 步数 / 双方吃子（与自由对弈结算卡同一套字段）
+        const st = c.stat || {};
+        const secs = Math.max(0, st.secs || 0);
+        const clock = Math.floor(secs / 60) + ':' + String(Math.floor(secs % 60)).padStart(2, '0');
+        const cells = [
+          [T().elapsedWord, clock],
+          [T().movesWord, String(st.ply || 0)],
+          [T().capturesWord, (st.w || 0) + ' : ' + (st.b || 0)],
+        ];
+        const cwid = pw / 3;
+        cells.forEach((cell, i) => {
+          const cx2 = px + cwid * i + cwid / 2;
+          text(cell[1], cx2, y0 + 16, { size: 17, align: 'center', color: CREAM, serif: true, weight: '600' });
+          text(cell[0], cx2, y0 + 33, { size: 9, align: 'center', color: DIM, spacing: 1.1 });
+        });
+        ctx.fillStyle = 'rgba(232,197,122,0.2)';
+        ctx.fillRect(px + cwid, y0 + 2, 1, 34);
+        ctx.fillRect(px + cwid * 2, y0 + 2, 1, 34);
       } else if (pt[0] === 'boon') {
         const b = pt[2];
         const on = c.picked === pt[3];
@@ -2135,7 +2161,8 @@ export function createUI(platform) {
     const cw = Math.min(col.w - 24, 360);
     // 自由对弈才有「求和 / 认输」；远征里认输 = 放弃这一夜，和棋不存在
     const canDraw = !!v.canDraw;
-    const { py, panelH } = sheet(w, h, cw, canDraw ? 470 : (v.inRun ? 410 : 360));
+    const canResign = !v.lesson;
+    const { py, panelH } = sheet(w, h, cw, canDraw ? 470 : (v.inRun ? 462 : (canResign ? 412 : 360)));
     text(T().pause, w / 2, py + 52, { size: 20, align: 'center', serif: true, color: CREAM, weight: '600' });
 
     const bx = (w - cw) / 2 + 22;
@@ -2147,6 +2174,10 @@ export function createUI(platform) {
       const hw = (bw - 10) / 2;
       button('offerDraw', T().drawOffer, bx, by, hw, 42, { size: 12.5 });
       button('resign', T().resignBtn, bx + hw + 10, by, hw, 42, { size: 12.5 });
+      by += 52;
+    } else if (canResign) {
+      // 远征里没有和棋，但认输（= 放弃这一夜）必须随时能按
+      button('resign', T().resignBtn, bx, by, bw, 42, { size: 13 });
       by += 52;
     }
     button('restart', T().restart, bx, by, bw, 42, { size: 14 });
@@ -2241,7 +2272,7 @@ export function createUI(platform) {
         size: 14.5, serif: true, weight: '600', color: locked ? 'rgba(244,232,205,0.45)' : CREAM,
       });
       // 一句话胜负条件：解锁与否都看得见，进局之前就有数
-      const goal = ellip((wrap(it.rule, cw - 96, 10.5, '500')[0] || ''), cw - 96, 10.5, '500');
+      const goal = ellip((wrap(it.rule, cw - 46, 10.5, '500')[0] || ''), cw - 46, 10.5, '500');
       text(goal, x0 + 34, y + 46, { size: 10.5, color: locked ? 'rgba(244,232,205,0.35)' : TEAL });
 
       const hint = v.nightsHint && v.nightsHint.i === i && platform.now() < (v.nightsHint.until || 0);
@@ -2251,8 +2282,8 @@ export function createUI(platform) {
           weight: hint ? '700' : '400',
         });
       } else {
-        const dl = wrap(it.detail, cw - 96, 9, '400')[0] || '';
-        text(ellip(dl, cw - 96, 9, '400'), x0 + 34, y + ch - 12, { size: 9, color: 'rgba(244,232,205,0.45)' });
+        const dl = wrap(it.detail, cw - 46, 9, '400')[0] || '';
+        text(ellip(dl, cw - 46, 9, '400'), x0 + 34, y + ch - 12, { size: 9, color: 'rgba(244,232,205,0.45)' });
       }
       ctx.restore();
       hits.push({ id: 'night:' + i, x: x0, y, w: cw, h: ch });
@@ -2486,3 +2517,6 @@ export function createUI(platform) {
     langName: () => (LANGS.find((l) => l.id === lang) || LANGS[0]).name,
   };
 }
+
+/* 给 tools/test-i18n.mjs 用：字典是模块级常量，测试要能整本读出来对账 */
+export { L as DICT };

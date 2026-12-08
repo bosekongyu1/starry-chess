@@ -1,0 +1,72 @@
+[
+  {
+    "id": "05 首页点空白不开局",
+    "pass": true,
+    "note": "screen=home"
+  },
+  {
+    "id": "04 落点圆点",
+    "pass": true,
+    "note": "选中兵 8 → [16,24]"
+  },
+  {
+    "id": "04b 落点容错 26px",
+    "pass": true,
+    "note": "ply=1 target=16"
+  },
+  {
+    "id": "02 暂停菜单入口",
+    "pass": true,
+    "note": "resume,offerDraw,resign,restart,how2,lessonMenu,home2"
+  },
+  {
+    "id": "02b 认输进结算",
+    "pass": true,
+    "note": "result={\"reason\":\"resign\",\"giveUp\":true,\"elapsed\":1,\"ply\":1}"
+  },
+  {
+    "id": "09a 第 1 夜入局",
+    "pass": true,
+    "note": "pieces=9"
+  },
+  {
+    "id": "02c 夜卡带用时/步数/吃子",
+    "pass": true,
+    "note": "{\"secs\":0,\"ply\":0,\"w\":0,\"b\":0}"
+  },
+  {
+    "id": "01a 进度写入 localStorage",
+    "pass": true,
+    "note": "{\"cleared\":1,\"boons\":[],\"difficulty\":1,\"best\":0}"
+  },
+  {
+    "id": "01b 刷新后解锁保留",
+    "pass": true,
+    "note": "cleared=1 night2.locked=false"
+  },
+  {
+    "id": "09b 第 3 夜配子",
+    "pass": true,
+    "note": "总=13 白=7 黑=6 c3=[\"n\",\"w\",18,9.59]"
+  },
+  {
+    "id": "03 远景截图",
+    "pass": true,
+    "note": "docs/verify/08-far-black.png"
+  },
+  {
+    "id": "07 走子是抛物线不是瞬移",
+    "pass": true,
+    "note": "e4→d5 走法=[36,35]（hop 动画 dur≥0.32s）"
+  },
+  {
+    "id": "06 吃子：落地 + 音效同帧",
+    "pass": true,
+    "note": "tally={\"w\":1,\"b\":0} 音效序列=capture"
+  },
+  {
+    "id": "00 无 console 报错",
+    "pass": true,
+    "note": "clean"
+  }
+]

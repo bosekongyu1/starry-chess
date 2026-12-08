@@ -7,11 +7,14 @@ never the goal.**
 
 ![Starry Chess demo](docs/demo.gif)
 
+**[▶ Watch the 76-second demo](docs/demo.mp4)** · [Play in your browser](#run-it) ·
+[How the action order works](#how-it-works) · [MIT](LICENSE)
+
 A single-board chess variant with the full standard rules, rendered in an animated Van Gogh
 night sky. There are no turns: every piece carries an action value and becomes ready on its own
 clock. Pawns and knights act constantly; queens and kings act rarely.
 
-[Play in your browser](#run-it) · [How the action order works](#how-it-works) · MIT licensed
+No build step, no framework, no CDN — one static folder, 10 languages, runs on a phone.
 
 ![Home screen with the action-order demo](docs/screenshots/demo.png)
 ![Night 1 — gather the stars](docs/screenshots/night.png)
@@ -63,12 +66,12 @@ with a white policy that plays *the objective* (push the lantern, guard it, take
 than a generic search:
 
 ```
-node tools/sim-nights.mjs --tries 30
+node tools/sim-nights.mjs --tries 40
 ```
 
 | Night | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
-| win rate | 100% | 75% | 60% | 83% | 57% |
+| win rate | 100% | 70% | 63% | 75% | 70% |
 
 The harness mirrors `step()` exactly: only pieces whose `nextAt` has come up may act, two actions in
 a row force a hand-over, and acting late pushes your own army back. Simulating with pieces that are
@@ -79,8 +82,55 @@ reproducible number instead of the in-game one.
 
 The in-game opponent is time-budgeted (90–260 ms per move), so its strength — and therefore these
 rates — move by about ten points between runs and between machines. Read them as a band, not a
-score: the ramp is 100 / 75 / 60 / 83 / 57 on a quiet machine, and night 4 is the flattest of the
-five because surviving is easier to play than attacking.
+score. Two runs of the same code, `--tries 40` then `--tries 20`: night 3 lands anywhere from 45% to
+63%, night 4 from 75% to 90%, and night 4 is the flattest of the five because surviving is easier to
+play than attacking. The 40-run set above averages 76% across the five nights.
+
+## Features
+
+| | |
+| --- | --- |
+| Rules | full chess: castling, en passant, promotion (4-way picker), checkmate, stalemate, threefold repetition, fifty-move, insufficient material |
+| Action order | per-piece `nextAt`, back-to-back actions force a hand-over, acting late pushes your own timeline back |
+| Two modes | **Expedition** (five nights, each with a non-checkmate goal, star-sign boons between nights) and **free play** |
+| Match end | resign, offer draw (the AI only accepts when it is genuinely worse), restart; every ending — mate, stalemate, resignation, agreed draw, objective met, action limit — lands on a result card with time / moves / captures |
+| Undo | one tap rewinds your move **and** the opponent's reply |
+| Persistence | expedition progress (nights cleared, star signs) and settings (quality, sound, language) survive a reload |
+| Attacks / hints | red rings mark squares where the enemy acts again before your piece recovers; the king pulses red while in check |
+| Onboarding | 12 lessons, one mechanic each, playable out of order |
+| Languages | 10 — en, zh, zh-TW, ja, ko, es, fr, de, pt, ru |
+| Presentation | painted sky-dome, parabola piece toss, landing impact with sound and particles, starlight board on a win |
+
+## Checked, not claimed
+
+Every number below comes from a script in `tools/` that runs the real build in a headless
+browser — not from eyeballing the screen. The sandbox this was developed in renders at ~1 fps,
+so the checks step the simulation frame by frame instead of waiting in real time.
+
+```bash
+node tools/verify-fixes.cjs        # 14/14 PASS — UI, input, save/resume, per-night setup
+node tools/test-i18n.mjs           # 10 languages × 120 keys, no missing or stray strings
+node tools/test-rules.mjs          # rules: castling, en passant, promotion, repetition, 50-move
+node tools/test-objectives.mjs     # five nights: each goal fires and each failure reason is named
+node tools/sim-nights.mjs          # replays every night against the real engine (balance table above)
+node tools/verify-flows.cjs all    # ending paths: mate, stalemate, resignation, timeout, undo, check, combo
+```
+
+Evidence lives in `docs/verify/` (screenshots + `flows.jsonl`). What the checks cover:
+
+| Check | Evidence |
+| --- | --- |
+| Tapping empty space on the home screen never starts a game | `verify-fixes` |
+| A tap within 26 px of a legal square still lands (thumb-sized tolerance) | `verify-fixes` |
+| Landing dots only appear on legal squares, and only after a piece is selected | `verify-fixes`, `docs/verify/*.png` |
+| Expedition progress, star signs and settings survive a reload | `verify-fixes` |
+| Every ending reaches a result card with time / moves / captures | `verify-flows` |
+| One-second board hold before the result card, no snap | `verify-flows` (camera + hold timings) |
+| Undo rewinds the opponent's reply with your move | `verify-flows` |
+| No console errors in any flow | every script asserts a clean console |
+
+What the sandbox could not verify: real frame rate on a mid-range phone (software rendering only),
+WeChat DevTools (the mini-game port has never been run), and iOS Safari's audio unlock.
 
 ## How to play
 
@@ -206,6 +256,47 @@ The first launch follows the browser language; the choice is stored in `localSto
 只改对手强度，从不改夜卡上写的那些数字。
 
 **自由对弈。** 标准开局、标准规则、将死获胜，同样使用行动序。
+
+## 功能一览
+
+| | |
+| --- | --- |
+| 规则 | 完整国际象棋：易位、吃过路兵、升变（四选一）、将死、逼和、三次重复、五十步、子力不足 |
+| 行动序 | 每子独立的 `nextAt`；连走两手必须让位；拖到很晚才动会把自己的时间轴往后推 |
+| 两种开局 | **远征**（五夜，每夜一个非将死目标，夜与夜之间选星象）与**自由对弈** |
+| 一局结束 | 认输、求和（AI 只有在确实劣势时才答应）、重开；将死 / 逼和 / 认输 / 协议和 / 目标达成 / 步数上限，六种收尾都会落到结算卡，写明用时、步数、双方吃子 |
+| 悔棋 | 一键回到上一步之前，**对手的应手一起撤回** |
+| 记忆 | 远征进度（通过夜数、星象）与设置（画质、音效、语言）刷新后保留 |
+| 提示 | 红圈＝敌方会在你回气前先动的格子；被将时王脚下红环脉冲 |
+| 上手 | 12 课教程，一课一个机制，可跳着上 |
+| 语言 | 10 种：简中、繁中、英、日、韩、西、法、德、葡、俄 |
+| 表现 | 油画天穹、抛子抛物线、落地音画打击、胜利全盘星光 |
+
+## 自测证据
+
+下面的数字都由 `tools/` 里的脚本在无头浏览器里跑真实构建得到，不是看截图猜的。这个开发沙箱只有
+约 1fps，所以脚本是逐帧步进仿真，而不是「等一会儿再看屏幕」。
+
+```bash
+node tools/verify-fixes.cjs        # 14/14 PASS：界面、输入、存档续玩、逐夜配置
+node tools/test-i18n.mjs           # 10 语 × 120 键，无缺失、无残留英文
+node tools/test-rules.mjs          # 规则：王车易位、吃过路兵、升变、三次重复、五十步
+node tools/test-objectives.mjs     # 五夜：每个目标都会触发，每种失败原因都有名字
+node tools/sim-nights.mjs          # 用真实引擎逐夜重放（见上表胜率）
+node tools/verify-flows.cjs all    # 结束路径：将死、逼和、认输、超时、悔棋、将军、连吃
+node tools/i18n-shots.cjs          # 10 语 × 3 屏截图，查版面不查键（每语单进程跑，见文件头注释）
+```
+
+证据在 `docs/verify/`（截图 + `flows.jsonl`）。覆盖范围：首页空白处不会误开局、落点 26px 容错、
+只有选中棋子后才出现落点圆点、战役进度与设置刷新后保留、每种结束都进同一张带账结算卡、结算前
+停留 1 秒、悔棋连对手应手一起回滚、全程无 console 报错。
+
+`docs/verify/i18n/` 是十种语言各三张真机尺寸截图（390×844 的夜卡 / 通关结算卡 / 设置页）。查的是
+最长的那几种文案（德语复合词、俄语名词变格、日文与繁中长句）有没有被截断、按钮有没有被挤出屏幕——
+逐语打开看过，十种语言都没有溢出。注意每语必须单独起一个进程：同一个浏览器连着开三页之后
+渲染进程会被系统回收，`evaluate` 报 `Execution context was destroyed`，那是沙箱内存问题不是应用报错。
+
+沙箱测不了的：真机帧率（只有软件渲染）、微信开发者工具（小游戏端从未跑过）、iOS Safari 的音频解锁。
 
 ## 玩法三句话
 

@@ -74,6 +74,18 @@ t('夜3 追猎 hunt', () => {
   };
 });
 
+/* 3b 追猎超时：己方行动超过额度还没吃到后 → 判负，原因写 limit */
+t('夜3b 追猎超时判负', () => {
+  const { state, spec } = night(2);
+  if (state.obj.type !== 'hunt') return { pass: false, note: 'obj=' + state.obj.type };
+  state.mine = spec.obj.limitMine + 1;
+  const r = checkObjective(state, spec);
+  return {
+    pass: !!r && r.win === false && r.why === 'limit',
+    note: '额度=' + spec.obj.limitMine + ' 己方行动=' + state.mine + ' 判定=' + JSON.stringify(r),
+  };
+});
+
 /* 4 守夜：撑到天亮（行动值 >= 目标）才赢，中途被将死即败 */
 t('夜4 守夜 hold', () => {
   const { state, spec } = night(3);
