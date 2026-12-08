@@ -31,6 +31,7 @@ export const BOONS = [
       'Cada captura adianta 1,5 o resto do seu exército.',
       'Каждый размен приближает остальную армию на 1,5.',
     ),
+    tagKey: 'tagPassive',
     apply: (m) => { m.comet = true; },
   },
   {
@@ -38,8 +39,8 @@ export const BOONS = [
     icon: '☾',
     name: N('Long Night', '长夜', '長夜', '長い夜', '긴 밤', 'Noche larga', 'Longue nuit', 'Lange Nacht', 'Noite longa', 'Долгая ночь'),
     desc: N(
-      'Enemy pieces recover one action value slower, all night.',
-      '敌方全体回气 +1，整夜有效。',
+      'Every enemy piece recovers one action value slower for the rest of the night.',
+      '敌方的每枚棋子行动值恢复都慢 1 点——这一夜一直有效。',
       '敵方全體回氣 +1。',
       '敵の全駒の行動値回復が1遅くなる。',
       '적 전체의 행동값 회복이 1 느려진다.',
@@ -49,6 +50,7 @@ export const BOONS = [
       'As peças inimigas recuperam 1 mais devagar.',
       'Вражеские фигуры восстанавливаются на 1 медленнее.',
     ),
+    tagKey: 'tagPassive',
     apply: (m) => { m.enemyTempo = (m.enemyTempo || 0) + 1; },
   },
   {
@@ -67,6 +69,7 @@ export const BOONS = [
       'Seus peões podem andar de lado sem capturar.',
       'Ваши пешки могут ходить вбок без взятия.',
     ),
+    tagKey: 'tagNoStack',
     apply: (m) => { m.widePawn = true; },
   },
   {
@@ -74,8 +77,8 @@ export const BOONS = [
     icon: '»',
     name: N('Swift Hoof', '疾蹄', '疾蹄', '疾蹄', '질주', 'Casco veloz', 'Sabot vif', 'Schneller Huf', 'Casco veloz', 'Быстрый скок'),
     desc: N(
-      'Your knights come back two action values sooner.',
-      '你的马回气 −2。',
+      'Your knights come back two action values sooner, for the rest of the night.',
+      '你的马行动值恢复快 2 点——这一夜一直有效。',
       '你的馬回氣 −2。',
       '味方のナイトの行動値回復が2速くなる。',
       '아군 나이트의 행동값 회복이 2 빨라진다.',
@@ -85,6 +88,7 @@ export const BOONS = [
       'Seus cavalos voltam 2 mais rápido.',
       'Ваши кони возвращаются на 2 раньше.',
     ),
+    tagKey: 'tagPassive',
     apply: (m) => { m.swiftKnight = true; },
   },
   {
@@ -92,8 +96,8 @@ export const BOONS = [
     icon: '«',
     name: N('Borrow Time', '借时', '借時', '時を借りる', '시간 빌리기', 'Pedir tiempo', 'Emprunt de temps', 'Zeit leihen', 'Pedir tempo', 'Занять время'),
     desc: N(
-      'Once per night: your whole army moves 4 action values forward.',
-      '每夜一次：己方全体行动值 −4。',
+      'Once per night: press it and your whole army moves 4 action values forward at once.',
+      '每夜一次：按一下，己方全体立刻前进 4 行动值。',
       '每夜一次：己方全體行動值 −4。',
       '夜に一度：味方全体の行動値が4進む。',
       '밤마다 1회: 아군 전체 행동값 −4.',
@@ -103,6 +107,7 @@ export const BOONS = [
       'Uma vez por noite: seu exército avança 4.',
       'Раз за ночь: армия сдвигается на 4.',
     ),
+    tagKey: 'tagOnce',
     charge: 'borrow',
   },
   {
@@ -110,8 +115,8 @@ export const BOONS = [
     icon: '❄',
     name: N('Stillness', '静滞', '靜滯', '静寂', '정지', 'Quietud', 'Immobilité', 'Stille', 'Quietude', 'Тишина'),
     desc: N(
-      'Once per night: every enemy piece is held back 5 action values.',
-      '每夜一次：敌方全体行动值 +5。',
+      'Once per night: press it and every enemy piece is held back 5 action values.',
+      '每夜一次：按一下，敌方全体立刻后退 5 行动值。',
       '每夜一次：敵方全體行動值 +5。',
       '夜に一度：敵全体の行動値が5遅れる。',
       '밤마다 1회: 적 전체 행동값 +5.',
@@ -121,6 +126,7 @@ export const BOONS = [
       'Uma vez por noite: todo o inimigo recua 5.',
       'Раз за ночь: все враги отстают на 5.',
     ),
+    tagKey: 'tagOnce',
     charge: 'still',
   },
 ];

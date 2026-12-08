@@ -995,6 +995,226 @@ const EXTRA4 = {
 };
 for (const id of Object.keys(EXTRA4)) Object.assign(L[id], EXTRA4[id]);
 
+/* 第五批词条：将军横幅、音乐/音效分路开关 */
+const EXTRA5 = {
+  en: {
+    bannerCheckMine: 'CHECK — your king is exposed',
+    bannerCheckTheirs: 'CHECK — the black king is running',
+    musicOn: 'Music', sfxOn: 'Sound', muteBtn: 'Mute all', unmuteBtn: 'Unmute',
+    vol: 'Volume',
+  },
+  zh: {
+    bannerCheckMine: '将军 —— 你的王被盯上了',
+    bannerCheckTheirs: '将军 —— 黑王在逃',
+    musicOn: '音乐', sfxOn: '音效', muteBtn: '全部静音', unmuteBtn: '打开声音',
+    vol: '音量',
+  },
+  'zh-TW': {
+    bannerCheckMine: '將軍 —— 你的王被盯上了',
+    bannerCheckTheirs: '將軍 —— 黑王在逃',
+    musicOn: '音樂', sfxOn: '音效', muteBtn: '全部靜音', unmuteBtn: '打開聲音',
+    vol: '音量',
+  },
+  ja: {
+    bannerCheckMine: 'チェック —— あなたのキングが危ない',
+    bannerCheckTheirs: 'チェック —— 黒のキングが逃げている',
+    musicOn: '音楽', sfxOn: '効果音', muteBtn: 'すべて消音', unmuteBtn: '音を出す',
+    vol: '音量',
+  },
+  ko: {
+    bannerCheckMine: '체크 — 당신의 킹이 위험합니다',
+    bannerCheckTheirs: '체크 — 흑 킹이 도망치는 중',
+    musicOn: '음악', sfxOn: '효과음', muteBtn: '전체 음소거', unmuteBtn: '소리 켜기',
+    vol: '볼륨',
+  },
+  es: {
+    bannerCheckMine: 'Jaque — tu rey está expuesto',
+    bannerCheckTheirs: 'Jaque — el rey negro huye',
+    musicOn: 'Música', sfxOn: 'Sonido', muteBtn: 'Silenciar todo', unmuteBtn: 'Activar sonido',
+    vol: 'Volumen',
+  },
+  fr: {
+    bannerCheckMine: 'Échec — votre roi est exposé',
+    bannerCheckTheirs: 'Échec — le roi noir fuit',
+    musicOn: 'Musique', sfxOn: 'Sons', muteBtn: 'Tout couper', unmuteBtn: 'Rétablir le son',
+    vol: 'Volume',
+  },
+  de: {
+    bannerCheckMine: 'Schach — dein König steht offen',
+    bannerCheckTheirs: 'Schach — der schwarze König flieht',
+    musicOn: 'Musik', sfxOn: 'Effekte', muteBtn: 'Alles stumm', unmuteBtn: 'Ton an',
+    vol: 'Lautstärke',
+  },
+  pt: {
+    bannerCheckMine: 'Xeque — seu rei está exposto',
+    bannerCheckTheirs: 'Xeque — o rei negro está fugindo',
+    musicOn: 'Música', sfxOn: 'Som', muteBtn: 'Silenciar tudo', unmuteBtn: 'Ativar som',
+    vol: 'Volume',
+  },
+  ru: {
+    bannerCheckMine: 'Шах — ваш король под ударом',
+    bannerCheckTheirs: 'Шах — чёрный король бежит',
+    musicOn: 'Музыка', sfxOn: 'Звуки', muteBtn: 'Выключить всё', unmuteBtn: 'Включить звук',
+    vol: 'Громкость',
+  },
+};
+for (const id of Object.keys(EXTRA5)) Object.assign(L[id], EXTRA5[id]);
+
+/* 第六批词条：夜晚列表、每夜胜负条件、星象卡备注 */
+const EXTRA6 = {
+  en: {
+    nightsTitle: 'FIVE NIGHTS', nightsSub: 'Pick a night. Locked ones show the goal only.',
+    nightLocked: 'Locked — clear night {n} first', nightEnter: 'Enter',
+    ruleGather: 'Win: take {t} stars. Lose: black takes {t} first.',
+    ruleEscort: 'Win: walk the lantern pawn to the far rank. Lose: it is captured.',
+    ruleHunt: 'Win: take the black queen within {t} of your actions. Lose: run out, or get mated.',
+    ruleHold: 'Win: survive to action value {t}. Lose: your king is mated.',
+    ruleMate: 'Win: mate the black king within {t} of your actions. Lose: run out.',
+    tagPassive: 'Whole night', tagOnce: 'Once per night', tagStack: 'Stacks',
+    tagNoStack: 'Does not stack',
+    rewardNote: 'One boon per night, carried to the next. Passive boons stay all night; charged ones come back every night.',
+    exitRun: 'Leave expedition',
+    stepOf: 'Step {a} of {b}',
+    lessonHud: 'Lesson {a} / {b}',
+  },
+  zh: {
+    nightsTitle: '五个夜晚', nightsSub: '选一夜。没解锁的只能看目标，不能进局。',
+    nightLocked: '未解锁 —— 先通过第 {n} 夜', nightEnter: '进入这一夜',
+    ruleGather: '胜：先摘到 {t} 颗星。负：黑方先摘到 {t} 颗。',
+    ruleEscort: '胜：把提灯兵送到对面底线。负：提灯兵被吃掉。',
+    ruleHunt: '胜：在你自己 {t} 次行动之内吃掉黑后。负：超时，或王被将死。',
+    ruleHold: '胜：撑到行动值 {t}。负：王被将死。',
+    ruleMate: '胜：在你自己 {t} 次行动之内将死黑王。负：超时。',
+    tagPassive: '整夜有效', tagOnce: '每夜一次', tagStack: '可叠加',
+    tagNoStack: '不叠加',
+    rewardNote: '每夜挑一张星象，带进后面的夜晚。被动类整夜有效；主动类每夜回满一次。',
+    exitRun: '离开远征',
+    stepOf: '第 {a} 步 / 共 {b} 步',
+    lessonHud: '第 {a} 课 / 共 {b} 课',
+  },
+  'zh-TW': {
+    nightsTitle: '五個夜晚', nightsSub: '選一夜。沒解鎖的只能看目標，不能進局。',
+    nightLocked: '未解鎖 —— 先通過第 {n} 夜', nightEnter: '進入這一夜',
+    ruleGather: '勝：先摘到 {t} 顆星。負：黑方先摘到 {t} 顆。',
+    ruleEscort: '勝：把提燈兵送到對面底線。負：提燈兵被吃掉。',
+    ruleHunt: '勝：在你自己 {t} 次行動之內吃掉黑后。負：超時，或王被將死。',
+    ruleHold: '勝：撐到行動值 {t}。負：王被將死。',
+    ruleMate: '勝：在你自己 {t} 次行動之內將死黑王。負：超時。',
+    tagPassive: '整夜有效', tagOnce: '每夜一次', tagStack: '可疊加',
+    tagNoStack: '不疊加',
+    rewardNote: '每夜挑一張星象，帶進後面的夜晚。被動類整夜有效；主動類每夜回滿一次。',
+    exitRun: '離開遠征',
+    stepOf: '第 {a} 步 / 共 {b} 步',
+    lessonHud: '第 {a} 课 / 共 {b} 课',
+  },
+  ja: {
+    nightsTitle: '五つの夜', nightsSub: '夜を選ぶ。未解放の夜は目標だけ見られます。',
+    nightLocked: '未解放 —— まず第{n}夜をクリア', nightEnter: 'この夜へ',
+    ruleGather: '勝ち：星を{t}つ先取。負け：黒に{t}つ先取される。',
+    ruleEscort: '勝ち：提灯のポーンを最奥へ。負け：提灯が取られる。',
+    ruleHunt: '勝ち：自分の手番{t}回以内に黒のクイーンを取る。負け：時間切れ、または王が詰む。',
+    ruleHold: '勝ち：行動値{t}まで耐える。負け：王が詰む。',
+    ruleMate: '勝ち：自分の手番{t}回以内に黒王を詰ます。負け：時間切れ。',
+    tagPassive: '夜通し', tagOnce: '夜に一度', tagStack: '重複可',
+    tagNoStack: '重複不可',
+    rewardNote: '夜ごとに星象を一枚。次の夜へ持ち越します。常時型は夜通し、回数型は毎夜回復。',
+    exitRun: '遠征を離れる',
+    stepOf: 'ステップ {a} / {b}',
+    lessonHud: 'レッスン {a} / {b}',
+  },
+  ko: {
+    nightsTitle: '다섯 밤', nightsSub: '밤을 고르세요. 잠긴 밤은 목표만 보입니다.',
+    nightLocked: '잠김 — {n}번째 밤을 먼저 통과', nightEnter: '이 밤으로',
+    ruleGather: '승리: 별 {t}개 선점. 패배: 흑이 먼저 {t}개.',
+    ruleEscort: '승리: 등불 폰을 끝줄로. 패배: 등불이 잡힘.',
+    ruleHunt: '승리: 내 행동 {t}회 안에 흑 퀸을 잡기. 패배: 시간 초과 또는 왕 체크메이트.',
+    ruleHold: '승리: 행동값 {t}까지 버티기. 패배: 왕 체크메이트.',
+    ruleMate: '승리: 내 행동 {t}회 안에 흑 왕 체크메이트. 패배: 시간 초과.',
+    tagPassive: '밤새', tagOnce: '밤마다 1회', tagStack: '중첩 가능',
+    tagNoStack: '중첩 불가',
+    rewardNote: '밤마다 별자리 하나. 다음 밤으로 이어집니다. 지속형은 밤새, 충전형은 매 밤 회복.',
+    exitRun: '원정 떠나기',
+    stepOf: '{b}단계 중 {a}단계',
+    lessonHud: '레슨 {a} / {b}',
+  },
+  es: {
+    nightsTitle: 'CINCO NOCHES', nightsSub: 'Elige una noche. Las bloqueadas solo muestran el objetivo.',
+    nightLocked: 'Bloqueada: supera la noche {n}', nightEnter: 'Entrar',
+    ruleGather: 'Ganas: tomas {t} estrellas. Pierdes: las toma antes el negro.',
+    ruleEscort: 'Ganas: llevas el peón linterna al final. Pierdes: lo capturan.',
+    ruleHunt: 'Ganas: comes la dama negra en {t} de tus acciones. Pierdes: se acaba el tiempo o te dan mate.',
+    ruleHold: 'Ganas: sobrevives hasta el valor {t}. Pierdes: te dan mate.',
+    ruleMate: 'Ganas: das mate en {t} de tus acciones. Pierdes: se acaba el tiempo.',
+    tagPassive: 'Toda la noche', tagOnce: 'Una vez por noche', tagStack: 'Se acumula',
+    tagNoStack: 'No se acumula',
+    rewardNote: 'Una estrella por noche, y la llevas a la siguiente. Las pasivas duran toda la noche; las de carga se reponen cada noche.',
+    exitRun: 'Dejar la expedición',
+    stepOf: 'Paso {a} de {b}',
+    lessonHud: 'Lección {a} / {b}',
+  },
+  fr: {
+    nightsTitle: 'CINQ NUITS', nightsSub: 'Choisissez une nuit. Les nuits verrouillées montrent seulement l’objectif.',
+    nightLocked: 'Verrouillée — finissez la nuit {n}', nightEnter: 'Entrer',
+    ruleGather: 'Gagnez : {t} étoiles. Perdez : l’adversaire les prend avant.',
+    ruleEscort: 'Gagnez : menez le pion lanterne au bout. Perdez : il est capturé.',
+    ruleHunt: 'Gagnez : prenez la dame noire en {t} de vos actions. Perdez : temps écoulé ou mat subi.',
+    ruleHold: 'Gagnez : survivez jusqu’à la valeur {t}. Perdez : mat subi.',
+    ruleMate: 'Gagnez : matez en {t} de vos actions. Perdez : temps écoulé.',
+    tagPassive: 'Toute la nuit', tagOnce: 'Une fois par nuit', tagStack: 'Cumulable',
+    tagNoStack: 'Non cumulable',
+    rewardNote: 'Une étoile par nuit, conservée pour la suivante. Les passives durent toute la nuit ; les charges reviennent chaque nuit.',
+    exitRun: 'Quitter l’expédition',
+    stepOf: 'Étape {a} sur {b}',
+    lessonHud: 'Leçon {a} / {b}',
+  },
+  de: {
+    nightsTitle: 'FÜNF NÄCHTE', nightsSub: 'Wähle eine Nacht. Gesperrte zeigen nur das Ziel.',
+    nightLocked: 'Gesperrt — schaffe zuerst Nacht {n}', nightEnter: 'Eintreten',
+    ruleGather: 'Sieg: {t} Sterne holen. Niederlage: Schwarz holt sie zuerst.',
+    ruleEscort: 'Sieg: Laternenbauer ans Ende bringen. Niederlage: er wird geschlagen.',
+    ruleHunt: 'Sieg: schwarze Dame in {t} eigenen Aktionen schlagen. Niederlage: Zeit um oder matt.',
+    ruleHold: 'Sieg: bis Aktionswert {t} überleben. Niederlage: matt.',
+    ruleMate: 'Sieg: in {t} eigenen Aktionen mattsetzen. Niederlage: Zeit um.',
+    tagPassive: 'Ganze Nacht', tagOnce: 'Einmal pro Nacht', tagStack: 'Stapelbar',
+    tagNoStack: 'Nicht stapelbar',
+    rewardNote: 'Ein Sternbild pro Nacht, mitgenommen in die nächste. Passive gelten die ganze Nacht, Ladungen füllen sich jede Nacht.',
+    exitRun: 'Expedition verlassen',
+    stepOf: 'Schritt {a} von {b}',
+    lessonHud: 'Lektion {a} / {b}',
+  },
+  pt: {
+    nightsTitle: 'CINCO NOITES', nightsSub: 'Escolha uma noite. As bloqueadas mostram só o objetivo.',
+    nightLocked: 'Bloqueada — passe a noite {n} primeiro', nightEnter: 'Entrar',
+    ruleGather: 'Vence: {t} estrelas. Perde: o negro as toma antes.',
+    ruleEscort: 'Vence: leve o peão lanterna ao fim. Perde: ele é capturado.',
+    ruleHunt: 'Vence: coma a dama negra em {t} das suas ações. Perde: acaba o tempo ou leva mate.',
+    ruleHold: 'Vence: sobreviva até o valor {t}. Perde: leva mate.',
+    ruleMate: 'Vence: dê mate em {t} das suas ações. Perde: acaba o tempo.',
+    tagPassive: 'A noite toda', tagOnce: 'Uma vez por noite', tagStack: 'Acumula',
+    tagNoStack: 'Não acumula',
+    rewardNote: 'Uma constelação por noite, levada para a seguinte. As passivas duram a noite toda; as de carga voltam a cada noite.',
+    exitRun: 'Sair da expedição',
+    stepOf: 'Passo {a} de {b}',
+    lessonHud: 'Lição {a} / {b}',
+  },
+  ru: {
+    nightsTitle: 'ПЯТЬ НОЧЕЙ', nightsSub: 'Выберите ночь. У закрытых видна только цель.',
+    nightLocked: 'Закрыто — сначала пройдите ночь {n}', nightEnter: 'Войти',
+    ruleGather: 'Победа: взять {t} звезды. Поражение: чёрные возьмут их первыми.',
+    ruleEscort: 'Победа: пешка-фонарь до края. Поражение: её съели.',
+    ruleHunt: 'Победа: взять чёрного ферзя за {t} своих действий. Поражение: время вышло или мат.',
+    ruleHold: 'Победа: дожить до значения {t}. Поражение: мат.',
+    ruleMate: 'Победа: поставить мат за {t} своих действий. Поражение: время вышло.',
+    tagPassive: 'Всю ночь', tagOnce: 'Раз за ночь', tagStack: 'Складывается',
+    tagNoStack: 'Не складывается',
+    rewardNote: 'Одно созвездие за ночь, переносится в следующую. Пассивные действуют всю ночь, заряжаемые восстанавливаются каждую ночь.',
+    exitRun: 'Покинуть поход',
+    stepOf: 'Шаг {a} из {b}',
+    lessonHud: 'Урок {a} / {b}',
+  },
+};
+for (const id of Object.keys(EXTRA6)) Object.assign(L[id], EXTRA6[id]);
+
 
 
 
@@ -1075,6 +1295,14 @@ export function createUI(platform) {
     }
     if (line) out.push(line);
     return out;
+  }
+
+  /* 单行放不下就收尾加省略号，别让字贴着边框被裁断 */
+  function ellip(str, maxW, size, weight) {
+    let t = String(str || '');
+    if (measure(t, size, weight) <= maxW) return t;
+    while (t.length > 1 && measure(t + '…', size, weight) > maxW) t = t.slice(0, -1);
+    return t + '…';
   }
 
   function roundRect(x, y, w, h, r) {
@@ -1279,25 +1507,52 @@ export function createUI(platform) {
     const { w, h } = v;
     const col = column(w);
     const cw = Math.min(col.w - 24, 360);
-    const { py, panelH } = sheet(w, h, cw, 330);
+    const { py, panelH } = sheet(w, h, cw, 470);
     text(T().opts, w / 2, py + 56, { size: 18, align: 'center', serif: true, color: CREAM, weight: '600' });
 
     const bx = (w - cw) / 2 + 22;
     const bw = cw - 44;
     const half = (bw - 10) / 2;
-    const sh = 46;
+    const sh = 44;
+    const A = v.audio || { music: true, musicVol: 0.5, sfx: true, sfxVol: 0.85 };
 
-    text(T().quality, bx, py + 102, { size: 11, color: DIM, spacing: 1.2 });
-    seg('qHigh', T().qHigh, bx, py + 114, half, sh, v.quality === 'high');
-    seg('qLow', T().qLow, bx + half + 10, py + 114, half, sh, v.quality === 'low');
+    text(T().quality, bx, py + 96, { size: 11, color: DIM, spacing: 1.2 });
+    seg('qHigh', T().qHigh, bx, py + 106, half, sh, v.quality === 'high');
+    seg('qLow', T().qLow, bx + half + 10, py + 106, half, sh, v.quality === 'low');
 
-    text(T().sound, bx, py + 194, { size: 11, color: DIM, spacing: 1.2 });
-    seg('sOn', T().on, bx, py + 206, half, sh, v.sound);
-    seg('sOff', T().off, bx + half + 10, py + 206, half, sh, !v.sound);
+    /* 音乐 / 音效：各一行开关 + 一格一格点的音量条 */
+    text(T().musicOn, bx, py + 182, { size: 11, color: DIM, spacing: 1.2 });
+    seg('mOn', T().on, bx, py + 192, half, sh, A.music);
+    seg('mOff', T().off, bx + half + 10, py + 192, half, sh, !A.music);
+    volBars('mvol', bx, py + 244, bw, A.musicVol, A.music);
+
+    text(T().sfxOn, bx, py + 300, { size: 11, color: DIM, spacing: 1.2 });
+    seg('xOn', T().on, bx, py + 310, half, sh, A.sfx);
+    seg('xOff', T().off, bx + half + 10, py + 310, half, sh, !A.sfx);
+    volBars('xvol', bx, py + 362, bw, A.sfxVol, A.sfx);
 
     button('optsClose', T().back, bx, py + panelH - 66, bw, 46, { size: 14 });
   }
 
+  /* 音量条：四格，点哪格就是哪一档，比拖滑块好按 */
+  function volBars(id, x, y, w, vol, enabled) {
+    const n = 4;
+    const gap = 6;
+    const bw = (w - gap * (n - 1)) / n;
+    const on = Math.round((vol || 0) * n);
+    for (let i = 0; i < n; i++) {
+      const bx = x + i * (bw + gap);
+      ctx.save();
+      roundRect(bx, y, bw, 12, 6);
+      ctx.fillStyle = i < on && enabled ? 'rgba(232,197,122,0.85)' : 'rgba(10,16,34,0.7)';
+      ctx.fill();
+      ctx.strokeStyle = i < on && enabled ? 'rgba(232,197,122,0.95)' : 'rgba(244,232,205,0.16)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+      hits.push({ id: id + ':' + (i + 1), x: bx - 2, y: y - 10, w: bw + 4, h: 32 });
+    }
+  }
 
   /* ---------------- 语言菜单 ---------------- */
   function drawLang(v) {
@@ -1371,7 +1626,7 @@ export function createUI(platform) {
     hits.push({ id: 'back', x: col.x + 6, y: safe.top + 6, w: 44, h: 44 });
 
     if (v.lesson) {
-      text(T().lessonsBtn + ' ' + (v.lesson.i + 1) + '/' + v.lesson.total,
+      text(T().lessonHud.replace('{a}', String(v.lesson.i + 1)).replace('{b}', String(v.lesson.total)),
         col.x + 54, safe.top + 26, { size: 12, color: GOLD, spacing: 1.1 });
     } else if (v.night) {
       text(nightLabel(v.night, T()), col.x + 54, safe.top + 26, { size: 12, color: GOLD, spacing: 1.1 });
@@ -1385,6 +1640,24 @@ export function createUI(platform) {
     hits.push({ id: 'reset', x: col.x + col.w - 54, y: safe.top + 6, w: 44, h: 44 });
     text('≡', col.x + col.w - 62, safe.top + 30, { size: 17, color: CREAM, align: 'right', baseline: 'middle', alpha: 0.85 });
     hits.push({ id: 'menu', x: col.x + col.w - 98, y: safe.top + 6, w: 44, h: 44 });
+
+    // 静音：一键闭嘴，不动设置里的音量
+    const muteOn = !(v.audio && v.audio.muted);
+    const mx = col.x + col.w - 168;
+    text(muteOn ? '♪' : '♪', mx, safe.top + 30, {
+      size: 20, color: muteOn ? CREAM : DIM, baseline: 'middle', align: 'center', alpha: muteOn ? 0.95 : 0.45,
+    });
+    if (!muteOn) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(240,164,140,0.9)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(mx - 8, safe.top + 38);
+      ctx.lineTo(mx + 8, safe.top + 21);
+      ctx.stroke();
+      ctx.restore();
+    }
+    hits.push({ id: 'mute', x: mx - 16, y: safe.top + 8, w: 32, h: 40 });
 
     // 悔棋：回到自己上一次行动之前
     const canUndo = !!v.canUndo && !v.result && !v.menu && !v.promo;
@@ -1410,6 +1683,34 @@ export function createUI(platform) {
     ctx.fillRect(0, h - 200, w, 200);
 
     if (v.night && !v.result) goalBar(v, col.x + 24, safe.top + 66, col.w - 48);
+
+    // 将军横幅：横跨棋盘的一条，2 秒淡出，和被将王身上的红脉冲同时出现
+    if (v.banner && platform.now() < (v.bannerUntil || 0)) {
+      const k = 1 - (v.bannerUntil - platform.now()) / 1800;
+      const a = k < 0.1 ? k / 0.1 : k > 0.72 ? (1 - k) / 0.28 : 1;
+      const txt = v.banner.mine ? T().bannerCheckMine : T().bannerCheckTheirs;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, a));
+      const bw = col.w - 24;
+      const bh = 34;
+      const by = safe.top + 118;
+      const bg = ctx.createLinearGradient(0, by, 0, by + bh);
+      bg.addColorStop(0, 'rgba(120,20,34,0)');
+      bg.addColorStop(0.5, 'rgba(120,20,34,0.62)');
+      bg.addColorStop(1, 'rgba(120,20,34,0)');
+      ctx.fillStyle = bg;
+      ctx.fillRect(w / 2 - bw / 2, by, bw, bh);
+      ctx.strokeStyle = 'rgba(255,120,132,0.5)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - bw / 2 + 10, by + bh / 2);
+      ctx.lineTo(w / 2 + bw / 2 - 10, by + bh / 2);
+      ctx.stroke();
+      text(txt, w / 2, by + bh / 2 + 0.5, {
+        size: 13, align: 'center', baseline: 'middle', color: '#ffb9c2', weight: '700', spacing: 0.6, shadow: 8,
+      });
+      ctx.restore();
+    }
 
     // 连吃：画面正中闪一下就走，不挡视线
     if (v.combo && platform.now() < (v.combo.until || 0)) {
@@ -1481,6 +1782,9 @@ export function createUI(platform) {
       }
       if (v.toast && v.toast.kind === 'nudge' && platform.now() < (v.toast.until || 0)) {
         text(T().lessonNudge, w / 2, base - 54, { size: 10.5, align: 'center', color: '#f0c9a4', alpha: 0.95 });
+      }
+      if (v.toast && v.toast.kind === 'muted' && platform.now() < (v.toast.until || 0)) {
+        text(T().muteBtn, w / 2, base - 54, { size: 10.5, align: 'center', color: DIM, alpha: 0.95 });
       }
 
       if (v.inCheck) {
@@ -1596,18 +1900,27 @@ export function createUI(platform) {
       parts.push(['name', cy + 34]); cy += 46;
       const bl = wrap(c.brief, pw, 12.5, '400');
       bl.forEach((ln, i) => parts.push(['text', cy + 18 + i * 20, ln]));
-      cy += bl.length * 20 + 22;
+      cy += bl.length * 20 + 16;
+      // 胜负条件独立一行，进局之前必须看得见
+      if (c.rule) {
+        const rl = wrap(c.rule, pw - 8, 11.5, '600');
+        rl.slice(0, 3).forEach((ln, i) => parts.push(['rule', cy + 14 + i * 18, ln]));
+        cy += Math.min(3, rl.length) * 18 + 18;
+      }
       parts.push(['diff', cy]); cy += 34 + 12;
-      parts.push(['btn', cy, 'cardOk', T().begin, 50]); cy += 50 + 24;
+      parts.push(['btn', cy, 'cardOk', T().begin, 50]); cy += 50 + 10;
+      parts.push(['btn', cy, 'exitRun', T().exitRun, 40]); cy += 40 + 22;
     } else if (c.kind === 'clear') {
       parts.push(['big', cy + 42, T().win, GOLD]); cy += 48;
       if (c.mine > 0) { parts.push(['why', cy + 8, T().moves + ' ' + c.mine]); cy += 24; }
       parts.push(['label', cy + 10, T().boonPick]); cy += 26;
       (c.boons || []).forEach((b, i) => {
         parts.push(['boon', cy, b, i]);
-        cy += 114;
+        cy += 124;
       });
-      cy += 12;
+      const nl = wrap(T().rewardNote, pw, 9.5, '400');
+      nl.slice(0, 3).forEach((ln, i) => parts.push(['note', cy + 6 + i * 13, ln]));
+      cy += Math.min(3, nl.length) * 13 + 16;
     } else if (c.kind === 'lwin') {
       parts.push(['big', cy + 40, '✦', GOLD]); cy += 46;
       parts.push(['label', cy + 10, T().lessonLearned]); cy += 24;
@@ -1668,6 +1981,10 @@ export function createUI(platform) {
         text(pt[2], w / 2, y0, { size: 30, align: 'center', serif: true, weight: '600', color: CREAM });
       } else if (pt[0] === 'text') {
         text(pt[2], w / 2, y0, { size: 12.5, align: 'center', color: 'rgba(244,232,205,0.78)' });
+      } else if (pt[0] === 'rule') {
+        text(pt[2], w / 2, y0, { size: 11.5, align: 'center', color: TEAL, weight: '600' });
+      } else if (pt[0] === 'note') {
+        text(pt[2], w / 2, y0, { size: 9.5, align: 'center', color: 'rgba(244,232,205,0.45)' });
       } else if (pt[0] === 'why') {
         text(pt[2], w / 2, y0, { size: 11.5, align: 'center', color: DIM, spacing: 1.1 });
       } else if (pt[0] === 'reason') {
@@ -1715,7 +2032,22 @@ export function createUI(platform) {
         text(b.icon, px + 26, y0 + 52, {
           size: 22, align: 'center', baseline: 'middle', color: GOLD,
         });
-        text(b.name, px + 50, y0 + 38, { size: 14, serif: true, weight: '600', color: CREAM });
+        text(b.name, px + 50, y0 + 36, { size: 14, serif: true, weight: '600', color: CREAM });
+        // 这张星象是整夜生效、还是每夜一次？能不能叠？直接写在名字右边
+        if (b.tag) {
+          const tw = measure(b.tag, 9, '600') + 14;
+          ctx.save();
+          roundRect(px + pw - tw - 12, y0 + 24, tw, 18, 9);
+          ctx.fillStyle = 'rgba(232,197,122,0.14)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(232,197,122,0.45)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.restore();
+          text(b.tag, px + pw - tw / 2 - 12, y0 + 34, {
+            size: 9, align: 'center', color: GOLD, weight: '600',
+          });
+        }
         wrap(b.desc, pw - 68, 10.5, '400').slice(0, 3).forEach((ln, k) => {
           text(ln, px + 50, y0 + 58 + k * 15, { size: 10.5, color: 'rgba(244,232,205,0.66)' });
         });
@@ -1799,7 +2131,7 @@ export function createUI(platform) {
     const cw = Math.min(col.w - 24, 360);
     // 自由对弈才有「求和 / 认输」；远征里认输 = 放弃这一夜，和棋不存在
     const canDraw = !!v.canDraw;
-    const { py, panelH } = sheet(w, h, cw, canDraw ? 420 : 360);
+    const { py, panelH } = sheet(w, h, cw, canDraw ? 470 : (v.inRun ? 410 : 360));
     text(T().pause, w / 2, py + 52, { size: 20, align: 'center', serif: true, color: CREAM, weight: '600' });
 
     const bx = (w - cw) / 2 + 22;
@@ -1815,6 +2147,11 @@ export function createUI(platform) {
     }
     button('restart', T().restart, bx, by, bw, 42, { size: 14 });
     by += 52;
+    // 远征里可以直接回去挑别的夜晚，不用退到首页再进来
+    if (v.inRun) {
+      button('nights', T().nightsTitle, bx, by, bw, 42, { size: 13.5 });
+      by += 52;
+    }
     const hw2 = (bw - 10) / 2;
     button('how2', T().how, bx, by, hw2, 42, { size: 13 });
     button('lessonMenu', T().lessonsBtn, bx + hw2 + 10, by, hw2, 42, { size: 13 });
@@ -1849,6 +2186,77 @@ export function createUI(platform) {
 
   /* ---------------- 第一课：课程列表 ----------------
      九个小棋盘，一屏放得下：3 列表格，学完的打勾，下一节会呼吸 */
+  /* ---------------- 五个夜晚：列表 ---------------- */
+  function drawNights(v) {
+    const { w, h, safe } = v;
+    const col = column(w);
+    const data = v.nights;
+    if (!data) return;
+
+    ctx.fillStyle = 'rgba(3,6,14,0.9)';
+    ctx.fillRect(0, 0, w, h);
+
+    const top = safe.top + 10;
+    text('‹', col.x + 20, top + 26, { size: 30, color: CREAM, baseline: 'middle' });
+    hits.push({ id: 'nightsBack', x: col.x + 4, y: top, w: 44, h: 44 });
+
+    text(T().nightsTitle, w / 2, top + 30, { size: 23, align: 'center', serif: true, weight: '600', color: CREAM });
+    text(T().nightsSub, w / 2, top + 54, { size: 10.5, align: 'center', color: DIM, alpha: 0.9 });
+
+    const top0 = top + 76;
+    const gap = 9;
+    const avail = h - top0 - safe.bottom - 46;
+    const ch = Math.max(64, Math.min(104, (avail - gap * 4) / 5));
+    const blockH = ch * 5 + gap * 4;
+    // 卡片整体在剩余空间里居中，别全挤在顶上
+    const y0 = top0 + Math.max(0, (avail - blockH) / 2);
+    const x0 = col.x + 16;
+    const cw = col.w - 32;
+
+    data.items.forEach((it, i) => {
+      const y = y0 + i * (ch + gap);
+      const locked = it.locked;
+      const cur = it.current && !locked;
+
+      ctx.save();
+      roundRect(x0, y, cw, ch, 14);
+      ctx.fillStyle = cur ? 'rgba(232,197,122,0.12)' : 'rgba(9,14,30,0.88)';
+      ctx.fill();
+      ctx.strokeStyle = cur ? 'rgba(232,197,122,0.7)' : locked ? 'rgba(244,232,205,0.10)' : 'rgba(244,232,205,0.2)';
+      ctx.lineWidth = cur ? 1.5 : 1;
+      ctx.stroke();
+      // 卡片里的一切都裁在卡内：文案长短不一也不会越过边框
+      ctx.clip();
+
+      text(String(i + 1).padStart(2, '0'), x0 + 12, y + 18, {
+        size: 8.5, color: locked ? 'rgba(232,197,122,0.4)' : GOLD, spacing: 1.2,
+      });
+      if (it.cleared) text('✓', x0 + cw - 14, y + 18, { size: 12, align: 'center', color: GOLD, weight: '700' });
+
+      text(it.name, x0 + 34, y + 26, {
+        size: 14.5, serif: true, weight: '600', color: locked ? 'rgba(244,232,205,0.45)' : CREAM,
+      });
+      // 一句话胜负条件：解锁与否都看得见，进局之前就有数
+      const goal = ellip((wrap(it.rule, cw - 96, 10.5, '500')[0] || ''), cw - 96, 10.5, '500');
+      text(goal, x0 + 34, y + 46, { size: 10.5, color: locked ? 'rgba(244,232,205,0.35)' : TEAL });
+
+      const hint = v.nightsHint && v.nightsHint.i === i && platform.now() < (v.nightsHint.until || 0);
+      if (locked) {
+        text(T().nightLocked.replace('{n}', String(i)), x0 + cw - 14, y + ch - 14, {
+          size: 9, align: 'right', color: hint ? '#f0a48c' : 'rgba(240,164,140,0.8)',
+          weight: hint ? '700' : '400',
+        });
+      } else {
+        const dl = wrap(it.detail, cw - 96, 9, '400')[0] || '';
+        text(ellip(dl, cw - 96, 9, '400'), x0 + 34, y + ch - 12, { size: 9, color: 'rgba(244,232,205,0.45)' });
+      }
+      ctx.restore();
+      hits.push({ id: 'night:' + i, x: x0, y, w: cw, h: ch });
+    });
+
+    button('exitRun', T().exitRun, x0, h - safe.bottom - 40, cw, 40, { size: 12 });
+  }
+
   function drawLessons(v) {
     const { w, h, safe } = v;
     const col = column(w);
@@ -1978,6 +2386,11 @@ export function createUI(platform) {
     });
 
     text(L2.title, x + 56, y + 34, { size: 15, serif: true, weight: '600', color: CREAM });
+    if (L2.steps > 1) {
+      // 多步课必须一眼看出走到第几步，别让人以为一步就该过关
+      text(T().stepOf.replace('{a}', String(L2.step)).replace('{b}', String(L2.steps)),
+        x + cw - pad, y + 34, { size: 10.5, align: 'right', color: GOLD, weight: '600' });
+    }
 
     lines.forEach((ln, i) => {
       text(ln, x + pad, y + 56 + i * 16, { size: 11.5, color: 'rgba(244,232,205,0.82)' });
@@ -2014,6 +2427,8 @@ export function createUI(platform) {
       drawHow(v);
     } else if (v.screen === 'lessons') {
       drawLessons(v);
+    } else if (v.screen === 'nights') {
+      drawNights(v);
     } else if (v.screen === 'game') {
       drawGame(v);
     }
@@ -2035,6 +2450,16 @@ export function createUI(platform) {
         fn(v);
       }
       hits.splice(0, topStart);
+    }
+
+    // 场景切换的遮罩（压暗 → 换场 → 亮回来），永远画在最上面
+    if (v.fade) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, v.fade));
+      ctx.fillStyle = '#040712';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+      hits.length = 0;
     }
   }
 

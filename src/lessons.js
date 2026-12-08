@@ -17,7 +17,7 @@ export const sqOf = S;
 /* 黑方完全不动：把行动值推到很远，引擎永远轮不到它 */
 const ASLEEP = 1e6;
 
-export const LESSONS = [
+const RAW_LESSONS = [
   {
     id: 'walk',
     type: 'p',
@@ -77,7 +77,7 @@ export const LESSONS = [
       'Salta en L por encima de todo', 'Saute en L par-dessus tout',
       'Springt im L über alles', 'Salta em L por cima de tudo',
       'Прыгает буквой Г через всё'),
-    fen: '7k/8/8/8/8/8/1PP5/KN6',
+    fen: '7k/8/8/8/8/8/1P1p4/KN6',
     ready: ['b1'],
     steps: [{
       piece: 'b1', to: ['d2'],
@@ -262,6 +262,99 @@ export const LESSONS = [
   },
 ];
 
+/* ---------- 补的三课：易位 / 吃过路兵 / 将死 ---------- */
+RAW_LESSONS.push(
+  {
+    id: 'castle',
+    type: 'k',
+    title: N('Castling', '王车易位', '王車易位', 'キャスリング', '캐슬링',
+      'El enroque', 'Le roque', 'Die Rochade', 'O roque', 'Рокировка'),
+    sub: N('King and rook move together', '王和车一起走', '王和車一起走',
+      '王とルークが同時に動く', '왕과 룩이 함께 움직인다',
+      'Rey y torre se mueven juntos', 'Roi et tour bougent ensemble',
+      'König und Turm ziehen zusammen', 'Rei e torre movem-se juntos',
+      'Король и ладья идут вместе'),
+    fen: '5k2/8/8/8/8/8/8/R3K2R',
+    ready: ['e1'],
+    steps: [{
+      piece: 'e1', kind: 'castle', to: ['g1'],
+      aim: N('Castling is the one move where two pieces move at once. The path is clear and nothing attacks f1 or g1: drag the king two squares toward the h1 rook — they swap places in a single move.',
+        '易位是唯一一手动两个子的走法。f1、g1 都是空的，也没有人攻击它们：把王向 h1 的车方向走两格，王和车一次换位。',
+        '易位是唯一一手動兩個子的走法。f1、g1 都是空的，也沒有人攻擊它們：把王向 h1 的車方向走兩格，王和車一次換位。',
+        'キャスリングは二手が同時に動く唯一の手です。f1 と g1 は空いていて攻撃もされていません。王を h1 のルーク方向へ二マス動かすと、一手で入れ替わります。',
+        '캐슬링은 두 기물이 한 번에 움직이는 유일한 수입니다. f1, g1은 비어 있고 공격받지도 않습니다. 왕을 h1 룩 쪽으로 두 칸 움직이면 한 수로 자리를 바꿉니다.',
+        'El enroque es la única jugada en la que se mueven dos piezas. f1 y g1 están libres y nadie las ataca: lleva el rey dos casillas hacia la torre de h1 y cambian de sitio en una sola jugada.',
+        'Le roque est le seul coup où deux pièces bougent. f1 et g1 sont libres et non attaquées : avancez le roi de deux cases vers la tour h1, elles échangent leur place en un coup.',
+        'Die Rochade ist der einzige Zug, bei dem zwei Figuren ziehen. f1 und g1 sind frei und unbedroht: zieh den König zwei Felder zum Turm auf h1 — in einem Zug tauschen sie die Plätze.',
+        'O roque é o único lance em que duas peças se movem. f1 e g1 estão livres e sem ataque: leve o rei duas casas na direção da torre de h1 e eles trocam de lugar num só lance.',
+        'Рокировка — единственный ход, где двигаются две фигуры. f1 и g1 свободны и не атакованы: сдвиньте короля на два поля к ладье h1 — они меняются местами за один ход.'),
+    }],
+  },
+  {
+    id: 'ep',
+    type: 'p',
+    title: N('En passant', '吃过路兵', '吃過路兵', 'アンパッサン', '앙파상',
+      'Al paso', 'Prise en passant', 'En passant', 'Comer de passagem', 'Взятие на проходе'),
+    sub: N('The pawn that ran past', '从旁边溜过去的兵', '從旁邊溜過去的兵',
+      '横をすり抜けたポーン', '옆으로 지나간 폰',
+      'El peón que pasó de largo', 'Le pion qui est passé',
+      'Der Bauer, der vorbeilief', 'O peão que passou ao lado',
+      'Пешка, проскочившая мимо'),
+    fen: '7k/8/8/3pP3/8/8/8/K7',
+    ep: 'd6',
+    ready: ['e5'],
+    steps: [{
+      piece: 'e5', kind: 'ep', to: ['d6'],
+      aim: N('The black pawn just ran two squares past yours. Because it crossed the square your pawn was guarding, you may take it anyway — capture onto d6 and the black pawn on d5 disappears.',
+        '黑兵刚从你身边一步冲了两格。它正好越过你守的那一格，所以你可以照样吃它：走到 d6，d5 上的黑兵就消失。',
+        '黑兵剛從你身邊一步衝了兩格。它正好越過你守的那一格，所以你可以照樣吃它：走到 d6，d5 上的黑兵就消失。',
+        '黒のポーンが二手ぶん一気にあなたの横を通り過ぎました。あなたが利かせていたマスを越えたので、そのまま取れます。d6 へ取り、d5 のポーンは消えます。',
+        '검은 폰이 방금 두 칸을 질러 지나갔습니다. 당신이 지키던 칸을 넘었기 때문에 그대로 잡을 수 있습니다. d6로 잡으면 d5의 폰이 사라집니다.',
+        'El peón negro acaba de pasar dos casillas de largo. Como cruzó la casilla que tu peón vigilaba, puedes comerlo igual: captura en d6 y el peón de d5 desaparece.',
+        'Le pion noir vient de passer deux cases d’un coup. Comme il a traversé la case que votre pion contrôlait, vous pouvez le prendre : capturez en d6 et le pion de d5 disparaît.',
+        'Der schwarze Bauer ist gerade zwei Felder vorbeigezogen. Weil er das Feld überquerte, das dein Bauer deckte, darfst du ihn schlagen: schlage auf d6 — der Bauer auf d5 verschwindet.',
+        'O peão negro passou duas casas de uma vez. Como atravessou a casa que o seu peão vigiava, pode comê-lo: capture em d6 e o peão de d5 desaparece.',
+        'Чёрная пешка только что проскочила два поля. Она пересекла поле, которое держала ваша пешка, поэтому её можно взять: бейте на d6 — пешка на d5 исчезнет.'),
+    }],
+  },
+  {
+    id: 'mate',
+    type: 'q',
+    title: N('Checkmate', '将死', '將死', 'チェックメイト', '체크메이트',
+      'Jaque mate', 'Échec et mat', 'Schachmatt', 'Xeque-mate', 'Мат'),
+    sub: N('How a game ends', '棋是怎么结束的', '棋是怎麼結束的',
+      '対局の終わり方', '대국의 끝',
+      'Cómo acaba una partida', 'Comment finit une partie',
+      'Wie eine Partie endet', 'Como termina uma partida',
+      'Как заканчивается партия'),
+    fen: '6k1/5ppp/8/8/8/8/5PPP/4R1K1',
+    ready: ['e1'],
+    steps: [{
+      piece: 'e1', kind: 'mate', to: ['e8'],
+      aim: N('Check is not enough — the king must have nowhere to go. Its own pawns block f7, g7 and h7, so slide the rook up to e8: it hits the king along the eighth rank with no escape. That is mate.',
+        '将军还不够，要让王无处可走。它自己的三个兵堵住了 f7、g7、h7，把车推到 e8：车沿着第八排咬住王，无路可逃。这就是将死。',
+        '將軍還不夠，要讓王無處可走。它自己的三個兵堵住了 f7、g7、h7，把車推到 e8：車沿著第八排咬住王，無路可逃。這就是將死。',
+        '王手だけでは足りません。王に逃げ場がないこと。黒のポーンが f7・g7・h7 をふさいでいるので、ルークを e8 へ。8段目で王を捕まえ、逃げ場はありません。これがチェックメイト。',
+        '체크만으로는 부족합니다. 왕이 갈 곳이 없어야 합니다. 검은 폰이 f7, g7, h7을 막고 있으니 룩을 e8로 올리세요. 8번 줄에서 왕을 잡고 도망갈 곳이 없습니다. 이것이 체크메이트.',
+        'El jaque no basta: el rey debe quedarse sin casillas. Sus peones tapan f7, g7 y h7, así que sube la torre a e8: ataca al rey por la octava fila y no hay escapatoria.',
+        'L’échec ne suffit pas : le roi doit n’avoir aucune case. Ses pions bouchent f7, g7 et h7 ; montez la tour en e8 : elle attaque le roi sur la huitième rangée, sans fuite.',
+        'Schach genügt nicht — der König braucht kein Feld mehr. Seine Bauern versperren f7, g7 und h7; zieh den Turm nach e8: Schach auf der achten Reihe, kein Ausweg.',
+        'Xeque não basta: o rei tem de ficar sem casas. Os peões dele tapam f7, g7 e h7; suba a torre para e8: ataca o rei na oitava fila e não há fuga.',
+        'Шаха недостаточно — у короля не должно остаться полей. Его пешки заняли f7, g7 и h7; поднимите ладью на e8: шах по восьмой линии, уйти некуда.'),
+    }],
+  },
+);
+
+/* 课的次序：先把「行动序 / 抢时」和「王与将军」讲清楚，再逐子介绍，
+   最后是易位、吃过路兵、将死三种收尾知识。 */
+const LESSON_ORDER = [
+  'walk', 'borrow', 'king', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'promote', 'castle', 'ep', 'mate',
+];
+
+export const LESSONS = LESSON_ORDER
+  .map((id) => RAW_LESSONS.find((l) => l.id === id))
+  .filter(Boolean);
+
 /* 造一关的局面：白方课程棋子就绪，其余白子慢一点，黑子永远不动 */
 export function buildLesson(index) {
   const lesson = LESSONS[Math.max(0, Math.min(LESSONS.length - 1, index))];
@@ -269,6 +362,12 @@ export function buildLesson(index) {
   st.obj = null;
   st.now = 0;
   st.lesson = true;
+  // 吃过路兵：FEN 里没法直接写「刚被双步走过」，就在这里补上那个空格
+  if (lesson.ep) st.ep = S(lesson.ep);
+  // loadFen 造出来的局面默认没有易位权，课上要能易位就把它打开
+  if (lesson.id === 'castle') {
+    st.castle = { w: { k: true, q: true }, b: { k: true, q: true } };
+  }
   const ready = new Set((lesson.ready || []).map(S));
   const slow = {};
   for (const k of Object.keys(lesson.slow || {})) slow[S(k)] = lesson.slow[k];
@@ -287,6 +386,9 @@ export function stepDone(step, state, move) {
   if (step.piece && move.from !== S(step.piece)) return false;
   if (step.kind === 'safe') return true;      // 调用方已经确认不再被将军
   if (step.kind === 'promo') return !!move.promo;
+  if (step.kind === 'castle') return !!move.castle && (!step.to || step.to.map(S).includes(move.to));
+  if (step.kind === 'ep') return !!move.ep;
+  if (step.kind === 'mate') return !!(state.result && state.result.winner === 'w');
   if (step.to) return step.to.map(S).includes(move.to);
   return true;
 }

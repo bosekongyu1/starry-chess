@@ -55,7 +55,7 @@ export function createPlatform() {
 
   mainCanvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    emit('wheel', 0, 0, e.deltaY > 0 ? 1.06 : 0.94);
+    emit('wheel', 0, 0, e.deltaY > 0 ? 1.05 : 0.952);
   }, { passive: false });
 
   // 双指缩放
@@ -96,35 +96,121 @@ export function createPlatform() {
   window.addEventListener('orientationchange', () => setTimeout(handleResize, 220));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', handleResize);
 
-  /* 音频 */
-  const pool = {};
-  let muted = false;
-  /* 每种音效保留 4 个实例轮转，避免连续落子时无限 new Audio */
-  function sfx(name) {
-    if (muted) return null;
+  /* ---------------- 音频 ----------------
+     音乐与音效分两条增益链，各自有开关和音量。
+     BGM 用 AudioBufferSourceNode.loop —— 采样级无缝，且一旦播放就一直跑着，
+     换页面时只调增益，不重新起播，所以不会「重头再来一遍」。 */
+  const AU = {
+    ctx: null,
+    musicBuf: null,
+    musicSrc: null,
+    musicGain: null,
+    sfxGain: null,
+    pool: {},
+    musicOn: true,
+    musicVol: 0.5,
+    sfxOn: true,
+    sfxVol: 0.85,
+    muted: false,
+    webOk: typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext),
+  };
+
+  function auCtx() {
+    if (!AU.webOk) return null;
+    if (!AU.ctx) {
+      try {
+        const C = window.AudioContext || window.webkitAudioContext;
+        AU.ctx = new C();
+        AU.musicGain = AU.ctx.createGain();
+        AU.sfxGain = AU.ctx.createGain();
+        AU.musicGain.connect(AU.ctx.destination);
+        AU.sfxGain.connect(AU.ctx.destination);
+        auApply();
+      } catch (e) { AU.webOk = false; return null; }
+    }
+    if (AU.ctx.state === 'suspended') { try { AU.ctx.resume(); } catch (e) {} }
+    return AU.ctx;
+  }
+
+  function auApply() {
+    if (!AU.ctx) return;
+    const m = AU.muted || !AU.musicOn ? 0 : AU.musicVol * 0.55;
+    const x = AU.muted || !AU.sfxOn ? 0 : AU.sfxVol;
     try {
-      const bag = (pool[name] = pool[name] || []);
+      AU.musicGain.gain.setTargetAtTime(m, AU.ctx.currentTime, 0.05);
+      AU.sfxGain.gain.setTargetAtTime(x, AU.ctx.currentTime, 0.02);
+    } catch (e) {}
+  }
+
+  function auLoad(name, done) {
+    const ctx = auCtx();
+    if (!ctx) return;
+    if (AU.pool[name]) { done(AU.pool[name]); return; }
+    fetch(`./audio/${name}.mp3`)
+      .then((r) => r.arrayBuffer())
+      .then((ab) => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)))
+      .then((buf) => { AU.pool[name] = buf; done(buf); })
+      .catch(() => {});
+  }
+
+  /* 音乐：只起一次，之后常驻 */
+  function musicStart() {
+    const ctx = auCtx();
+    if (!ctx) return;
+    if (AU.musicSrc) return;
+    auLoad('night', (buf) => {
+      if (AU.musicSrc) return;
+      AU.musicBuf = buf;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(AU.musicGain);
+      try { src.start(0); } catch (e) { return; }
+      AU.musicSrc = src;
+      auApply();
+    });
+  }
+
+  /* 音效：HTMLAudio 兜底（无 WebAudio 时） */
+  const bagPool = {};
+  function sfxFallback(name) {
+    try {
+      const bag = (bagPool[name] = bagPool[name] || []);
       let a = bag.find((x) => x.paused || x.ended);
       if (!a) {
         if (bag.length >= 4) { a = bag[0]; bag.push(bag.shift()); }
         else { a = new Audio(`./audio/${name}.mp3`); bag.push(a); }
       }
-      a.volume = name === 'night' ? 0.35 : 0.7;
+      a.volume = Math.max(0, Math.min(1, AU.sfxVol * 0.9));
       try { a.currentTime = 0; } catch (e) {}
       a.play().catch(() => {});
-      return a;
-    } catch (e) { return null; }
-  }
-  let ambient = null;
-
-  function startAmbient() {
-    if (muted) return;
-    try {
-      if (!ambient) ambient = new Audio('./audio/night.mp3');
-      ambient.loop = true;
-      ambient.volume = 0.3;
-      ambient.play().catch(() => {});
     } catch (e) {}
+  }
+
+  function sfx(name) {
+    if (AU.muted || !AU.sfxOn) return null;
+    if (!AU.webOk) { sfxFallback(name); return null; }
+    const ctx = auCtx();
+    if (!ctx) return null;
+    auLoad(name, (buf) => {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(AU.sfxGain);
+      try { src.start(0); } catch (e) {}
+    });
+    return null;
+  }
+
+  /* 第一次用户手势：解锁音频上下文并起播 BGM */
+  let unlocked = false;
+  function unlockAudio() {
+    if (unlocked) return;
+    unlocked = true;
+    auCtx();
+    musicStart();
+  }
+  for (const ev of ['pointerdown', 'touchstart', 'keydown']) {
+    window.addEventListener(ev, unlockAudio, { once: false, passive: true });
   }
 
   return {
@@ -156,13 +242,25 @@ export function createPlatform() {
     now: () => performance.now(),
     audio: {
       play: sfx,
+      ambient: musicStart,
+      /* 兼容旧调用：一句总开关 */
       setEnabled(v) {
-        muted = !v;
-        if (muted && ambient) { try { ambient.pause(); } catch (e) {} ambient = null; }
-        if (!muted) startAmbient();
+        AU.muted = !v;
+        if (v) musicStart();
+        auApply();
       },
-      get enabled() { return !muted; },
-      ambient: startAmbient,
+      get enabled() { return !AU.muted; },
+      get muted() { return AU.muted; },
+      /* 分路设置 */
+      setMusic(on) { AU.musicOn = !!on; if (on) musicStart(); auApply(); return AU.musicOn; },
+      setMusicVol(v) { AU.musicVol = Math.max(0, Math.min(1, v)); auApply(); return AU.musicVol; },
+      setSfx(on) { AU.sfxOn = !!on; auApply(); return AU.sfxOn; },
+      setSfxVol(v) { AU.sfxVol = Math.max(0, Math.min(1, v)); auApply(); return AU.sfxVol; },
+      get music() { return { on: AU.musicOn, vol: AU.musicVol }; },
+      get sound() { return { on: AU.sfxOn, vol: AU.sfxVol }; },
+      /* 对局里的静音键：一键闭嘴，不动上面的偏好 */
+      muteAll(v) { AU.muted = !!v; auApply(); return AU.muted; },
+      unlock: unlockAudio,
     },
     storage: {
       get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },

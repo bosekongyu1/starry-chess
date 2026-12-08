@@ -52,7 +52,18 @@ function dotTexture(size = 64) {
   return tex;
 }
 
-/* ---------------- 棋子轮廓 ---------------- */
+/* ---------------- 棋子轮廓 ----------------
+   六种棋子按斯汤顿的辨识特征逐个建模，不再共用一个身体：
+     兵  球顶 + 领圈 + 喇叭底（最小）
+     马  真马头侧影：口鼻 / 耳 / 鬃毛 / 颈弧（不再是一片竖着的板）
+     象  主教冠：尖顶 + 斜切口 + 顶珠
+     车  塔身近乎直筒 + 顶部一圈城垛凹口（平顶）
+     后  第二高：冠冕一圈尖齿 + 顶珠
+     王  全场最高：冠顶一个十字
+   高度：王 1.52 > 后 1.36 > 车 1.19 ≈ 象 1.22 > 马 1.02 > 兵 0.74
+   正常对弈视角下一个剪影就能分出种类。
+   ------------------------------------------------------------ */
+
 function profilePawn() {
   return [
     [0.0, 0.0], [0.235, 0.0], [0.235, 0.035], [0.2, 0.06], [0.155, 0.1],
@@ -61,37 +72,53 @@ function profilePawn() {
     [0.115, 0.68], [0.075, 0.7], [0.0, 0.705],
   ];
 }
+
+/* 车：直筒塔身，上部外扩成塔顶；真正的辨识点是顶上那圈城垛 */
 function profileRook() {
   return [
-    [0.0, 0.0], [0.265, 0.0], [0.265, 0.04], [0.225, 0.07], [0.18, 0.12],
-    [0.16, 0.22], [0.152, 0.36], [0.158, 0.48], [0.175, 0.58], [0.215, 0.64],
-    [0.245, 0.66], [0.245, 0.78], [0.205, 0.82], [0.19, 0.86], [0.0, 0.86],
+    [0.0, 0.0], [0.275, 0.0], [0.275, 0.045], [0.235, 0.085], [0.195, 0.13],
+    [0.183, 0.26], [0.181, 0.52], [0.185, 0.74], [0.198, 0.82], [0.245, 0.87],
+    [0.262, 0.90], [0.262, 1.00], [0.215, 1.00], [0.0, 0.985],
   ];
 }
+
+/* 象：细身 + 主教冠（锥面直上，冠上切一道斜口） */
 function profileBishop() {
   return [
-    [0.0, 0.0], [0.25, 0.0], [0.25, 0.04], [0.21, 0.07], [0.155, 0.13],
-    [0.125, 0.24], [0.115, 0.4], [0.13, 0.52], [0.165, 0.58], [0.14, 0.62],
-    [0.1, 0.65], [0.13, 0.72], [0.165, 0.8], [0.15, 0.9], [0.1, 0.97],
-    [0.05, 1.0], [0.025, 1.03], [0.0, 1.04],
+    [0.0, 0.0], [0.255, 0.0], [0.255, 0.045], [0.215, 0.08], [0.155, 0.14],
+    [0.128, 0.26], [0.118, 0.42], [0.132, 0.54], [0.178, 0.585], [0.178, 0.615],
+    [0.135, 0.63], [0.168, 0.66], [0.163, 0.76], [0.132, 0.88], [0.092, 1.00],
+    [0.052, 1.09], [0.026, 1.13], [0.0, 1.145],
   ];
 }
+
+/* 后：第二高；冠冕一圈尖齿 + 顶珠，没有十字 */
 function profileQueen() {
   return [
-    [0.0, 0.0], [0.28, 0.0], [0.28, 0.045], [0.235, 0.08], [0.17, 0.15],
-    [0.14, 0.3], [0.13, 0.5], [0.145, 0.62], [0.19, 0.68], [0.155, 0.72],
-    [0.115, 0.75], [0.14, 0.83], [0.185, 0.95], [0.2, 1.02], [0.16, 1.06],
-    [0.1, 1.08], [0.055, 1.11], [0.0, 1.12],
+    [0.0, 0.0], [0.30, 0.0], [0.30, 0.048], [0.25, 0.09], [0.185, 0.16],
+    [0.15, 0.32], [0.142, 0.54], [0.155, 0.66], [0.20, 0.72], [0.162, 0.76],
+    [0.126, 0.79], [0.155, 0.86], [0.198, 0.98], [0.205, 1.10], [0.185, 1.16],
+    [0.14, 1.19], [0.0, 1.20],
   ];
 }
+
+/* 王：全场最高；冠更宽更厚，顶上立十字 */
 function profileKing() {
   return [
-    [0.0, 0.0], [0.29, 0.0], [0.29, 0.045], [0.24, 0.085], [0.175, 0.16],
-    [0.145, 0.32], [0.135, 0.54], [0.15, 0.66], [0.195, 0.72], [0.16, 0.76],
-    [0.12, 0.79], [0.145, 0.88], [0.175, 0.99], [0.155, 1.05], [0.09, 1.09],
-    [0.06, 1.12], [0.0, 1.13],
+    [0.0, 0.0], [0.315, 0.0], [0.315, 0.05], [0.262, 0.095], [0.19, 0.17],
+    [0.152, 0.34], [0.144, 0.58], [0.158, 0.70], [0.212, 0.77], [0.172, 0.81],
+    [0.13, 0.84], [0.162, 0.92], [0.205, 1.06], [0.215, 1.19], [0.19, 1.26],
+    [0.125, 1.29], [0.0, 1.30],
   ];
 }
+
+const PROFILES = {
+  p: profilePawn,
+  r: profileRook,
+  b: profileBishop,
+  q: profileQueen,
+  k: profileKing,
+};
 
 function lathe(points, segs = 40) {
   const v = points.map(([r, y]) => new THREE.Vector2(r, y));
@@ -100,103 +127,135 @@ function lathe(points, segs = 40) {
   return g;
 }
 
-/* 马：侧影挤出 */
+/* 马：真正的侧影 —— 脖子在后、口鼻前伸（+x）、耳朵立起、鬃毛沿颈背垂下。
+   侧影宽度 0.70、高 1.02，是这个尺寸下还能读出"马"的最小体量。 */
 function knightGeometry() {
   const s = new THREE.Shape();
-  s.moveTo(-0.16, 0.0);
-  s.lineTo(0.16, 0.0);
-  s.lineTo(0.17, 0.1);
-  s.bezierCurveTo(0.2, 0.22, 0.24, 0.3, 0.22, 0.42);
-  s.bezierCurveTo(0.21, 0.52, 0.14, 0.56, 0.1, 0.62);
-  s.bezierCurveTo(0.06, 0.68, 0.02, 0.74, -0.02, 0.8);
-  s.bezierCurveTo(-0.06, 0.86, -0.14, 0.86, -0.18, 0.8);
-  s.bezierCurveTo(-0.22, 0.74, -0.2, 0.66, -0.24, 0.6);
-  s.bezierCurveTo(-0.3, 0.52, -0.3, 0.44, -0.24, 0.4);
-  s.bezierCurveTo(-0.18, 0.36, -0.16, 0.3, -0.16, 0.24);
-  s.lineTo(-0.17, 0.1);
-  s.lineTo(-0.16, 0.0);
+  s.moveTo(-0.18, 0.0);              // 颈后根部
+  s.lineTo(0.155, 0.0);              // 胸前根部
+  s.bezierCurveTo(0.205, 0.10, 0.208, 0.24, 0.215, 0.36);  // 脖子前缘
+  s.bezierCurveTo(0.222, 0.415, 0.24, 0.44, 0.30, 0.452);  // 下颌向前
+  s.bezierCurveTo(0.38, 0.468, 0.44, 0.49, 0.468, 0.528);  // 口鼻下缘
+  s.bezierCurveTo(0.486, 0.552, 0.474, 0.598, 0.436, 0.606); // 鼻头
+  s.bezierCurveTo(0.398, 0.614, 0.356, 0.628, 0.318, 0.672); // 鼻梁上行
+  s.bezierCurveTo(0.282, 0.716, 0.248, 0.772, 0.206, 0.818); // 面部
+  s.bezierCurveTo(0.176, 0.852, 0.146, 0.878, 0.118, 0.896); // 额顶
+  s.lineTo(0.146, 1.012);            // 耳尖（向前倾）
+  s.lineTo(0.052, 0.918);            // 耳后
+  s.bezierCurveTo(0.010, 0.900, -0.024, 0.876, -0.052, 0.842); // 鬃毛顶
+  s.bezierCurveTo(-0.108, 0.788, -0.160, 0.708, -0.196, 0.612); // 鬃毛向后下
+  s.bezierCurveTo(-0.232, 0.512, -0.240, 0.376, -0.226, 0.256); // 颈背
+  s.bezierCurveTo(-0.214, 0.156, -0.198, 0.070, -0.18, 0.0);
   const g = new THREE.ExtrudeGeometry(s, {
-    depth: 0.19, bevelEnabled: true, bevelSize: 0.035, bevelThickness: 0.035, bevelSegments: 2, curveSegments: 12,
+    depth: 0.30,
+    bevelEnabled: true,
+    bevelSize: 0.024,
+    bevelThickness: 0.024,
+    bevelSegments: 3,
+    curveSegments: 18,
   });
-  g.translate(0, 0, -0.095);
+  g.translate(0, 0, -0.15);
   return g;
 }
 
 /* ---------------- 单枚棋子 ---------------- */
+const HEIGHT = { p: 0.705, n: 1.02, b: 1.19, r: 1.16, q: 1.345, k: 1.48 };
+
+function tMesh(geo, mat, g, opts = {}) {
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = opts.shadow !== false;
+  m.receiveShadow = !!opts.receive;
+  if (opts.pos) m.position.set(opts.pos[0], opts.pos[1], opts.pos[2]);
+  if (opts.rot) m.rotation.set(opts.rot[0], opts.rot[1], opts.rot[2]);
+  if (opts.scale) m.scale.setScalar(opts.scale);
+  g.add(m);
+  return m;
+}
+
 function buildPiece(type, mats) {
   const g = new THREE.Group();
   const mat = mats.body;
   const trim = mats.trim;
+  const shade = mats.shade || trim;
+
+  /* 统一底座：一道压边 + 一圈亮线，六种棋子共用一个"落在地上的影子" */
+  const baseR = type === 'k' || type === 'q' ? 0.30 : type === 'p' ? 0.238 : 0.268;
+  tMesh(lathe([[0, 0], [baseR, 0], [baseR, 0.042], [baseR * 0.84, 0.062], [0, 0.062]], 40), trim, g, { receive: true });
+  tMesh(new THREE.TorusGeometry(baseR * 0.93, 0.011, 6, 44), trim, g, {
+    pos: [0, 0.03, 0], rot: [Math.PI / 2, 0, 0],
+  });
 
   if (type === 'n') {
-    const base = lathe([[0, 0], [0.25, 0], [0.25, 0.05], [0.21, 0.09], [0.17, 0.14], [0.0, 0.15]], 32);
-    const b = new THREE.Mesh(base, trim);
-    b.castShadow = true; b.receiveShadow = true;
-    g.add(b);
-    const head = new THREE.Mesh(knightGeometry(), mat);
-    head.position.y = 0.13;
-    head.rotation.y = Math.PI / 2;
-    head.castShadow = true;
-    g.add(head);
-    const mane = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 18, Math.PI * 0.9), trim);
-    mane.position.set(0, 0.55, -0.1);
-    mane.rotation.set(Math.PI / 2, 0, 0.4);
-    g.add(mane);
+    // 马：颈根 + 真正的马头侧影（口鼻朝前，玩家正面就能认出）
+    tMesh(lathe([[0, 0.05], [0.19, 0.05], [0.19, 0.10], [0.165, 0.15], [0.13, 0.20], [0, 0.21]], 32), trim, g);
+    const head = tMesh(knightGeometry(), mat, g, { pos: [0, 0.20, 0], scale: 0.74 });
+    head.userData.isHead = true;
+    // 眼睛：一颗很小的亮珠，正面能立刻读成"马"
+    tMesh(new THREE.SphereGeometry(0.023, 10, 8), trim, g, { pos: [0.145, 0.775, 0.122] });
+    tMesh(new THREE.SphereGeometry(0.023, 10, 8), trim, g, { pos: [0.145, 0.775, -0.122] });
+    g.scale.setScalar(1.12);
+    // 鬃毛：沿颈背的一列小片，侧面看是毛，正面看是檐
+    for (let i = 0; i < 5; i++) {
+      const y = 0.40 + i * 0.075;
+      tMesh(new THREE.BoxGeometry(0.05, 0.062, 0.135), trim, g, {
+        pos: [-0.118 - i * 0.012, y, 0], rot: [0, 0, 0.30 - i * 0.05],
+      });
+    }
     return g;
   }
 
-  const prof = type === 'p' ? profilePawn()
-    : type === 'r' ? profileRook()
-      : type === 'b' ? profileBishop()
-        : type === 'q' ? profileQueen()
-          : profileKing();
-
-  const body = new THREE.Mesh(lathe(prof), mat);
+  const body = new THREE.Mesh(lathe(PROFILES[type]()), mat);
   body.castShadow = true;
   body.receiveShadow = true;
   g.add(body);
 
-  // 底座一圈亮线
-  const ringR = type === 'p' ? 0.238 : type === 'k' || type === 'q' ? 0.288 : 0.262;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(ringR, 0.011, 6, 44), trim);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.022;
-  g.add(ring);
-
   if (type === 'r') {
+    // 车：顶部一圈城垛，凹口之间留出真正的空隙
     for (let i = 0; i < 4; i++) {
-      const notch = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.1, 0.075), trim);
       const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-      notch.position.set(Math.cos(a) * 0.19, 0.82, Math.sin(a) * 0.19);
-      notch.castShadow = true;
-      g.add(notch);
+      tMesh(new THREE.BoxGeometry(0.105, 0.15, 0.105), mat, g, {
+        pos: [Math.cos(a) * 0.196, 1.045, Math.sin(a) * 0.196],
+      });
     }
+    tMesh(lathe([[0, 0.98], [0.205, 0.98], [0.205, 1.005], [0, 1.005]], 32), shade, g);
   }
+
   if (type === 'b') {
-    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 12), trim);
-    finial.position.y = 1.07;
-    g.add(finial);
+    // 象：冠尖顶珠 + 一道斜切口贯穿冠面（正面、侧面都看得出那道缝）
+    tMesh(new THREE.SphereGeometry(0.05, 14, 12), trim, g, { pos: [0, 1.175, 0] });
+    tMesh(new THREE.BoxGeometry(0.44, 0.042, 0.30), shade, g, {
+      pos: [0, 0.90, 0], rot: [0, 0, 0.72],
+    });
+    tMesh(new THREE.BoxGeometry(0.30, 0.03, 0.028), trim, g, {
+      pos: [0, 0.955, 0.128], rot: [0, 0, 0.72],
+    });
   }
+
   if (type === 'q') {
-    for (let i = 0; i < 7; i++) {
-      const a = (i / 7) * Math.PI * 2;
-      const bead = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), trim);
-      bead.position.set(Math.cos(a) * 0.165, 1.06, Math.sin(a) * 0.165);
-      g.add(bead);
+    // 后：一圈尖齿冠 + 齿尖顶珠 + 正中大珠
+    const teeth = 9;
+    for (let i = 0; i < teeth; i++) {
+      const a = (i / teeth) * Math.PI * 2;
+      const tip = [Math.cos(a) * 0.185, 1.30, Math.sin(a) * 0.185];
+      tMesh(new THREE.ConeGeometry(0.043, 0.15, 8), trim, g, { pos: [tip[0], 1.235, tip[2]] });
+      tMesh(new THREE.SphereGeometry(0.03, 10, 8), trim, g, { pos: tip });
     }
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 12), trim);
-    orb.position.y = 1.17;
-    g.add(orb);
+    tMesh(new THREE.SphereGeometry(0.052, 14, 12), trim, g, { pos: [0, 1.30, 0] });
   }
+
   if (type === 'k') {
-    const v = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.16, 0.045), trim);
-    v.position.y = 1.2;
-    const h = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.042, 0.045), trim);
-    h.position.y = 1.23;
-    g.add(v, h);
+    // 王：冠顶一个十字，全场最高（十字比冠还宽，剪影一眼是王）
+    tMesh(new THREE.BoxGeometry(0.056, 0.235, 0.056), trim, g, { pos: [0, 1.40, 0] });
+    tMesh(new THREE.BoxGeometry(0.185, 0.052, 0.056), trim, g, { pos: [0, 1.432, 0] });
+    tMesh(new THREE.SphereGeometry(0.045, 12, 10), trim, g, { pos: [0, 1.30, 0] });
   }
+
+  // 整枚放大一点：棋子在格子里要占得住，正常对弈距离才读得出种类
+  g.scale.setScalar(1.12);
   return g;
 }
+
+export const PIECE_HEIGHT = HEIGHT;
 
 /* ---------------- 场景 ---------------- */
 export function createBoardScene(canvas, opts = {}) {
@@ -468,6 +527,13 @@ export function createBoardScene(canvas, opts = {}) {
   const fill = new THREE.DirectionalLight(0xffe9c4, 0.95);
   fill.position.set(4, 6, 12);
   scene.add(fill);
+  // 背后一盏冷色补光：从棋盘后上方扫过来，给所有棋子的轮廓勾一道边
+  const backRim = new THREE.DirectionalLight(0x9fd0ff, 0.85);
+  backRim.position.set(-3, 4.5, -9);
+  scene.add(backRim);
+  const underGlow = new THREE.PointLight(0x2b6f7a, 4, 14, 2);
+  underGlow.position.set(0, -1.6, 0);
+  scene.add(underGlow);
 
   /* ---- 桌面 / 棋盘 ---- */
   // 棋盘下的「云台」：收得很小，让画里的村庄与山脊露在四周
@@ -547,35 +613,50 @@ export function createBoardScene(canvas, opts = {}) {
      深格底色是 0x16233f，黑子必须明显比它亮，否则整排黑子在深色格上糊成一片。
      除了提亮本体，还给黑子套一层金色外壳描边（BackSide 放大壳），
      这样即使背光、即使缩小，轮廓也能一眼分辨。 */
+  // 细微的粗糙度起伏：一块噪声贴图当 bumpMap + roughnessMap，
+  // 高光被打散之后不再是一层塑料膜，而是磨过的石/蜡
+  const grain = noiseTexture(96, [128, 128, 128], 46);
+  grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
+  grain.repeat.set(3, 5);
+
   const ivory = new THREE.MeshPhysicalMaterial({
-    color: 0xfff4de, roughness: 0.3, metalness: 0.04,
-    clearcoat: 0.7, clearcoatRoughness: 0.3,
-    emissive: 0x3b2c14, emissiveIntensity: 0.5,
+    color: 0xfff4de, roughness: 0.34, metalness: 0.03,
+    clearcoat: 0.55, clearcoatRoughness: 0.34,
+    sheen: 0.5, sheenColor: new THREE.Color(0xffe6bd), sheenRoughness: 0.45,
+    emissive: 0x3b2c14, emissiveIntensity: 0.42,
+    bumpMap: grain, bumpScale: 0.012, roughnessMap: grain,
   });
-  const ivoryTrim = new THREE.MeshStandardMaterial({ color: 0xd8bd8c, roughness: 0.28, metalness: 0.7, emissive: 0x2a1e08, emissiveIntensity: 0.35 });
+  const ivoryTrim = new THREE.MeshStandardMaterial({ color: 0xd8bd8c, roughness: 0.3, metalness: 0.72, emissive: 0x2a1e08, emissiveIntensity: 0.35 });
+  const ivoryShade = new THREE.MeshStandardMaterial({ color: 0xb99a68, roughness: 0.5, metalness: 0.25, emissive: 0x1c1408, emissiveIntensity: 0.2 });
   const onyx = new THREE.MeshPhysicalMaterial({
-    color: 0x46608f, roughness: 0.38, metalness: 0.18,
-    clearcoat: 0.55, clearcoatRoughness: 0.3,
-    emissive: 0x1d3563, emissiveIntensity: 0.85,
+    color: 0x5878b4, roughness: 0.28, metalness: 0.14,
+    clearcoat: 0.6, clearcoatRoughness: 0.26,
+    sheen: 0.8, sheenColor: new THREE.Color(0x9fc4ff), sheenRoughness: 0.5,
+    emissive: 0x24437c, emissiveIntensity: 0.85,
+    bumpMap: grain, bumpScale: 0.012, roughnessMap: grain,
   });
   const onyxTrim = new THREE.MeshStandardMaterial({
-    color: 0xa9c8f2, roughness: 0.26, metalness: 0.75,
+    color: 0xbcd6ff, roughness: 0.24, metalness: 0.78,
     emissive: 0x2b4a80, emissiveIntensity: 0.95,
   });
-  // 描边壳：只给黑子用，金色细线让暗色轮廓在深格上也能读出来
+  const onyxShade = new THREE.MeshStandardMaterial({ color: 0x121c33, roughness: 0.55, metalness: 0.3, emissive: 0x0a1226, emissiveIntensity: 0.3 });
+  // 描边壳：给两种颜色都套一层，蓝子在深格上的轮廓靠它撑住
+  const hullMatW = new THREE.MeshBasicMaterial({
+    color: 0xffe3ac, side: THREE.BackSide, transparent: true, opacity: 0.26, depthWrite: false,
+  });
   const hullMat = new THREE.MeshBasicMaterial({
-    color: 0xf0d49a, side: THREE.BackSide, transparent: true, opacity: 0.5, depthWrite: false,
+    color: 0xffe3b4, side: THREE.BackSide, transparent: true, opacity: 0.72, depthWrite: false,
   });
 
   /* 给一枚棋子套上描边：每个 mesh 同几何、放大一点点、只画背面 */
-  function addHull(group) {
+  function addHull(group, mat) {
     const add = [];
     group.traverse((o) => {
       if (o.isMesh && o.geometry) add.push(o);
     });
     for (const o of add) {
-      const hull = new THREE.Mesh(o.geometry, hullMat);
-      hull.scale.setScalar(1.055);
+      const hull = new THREE.Mesh(o.geometry, mat);
+      hull.scale.setScalar(1.045);
       hull.position.copy(o.position);
       hull.rotation.copy(o.rotation);
       hull.userData.hull = true;
@@ -588,11 +669,14 @@ export function createBoardScene(canvas, opts = {}) {
   const tmpl = {};
   for (const t of TYPES) {
     proto[t] = {
-      w: buildPiece(t, { body: ivory, trim: ivoryTrim }),
-      b: buildPiece(t, { body: onyx, trim: onyxTrim }),
+      w: buildPiece(t, { body: ivory, trim: ivoryTrim, shade: ivoryShade }),
+      b: buildPiece(t, { body: onyx, trim: onyxTrim, shade: onyxShade }),
     };
-    addHull(proto[t].b);
+    addHull(proto[t].b, hullMat);   // 蓝子：金边更实，深格上也认得出
+    addHull(proto[t].w, hullMatW);  // 白子：极淡一圈暖边，去掉塑料平涂感
   }
+
+  const onLand = typeof opts.onLand === 'function' ? opts.onLand : null;
 
   const piecesRoot = new THREE.Group();
   scene.add(piecesRoot);
@@ -605,11 +689,39 @@ export function createBoardScene(canvas, opts = {}) {
     return new THREE.Vector3(f - 3.5, 0, 3.5 - r);
   }
 
-  function syncPieces(pieces) {
+  /* 正在倒下的棋子（被吃的那一刻开始倒，400ms 后从场景移除） */
+  const dying = [];
+  const killing = new Set();   // 已经登记「等落地再倒」的棋子
+
+  /* 被吃：不立刻消失，先倾倒 + 缩小。由落地事件调用，保证画面与声音同一个瞬间 */
+  function kill(id) {
+    const n = nodes.get(id);
+    killing.delete(id);
+    if (!n) return;
+    nodes.delete(id);
+    n.hop = null;
+    n.death = { t: 0, dur: 0.42, spin: (Math.random() < 0.5 ? -1 : 1) * 1.55 };
+    dying.push(n);
+  }
+
+  /* 重开一局 / 换夜：把正在倒的和等着倒的一次清干净 */
+  function flushKills() {
+    for (const id of killing) {
+      const n = nodes.get(id);
+      if (n) { piecesRoot.remove(n.group); nodes.delete(id); }
+    }
+    killing.clear();
+    for (const n of dying) piecesRoot.remove(n.group);
+    dying.length = 0;
+  }
+
+  /* keepIds：这些棋子这一帧先别删，等它的落地事件再倒（被吃的那一枚） */
+  function syncPieces(pieces, keepIds) {
     // 移除已阵亡
     for (const [id, n] of nodes) {
       const p = pieces.find((x) => x.id === id);
       if (!p || !p.alive) {
+        if (keepIds && keepIds.has(id)) { killing.add(id); continue; }
         piecesRoot.remove(n.group);
         nodes.delete(id);
       }
@@ -674,7 +786,8 @@ export function createBoardScene(canvas, opts = {}) {
           to: next.clone(),
           t: 0,
           // 距离越远，抛得越高、飞得越久（王车易位这种长距离也不会像瞬移）
-          dur: 0.30 + 0.055 * d,
+          // 下限 0.32s：再短就看不出是「滑过去」而不是「跳过去」
+          dur: Math.max(0.32, 0.32 + 0.055 * d),
           h: 0.40 + 0.19 * d,
         };
         n.target = next.clone();
@@ -802,7 +915,8 @@ export function createBoardScene(canvas, opts = {}) {
     const k = 1 - Math.exp(-dt * 9);
     cam.theta += (cam.thetaT - cam.theta) * k;
     cam.phi += (cam.phiT - cam.phi) * k;
-    cam.radius += (cam.radiusT - cam.radius) * k;
+    // 缩放单独用更慢的一档：滚轮一格一格地来，镜头要「滑」过去而不是跳过去
+    cam.radius += (cam.radiusT - cam.radius) * (1 - Math.exp(-dt * 6.5));
     const r = cam.radius;
     const y = Math.sin(cam.phi) * r;
     const hz = Math.cos(cam.phi) * r;
@@ -1071,6 +1185,21 @@ export function createBoardScene(canvas, opts = {}) {
 
   function update(dt, state) {
     t += dt;
+    // 倒下的棋子：向一侧倾倒 + 缩到看不见
+    for (let i = dying.length - 1; i >= 0; i--) {
+      const n = dying[i];
+      const d = n.death;
+      d.t += dt;
+      const k = Math.min(1, d.t / d.dur);
+      n.group.rotation.z = d.spin * k * 1.35;
+      n.group.position.y = -0.06 * k;
+      const sc = 1 - k * k * 0.98;
+      n.group.scale.setScalar(Math.max(0.02, sc));
+      if (k >= 1) {
+        piecesRoot.remove(n.group);
+        dying.splice(i, 1);
+      }
+    }
     if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
     applyCamera(dt);
     starMat.uniforms.uTime.value = t;
@@ -1083,11 +1212,14 @@ export function createBoardScene(canvas, opts = {}) {
       let hopY = 0;
       if (n.hop) {
         const a = n.hop;
-        a.t += dt;
+        // 每帧最多推 1/3 段：即使掉到 4fps，也至少看得见三帧的滑行，不会一帧瞬移
+        a.t = Math.min(a.dur, a.t + Math.min(dt, a.dur * 0.34));
         let p = a.t / a.dur;
         if (p >= 1) {
           n.group.position.set(a.to.x, 0, a.to.z);
           n.hop = null;
+          // 落地：音效 / 粒子 / 被吃子倒下 全部挂在这一个回调上
+          if (onLand) onLand(id, a);
         } else {
           // 水平：被抓起时几乎还在原地，中段掠过，末段收住
           const px = p * p * (3 - 2 * p);
@@ -1184,6 +1316,21 @@ export function createBoardScene(canvas, opts = {}) {
   return {
     renderer, scene, camera, cam, boardGroup, piecesRoot, squares,
     syncPieces, nodes, sqPos, squareAt, sqScreen, pick, shake, flashPiece, setSize, update, render,
+    /* 极低帧率兜底：立刻把还在半空的棋子按到位，并触发它自己的落地回调。
+       顺序仍然是「先落地，再出声」。 */
+    settleHops() {
+      let any = false;
+      for (const [id, n] of nodes) {
+        const a = n.hop;
+        if (!a) continue;
+        n.hop = null;
+        n.group.position.set(a.to.x, 0, a.to.z);
+        any = true;
+        if (onLand) onLand(id, a);
+      }
+      return any;
+    },
+    kill, flushKills, hopMs: (a, b) => Math.max(0.32, 0.32 + 0.055 * Math.hypot((a & 7) - (b & 7), (a >> 3) - (b >> 3))),
     orbit, zoom, resetCamera, flipCamera, clearHighlights, showHighlights,
     setView, resetView,
     setStars, setLantern,

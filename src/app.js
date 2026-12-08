@@ -39,9 +39,50 @@ export function start(platform) {
   }
 
   let quality = platform.storage.get('starry3d.q', null) || autoQuality();
-  let sound = platform.storage.get('starry3d.snd', true) !== false;
+  /* 音乐 / 音效各有一套开关与音量，另外留一个「一键静音」只管当前对局 */
+  const audioPrefs = {
+    music: platform.storage.get('starry3d.music', true) !== false,
+    musicVol: platform.storage.get('starry3d.musicVol', 0.5),
+    sfx: platform.storage.get('starry3d.sfx', true) !== false,
+    sfxVol: platform.storage.get('starry3d.sfxVol', 0.85),
+    muted: false,
+  };
+  let sound = audioPrefs.music || audioPrefs.sfx;
+
+  /* 落地事件队列：音效 / 粒子 / 被吃子倒下 / 吃子计数全都挂在这里，
+     由 3D 层的「这一枚棋子落地」这一个事件触发，画面和声音不可能漂开。 */
+  const trace = [];
+  function traceAdd(k, v) {
+    if (trace.length > 600) trace.shift();
+    trace.push([Math.round(performance.now()), k, v == null ? null : v]);
+  }
+
+  let moveGen = 0;   // 局面代数：悔棋 / 重开 / 换关后，旧的兜底定时器一律作废
+  const pendingLand = new Map();
+  function afterLand(id, fn) {
+    if (!pendingLand.has(id)) pendingLand.set(id, []);
+    pendingLand.get(id).push(fn);
+  }
+  function runLand(id) {
+    const q = pendingLand.get(id);
+    if (!q) return;
+    pendingLand.delete(id);
+    for (const fn of q) fn();
+  }
+  function flushLand(run) {
+    const all = [...pendingLand.values()];
+    pendingLand.clear();
+    if (run !== false) for (const q of all) for (const fn of q) fn();
+  }
+
+  /* 音效统一从这里出，顺带留下时间戳（只用于自测） */
+  {
+    const raw = platform.audio.play;
+    platform.audio.play = function (name, opt) { traceAdd('sfx', name); return raw.call(this, name, opt); };
+  }
 
   const scene = createBoardScene(platform.glCanvas, {
+    onLand: (id) => { traceAdd('sceneLand', id); runLand(id); },
     antialias: platform.type === 'browser',
     shadows: quality === 'high',
     quality,
@@ -59,12 +100,28 @@ export function start(platform) {
     return quality;
   }
 
-  function setSound(on) {
-    sound = !!on;
-    platform.audio.setEnabled(sound);
-    platform.storage.set('starry3d.snd', sound);
+  function applyAudio() {
+    const A = platform.audio;
+    if (A.setMusic) A.setMusic(audioPrefs.music);
+    if (A.setMusicVol) A.setMusicVol(audioPrefs.musicVol);
+    if (A.setSfx) A.setSfx(audioPrefs.sfx);
+    if (A.setSfxVol) A.setSfxVol(audioPrefs.sfxVol);
+    if (A.muteAll) A.muteAll(audioPrefs.muted);
+    else if (A.setEnabled) A.setEnabled(!audioPrefs.muted && (audioPrefs.music || audioPrefs.sfx));
+    platform.storage.set('starry3d.music', audioPrefs.music);
+    platform.storage.set('starry3d.musicVol', audioPrefs.musicVol);
+    platform.storage.set('starry3d.sfx', audioPrefs.sfx);
+    platform.storage.set('starry3d.sfxVol', audioPrefs.sfxVol);
+    sound = audioPrefs.music || audioPrefs.sfx;
     view.sound = sound;
+    view.audio = { ...audioPrefs };
     return sound;
+  }
+
+  function setSound(on) {
+    audioPrefs.music = !!on;
+    audioPrefs.sfx = !!on;
+    return applyAudio();
   }
 
   const view = {
@@ -84,6 +141,7 @@ export function start(platform) {
     opts: false,
     quality,
     sound,
+    audio: { ...audioPrefs },
     canUndo: false,
     t: 0,
     hint: { kind: 'ready' },
@@ -139,6 +197,17 @@ export function start(platform) {
   let spec = null;             // 当前夜的关卡定义
   let card = null;             // 浮层卡：brief / clear / fail / done
   let cardSeq = 0;             // 延时上卡的序号，防止旧卡盖到新的一夜上
+
+  /* 场景切换：先压暗、在中间那一刻换场、再亮回来，共 300ms。
+     以前是硬切，眼睛会「跳」一下。 */
+  let fade = null;
+  function switchScreen(fn, dur) {
+    const d = dur || 300;
+    if (fade) return;                       // 正在切就忽略连点
+    fade = { t0: platform.now(), dur: d };
+    setTimeout(() => { try { fn(); } catch (e) { /* 切场失败不影响主循环 */ } }, d / 2);
+  }
+  let bannerUntil = 0;
   let _stepN = 0;              // 验收用：step() 被调用次数与最近一次出口
   let nightTimer = null;
   let ambientStarted = false;  // 环境音是否已在用户手势里启动
@@ -182,6 +251,9 @@ export function start(platform) {
   function newGame() {
     stopDemo();
     clearTimeout(timerHandle);
+    pendingLand.clear();
+    moveGen += 1;
+    scene.flushKills();
     run = null;
     spec = null;
     lesson = null;
@@ -215,6 +287,8 @@ export function start(platform) {
     comboColor = null;
     comboUntil = 0;
     view.combo = null;
+    view.banner = null;
+    view.bannerUntil = 0;
     view.toast = null;
     view.warn = null;
     view.borrowFlash = null;
@@ -246,18 +320,66 @@ export function start(platform) {
   }
 
   /* ---------- 星轨远征 ---------- */
+  /* 每夜的一句话胜负条件：直接用目标数据填模板，保证和实际判定一致 */
+  function ruleOf(spec, T) {
+    const o = spec.obj || {};
+    const t = (k, v) => (T[k] || '').replace(/\{t\}/g, String(v));
+    if (o.type === 'gather') return t('ruleGather', o.target);
+    if (o.type === 'escort') return T.ruleEscort;
+    if (o.type === 'hunt') return t('ruleHunt', o.limitMine);
+    if (o.type === 'hold') return t('ruleHold', o.target);
+    if (o.type === 'mate') return t('ruleMate', o.limitMine);
+    return '';
+  }
+
+  function refreshNightsView() {
+    const T = ui.T();
+    const cleared = run ? run.cleared : 0;
+    view.nights = {
+      cleared,
+      total: NIGHTS.length,
+      items: NIGHTS.map((n, i) => ({
+        i,
+        name: tx(n.name, ui.lang),
+        rule: ruleOf({ obj: n.obj }, T),
+        detail: tx(n.brief, ui.lang),
+        cleared: i < cleared,
+        locked: i > cleared,
+        current: i === cleared,
+      })),
+    };
+  }
+
+  function openNights() {
+    if (!run) { startRun(1); return; }
+    stopDemo();
+    clearTimeout(timerHandle);
+    card = null;
+    view.card = null;
+    view.menu = false;
+    menuOpen = false;
+    view.opts = false;
+    view.langMenu = false;
+    view.screen = 'nights';
+    refreshNightsView();
+    platform.audio.play('move');
+  }
+
   function startRun(difficulty) {
     stopDemo();
     clearTimeout(timerHandle);
     run = createRun();
     run.difficulty = difficulty == null ? 1 : difficulty;
-    openNight(0);
+    openNights();
   }
 
   function openNight(index) {
     cardSeq += 1;
     stopDemo();
     clearTimeout(timerHandle);
+    pendingLand.clear();
+    moveGen += 1;
+    scene.flushKills();
     burstColor = null;
     burstCount = 0;
     run.night = index;
@@ -290,6 +412,8 @@ export function start(platform) {
     view.borrow = 0;
     view.borrowFlash = null;
     view.warn = null;
+    view.banner = null;
+    view.bannerUntil = 0;
 
     scene.syncPieces(s.pieces);
     scene.clearHighlights();
@@ -307,6 +431,7 @@ export function start(platform) {
       kind: 'brief',
       name: tx(spec.name, ui.lang),
       brief: tx(spec.brief, ui.lang),
+      rule: ruleOf(spec, ui.T()),
       difficulty: run.difficulty,
     };
     // 教学关的指引线跟着镜头走：每帧重算 from/to 的屏幕坐标
@@ -340,13 +465,18 @@ export function start(platform) {
 
     if (!win) {
       // 输也要说清楚输在哪一步：结算卡第一行是原因，不是关卡简介
-      card = {
+      const fail = {
         kind: 'fail',
         why: whyText(why || 'stale', ui.lang),
         brief: tx(spec.brief, ui.lang),
         goal: tx(spec.name, ui.lang),
       };
-      view.card = card;
+      const seq0 = ++cardSeq;
+      later(() => {
+        if (card || view.card || cardSeq !== seq0) return;
+        card = fail;
+        view.card = card;
+      }, 700 * speedMul);
       return;
     }
     run.cleared = Math.max(run.cleared, run.night + 1);
@@ -371,18 +501,21 @@ export function start(platform) {
     view.card = null;
     setTimeout(() => {
       if (!card && !view.card && cardSeq === seq) { card = made; view.card = card; }
-    }, 950 * speedMul);
+    }, 1000 * speedMul);
   }
 
   function pickBoons() {
     const owned = new Set(run.boons);
     const pool = BOONS.filter((b) => b.charge || !owned.has(b.id));
     const shuffled = pool.map((b) => ({ b, r: Math.random() })).sort((a, b) => a.r - b.r).map((x) => x.b);
+    const T = ui.T();
     return shuffled.slice(0, 2).map((b) => ({
       id: b.id,
       icon: b.icon,
       name: tx(b.name, ui.lang),
       desc: tx(b.desc, ui.lang),
+      // 卡片右上角的角标：被动 / 每夜一次 / 不叠加
+      tag: b.tagKey ? (T[b.tagKey] || '') : '',
     }));
   }
 
@@ -459,6 +592,13 @@ export function start(platform) {
     refreshNight();
   }
 
+  /* 横幅：将军 / 反将 / 连吃之外的节点提示，2 秒淡出 */
+  function banner(kind, mine) {
+    bannerUntil = platform.now() + 1800;
+    view.banner = { kind, mine };
+    view.bannerUntil = bannerUntil;
+  }
+
   /* ---------- 行动序推进 ---------- */
   function advance(delay) {
     later(() => step(), delay || 0);
@@ -469,6 +609,8 @@ export function start(platform) {
     if (lesson) return;               // 教学关由玩家一步一步推进，引擎不介入
     if (card) return;
     if (phase === 'over') return;      // 已经结算：别再开新一手，否则会盖掉结算卡
+    // 上一手还没落地：等它落稳再走，别让两枚棋子在半空中换位
+    if (pendingLand.size) { advance(90); return; }
     if (frozenNow()) { advance(260); return; }   // 被弹层挡住：原地等，解冻后自动续上
     if (s && s.result && run && ignoresStalemate(spec) && s.result.reason === 'stale') s.result = null;
     if (!s || s.result) { endGame(); return; }
@@ -682,13 +824,19 @@ export function start(platform) {
 
     const info = applyMove(g, pick.m, 'q');
     const pos = scene.sqPos(pick.m.to);
-    if (info.captured) {
-      fx.spawn(info.captured.type, pos, info.captured.color === 'w' ? 0xfff0cc : 0x9fd8ff);
-      platform.audio.play('capture');
-    } else {
-      platform.audio.play('move');
-    }
-    scene.syncPieces(g.pieces);
+    const cap = info.captured || null;
+    scene.syncPieces(g.pieces, cap ? new Set([cap.id]) : null);
+    // 演示也走同一条落地事件：声音与粒子在棋子落地那一帧才出现
+    afterLand(info.piece.id, () => {
+      if (cap) {
+        scene.kill(cap.id);
+        fx.spawn(cap.type, pos, cap.color === 'w' ? 0xfff0cc : 0x9fd8ff);
+        platform.audio.play('capture');
+      } else {
+        platform.audio.play('move');
+      }
+    });
+    demo.lastHop = scene.hopMs(pick.m.from, pick.m.to) * 1000 + 30;
     scene.lastMarks[0].visible = true;
     scene.lastMarks[0].position.copy(scene.sqPos(pick.m.from)).setY(0.006);
     scene.lastMarks[1].visible = true;
@@ -708,7 +856,7 @@ export function start(platform) {
     scene.checkRing.visible = chk;
     if (chk) placeCheckRing(g, other);
 
-    demo.timer = setTimeout(demoStep, 560);
+    demo.timer = setTimeout(demoStep, Math.max(560, (demo.lastHop || 560) + 220));
   }
 
   /* ---------- 选择与落子 ---------- */
@@ -743,17 +891,20 @@ export function start(platform) {
   function doMove(piece, move, promoType) {
     blackStreak = piece.color === 'b' ? blackStreak + 1 : 0;
     if (!s || s.result) return;
-    if (move.promo && !promoType) {
-      if (!pendingPromo && piece.color === 'w' && phase === 'white') pushHistory();
+    /* 升变：先把兵走到最后一格、把新棋子摆出来给玩家看清楚（0.8s），
+       再弹出「换成什么」。所以这一手立刻以「后」落地，面板延后打开。 */
+    const provisional = !!(move.promo && !promoType);
+    if (provisional) {
+      if (piece.color === 'w' && phase === 'white') pushHistory();
       pendingPromo = { piece, move };
-      promoOpen = true;
-      view.promo = true;
-      return;
+      promoOpen = false;
+      view.promo = false;
+    } else {
+      if (!pendingPromo && piece.color === 'w' && phase === 'white') pushHistory();
+      promoOpen = false;
+      view.promo = false;
+      if (!pendingPromo) pendingPromo = null;
     }
-    if (!pendingPromo && piece.color === 'w' && phase === 'white') pushHistory();
-    promoOpen = false;
-    view.promo = false;
-    pendingPromo = null;
 
     const targetSq = move.to;
     const actorColor = piece.color;
@@ -761,11 +912,13 @@ export function start(platform) {
     else { burstColor = actorColor; burstCount = 1; }
     if (lesson && !lessonSnap) lessonSnap = cloneState(s);
     const borrowCost = piece.color === 'w' && phase === 'white' ? borrowGapOf(piece) : 0;
-    const info = applyAction(s, move, promoType); // 走子 + 回气 + 星象，一条路径
+    const info = applyAction(s, move, promoType || 'q'); // 走子 + 回气 + 星象，一条路径
 
     /* 通用和棋规则（五十步 / 三次重复 / 子力不足）对正式对局成立，
        但教学局是残局题、远征夜有自己的胜负条件，都不该被它提前判和。 */
-    if (lesson) s.result = null;
+    /* 教学局同样要保留「将死」——将死那一课靠 s.result.winner 判定过关；
+       只清和棋类的通用判定。 */
+    if (lesson) { if (s.result && !s.result.winner) s.result = null; }
     else if (run && s.result && !s.result.winner) s.result = null;
 
     // 抢时：动用了还没就绪的棋子，已就绪的队友被推回队列
@@ -777,32 +930,14 @@ export function start(platform) {
       platform.vibrate(8);
     }
 
-    if (info.captured) {
-      tally[info.piece.color] += 1;
-      view.tally = tally;
-      const cap = info.captured;
-      fx.spawn(cap.type, scene.sqPos(targetSq), cap.color === 'w' ? 0xfff0cc : 0x9fd8ff);
-      // 吃子分级：吃到大子（后/车）声音更重，吃小兵轻一点
-      const heavy = cap.type === 'q' || cap.type === 'r';
-      platform.audio.play(heavy ? 'captureBig' : 'capture');
-      platform.vibrate(heavy ? 26 : 16);
-      scene.shake(heavy ? 0.055 : 0.03);
-      // 连续两步吃子 → 中央闪一下「连吃！」
-      if (comboColor === info.piece.color) comboCount += 1;
-      else { comboColor = info.piece.color; comboCount = 1; }
-      if (comboCount >= 2 && info.piece.color === 'w') {
-        comboUntil = platform.now() + 1100;
-        view.combo = { n: comboCount, until: comboUntil };
-        platform.audio.play('combo');
-      }
-    } else {
-      comboCount = 0;
-      comboColor = info.piece.color;
-      platform.audio.play('move');
-    }
+    /* 音画同源：这一步的所有反馈（打击音 / 粒子 / 被吃子倒下 / 吃子计数 / 星星消失）
+       都挂到「这枚棋子落地」上，不再在按下棋子的瞬间就播。 */
+    const cap = info.captured || null;
+    const hop = scene.hopMs(move.from, move.to);     // 秒
+    const landDelay = hop * 1000 + 30;               // 落点 + 一帧
 
     view.ply += 1;
-    scene.syncPieces(s.pieces);
+    scene.syncPieces(s.pieces, cap ? new Set([cap.id]) : null);
     scene.lastMarks[0].visible = true;
     scene.lastMarks[0].position.copy(scene.sqPos(move.from)).setY(0.006);
     scene.lastMarks[1].visible = true;
@@ -810,29 +945,109 @@ export function start(platform) {
     clearSelect();
     readyIds = new Set();
 
+    traceAdd('move', { from: move.from, to: move.to, cap: cap ? cap.id : -1, hop: +hop.toFixed(3) });
+    afterLand(info.piece.id, () => {
+      traceAdd('land', info.piece.id);
+      if (cap) {
+        tally[info.piece.color] += 1;
+        view.tally = tally;
+        // 被吃的那一枚：倾倒 + 缩小后消失，和粒子、打击音同一帧
+        scene.kill(cap.id);
+        fx.spawn(cap.type, scene.sqPos(targetSq), cap.color === 'w' ? 0xfff0cc : 0x9fd8ff);
+        const heavy = cap.type === 'q' || cap.type === 'r';
+        platform.audio.play(heavy ? 'captureBig' : 'capture');
+        platform.vibrate(heavy ? 26 : 16);
+        scene.shake(heavy ? 0.055 : 0.03);
+        if (comboColor === info.piece.color) comboCount += 1;
+        else { comboColor = info.piece.color; comboCount = 1; }
+        if (comboCount >= 2 && info.piece.color === 'w') {
+          comboUntil = platform.now() + 1100;
+          view.combo = { n: comboCount, until: comboUntil };
+          platform.audio.play('combo');
+        }
+      } else {
+        comboCount = 0;
+        comboColor = info.piece.color;
+        platform.audio.play('move');
+      }
+      // 星星与计分同一个瞬间：落地才摘星，落地才加计数
+      if (run) {
+        scene.setStars(s.obj);
+        refreshNight();
+      }
+    });
+
     const other = info.piece.color === 'w' ? 'b' : 'w';
     checkCache = inCheck(s, other);
     if (checkCache) {
       placeCheckRing(s, other);
       // 被将的那枚王发红脉冲：不看提示行也知道自己有事了
       const k = s.pieces.find((p) => p.alive && p.type === 'k' && p.color === other);
-      if (k) scene.flashPiece(k.id);
-      platform.vibrate(12);
+      if (k) {
+        afterLand(info.piece.id, () => {
+          scene.flashPiece(k.id);
+          platform.vibrate(12);
+        });
+      }
+      banner('check', info.piece.color === 'w');
     } else scene.checkRing.visible = false;
 
     buildTimeline();
-    if (run) {
-      scene.setStars(s.obj);
-      refreshNight();
-      if (checkRun()) return;
-    }
 
-    if (lesson) { later(() => afterLessonMove(move), 420); return; }
-    if (s.result) {
-      later(() => endGame(), 620);
-      return;
+    // 之后的一切都等落地：目标判定 / 教学判定 / 结算 / 下一手。
+    // 用事件而不是定时器——定时器只按墙钟走，掉帧时会抢在棋子落地之前结算。
+    let continued = false;
+    const after = () => {
+      if (continued) return;
+      continued = true;
+      // 升变：盘面上已经是一枚新棋子，先让它站一会儿再问「换成什么」
+      if (pendingPromo) {
+        pendingPromo.cont = after;
+        later(openPromoChooser, 800 * speedMul);
+        return;
+      }
+      if (run) { if (checkRun()) return; }
+      if (lesson) { afterLessonMove(move); return; }
+      if (s.result) { endGame(); return; }
+      advance(60);
+    };
+    /* 将军提示音同样挂在落地事件上，绝不抢先响 */
+    afterLand(info.piece.id, () => {
+      if (checkCache && !view.result && phase !== 'over') platform.audio.play('check');
+      after();
+    });
+
+    /* 兜底：低帧率设备上这一枚可能很久才落地。先把棋子按到位（触发落地回调），
+       再把「之后」跑掉——顺序永远是 先落地，再出声，不靠墙钟猜。 */
+    const gen = moveGen;
+    setTimeout(() => {
+      if (continued || gen !== moveGen) return;
+      scene.settleHops();
+      if (pendingLand.size) flushLand(true);
+      after();
+    }, landDelay + 2200);
+  }
+
+  /* 升变：面板晚 0.8s 打开，选完只换棋种，不再重走一遍 */
+  function openPromoChooser() {
+    if (!pendingPromo) return;
+    promoOpen = true;
+    view.promo = true;
+    platform.vibrate(10);
+  }
+
+  function finishPromo(t) {
+    const pr = pendingPromo;
+    if (!pr) return;
+    pendingPromo = null;
+    promoOpen = false;
+    view.promo = false;
+    if (pr.piece && pr.piece.type !== t) {
+      pr.piece.type = t;
+      scene.syncPieces(s.pieces);
+      platform.audio.play('move');
     }
-    advance(330);
+    if (pr.cont) pr.cont();
   }
 
   /* ---------- 悔棋 ---------- */
@@ -845,6 +1060,9 @@ export function start(platform) {
   function undo() {
     if (!history.length || promoOpen || menuOpen || !s) return false;
     clearTimeout(timerHandle);
+    pendingLand.clear();
+    moveGen += 1;
+    scene.flushKills();
     const snap = history.pop();
     s = snap.st;
     tally = snap.tally;
@@ -895,15 +1113,15 @@ export function start(platform) {
       w: tally.w,
       b: tally.b,
     };
-    view.result = pay;
     platform.audio.play(win ? 'win' : 'slam');
     platform.vibrate(win ? 30 : 40);
-    if (win) {
-      celebrateBoard();
-      // 将死的全盘星光先亮 900ms，再让结算卡盖上来
-      view.result = null;
-      setTimeout(() => { if (!view.result && phase === 'over') view.result = pay; }, 900 * speedMul);
-    }
+    if (win) celebrateBoard();
+    // 结算卡晚一步：先把最终局面（和胜利的全盘星光）留在眼前 1s
+    view.result = null;
+    const seqR = ++cardSeq;
+    setTimeout(() => {
+      if (!view.result && phase === 'over' && cardSeq === seqR) view.result = pay;
+    }, 1000 * speedMul);
 
     const rec = platform.storage.get('starry3d', { wins: 0, games: 0 });
     rec.games = (rec.games || 0) + 1;
@@ -1115,7 +1333,8 @@ export function start(platform) {
 
   function lessonDoneList() {
     const rec = platform.storage.get(LESSON_KEY, null);
-    return rec && Array.isArray(rec.done) ? rec.done : [];
+    // 旧版本存的是序号，现在只认课 id；顺手把老的数字丢掉，免得进度条虚高
+    return rec && Array.isArray(rec.done) ? rec.done.filter((x) => typeof x === 'string') : [];
   }
 
   let lessonDoneCache = null;
@@ -1125,10 +1344,13 @@ export function start(platform) {
     return lessonDoneCache;
   }
 
+  /* 按课的 id 记进度，而不是序号：课的顺序以后还会调，编号一变玩家的进度就全错位 */
   function markLessonDone(i) {
+    const id = LESSONS[i] && LESSONS[i].id;
+    if (!id) return;
     const done = lessonDoneList();
-    if (!done.includes(i)) {
-      done.push(i);
+    if (!done.includes(id)) {
+      done.push(id);
       platform.storage.set(LESSON_KEY, { done });
       lessonDoneCache = done.length;
     }
@@ -1144,8 +1366,8 @@ export function start(platform) {
         type: L.type,
         title: tx(L.title, ui.lang),
         sub: tx(L.sub, ui.lang),
-        done: done.includes(i),
-        fresh: i === done.length,
+        done: done.includes(L.id),
+        fresh: i === LESSONS.filter((x) => done.includes(x.id)).length,
       })),
     };
   }
@@ -1190,6 +1412,9 @@ export function start(platform) {
 
   function buildLessonState() {
     if (!lesson) return;
+    pendingLand.clear();
+    moveGen += 1;
+    scene.flushKills();
     const built = buildLesson(lesson.i);
     s = built.state;
     lesson.step = 0;
@@ -1275,6 +1500,7 @@ export function start(platform) {
     const L = LESSONS[lesson.i];
     const step = L.steps[Math.min(lesson.step, L.steps.length - 1)];
     const ok = stepDone(step, s, move) && (step.kind !== 'safe' || !inCheck(s, 'w'));
+    traceAdd('lessonStep', step.kind + ':' + (ok ? 1 : 0) + ':' + (move.from | 0) + '>' + (move.to | 0) + ':' + (s.result ? String(s.result.winner) + '/' + s.result.reason : '-'));
     if (!ok) {
       // 走错了：把这一步退回去，棋盘抖动 + 一句话，再重新点亮该动的那枚
       if (lessonSnap) {
@@ -1296,15 +1522,22 @@ export function start(platform) {
     markLessonDone(lesson.i);
     refreshLessonsView();
     view.lessonProg = lessonDoneCount() + '/' + LESSONS.length;
-    card = {
+    // 最后一步落定之后，先把整块棋盘留在眼前 0.8s，再弹「学会了」
+    platform.audio.play('win');
+    platform.vibrate(24);
+    celebrateBoard();
+    const made = {
       kind: 'lwin',
       i: lesson.i,
       name: tx(L.title, ui.lang),
       next: lesson.i + 1 < LESSONS.length,
     };
-    view.card = card;
-    platform.audio.play('win');
-    platform.vibrate(24);
+    const seq = ++cardSeq;
+    later(() => {
+      if (card || view.card || cardSeq !== seq) return;
+      card = made;
+      view.card = card;
+    }, 800 * speedMul);
   }
 
   /* 关掉弹层之后把行动序接上（这时才允许 AI 继续） */
@@ -1352,9 +1585,25 @@ export function start(platform) {
   }
 
   function handleHit(id) {
-    if (id === 'lessons') { openLessons(); return; }
-    if (id === 'lessonsBack') { goHome(); return; }
-    if (id.startsWith('lesson:')) { startLesson(Number(id.slice(7))); return; }
+    if (id === 'lessons') { switchScreen(openLessons); return; }
+    if (id === 'nightsBack') { switchScreen(goHome); return; }
+    if (id === 'exitRun') { switchScreen(() => (run ? openNights() : goHome())); return; }
+    if (id === 'nights') { switchScreen(openNights); return; }
+    if (id.startsWith('night:')) {
+      const i = Number(id.slice(6));
+      const cleared = run ? run.cleared : 0;
+      if (i > cleared) {
+        // 锁着就明说锁在哪儿，不要静默
+        view.nightsHint = { i, until: platform.now() + 2200 };
+        platform.vibrate(6);
+        platform.audio.play('slam');
+        return;
+      }
+      switchScreen(() => { openNight(i); });
+      return;
+    }
+    if (id === 'lessonsBack') { switchScreen(goHome); return; }
+    if (id.startsWith('lesson:')) { const i = Number(id.slice(7)); switchScreen(() => startLesson(i)); return; }
     if (id === 'lnext') {
       const n = lesson ? lesson.i + 1 : 0;
       card = null;
@@ -1364,18 +1613,31 @@ export function start(platform) {
     }
     if (id === 'lskip') { handleHit('lnext'); return; }
     if (id === 'lretry') { card = null; view.card = null; buildLessonState(); return; }
-    if (id === 'lback') { card = null; view.card = null; openLessons(); return; }
+    if (id === 'lback') { card = null; view.card = null; switchScreen(openLessons); return; }
     if (id.startsWith('lang:')) { setLang(id.slice(5)); view.langMenu = false; return; }
     if (id === 'lang') { view.langMenu = !view.langMenu; return; }
     if (id === 'opts') { view.opts = true; return; }
     if (id === 'optsClose') { view.opts = false; resumeClock(); return; }
     if (id === 'qHigh') { setQuality('high'); return; }
     if (id === 'qLow') { setQuality('low'); return; }
-    if (id === 'sOn') { setSound(true); return; }
-    if (id === 'sOff') { setSound(false); return; }
+    if (id === 'sOn') { audioPrefs.music = true; audioPrefs.sfx = true; applyAudio(); return; }
+    if (id === 'sOff') { audioPrefs.music = false; audioPrefs.sfx = false; applyAudio(); return; }
+    if (id === 'mOn') { audioPrefs.music = true; applyAudio(); return; }
+    if (id === 'mOff') { audioPrefs.music = false; applyAudio(); return; }
+    if (id === 'xOn') { audioPrefs.sfx = true; applyAudio(); return; }
+    if (id === 'xOff') { audioPrefs.sfx = false; applyAudio(); return; }
+    if (id.startsWith('mvol:')) { audioPrefs.musicVol = Number(id.slice(5)) / 4; applyAudio(); return; }
+    if (id.startsWith('xvol:')) { audioPrefs.sfxVol = Number(id.slice(5)) / 4; applyAudio(); return; }
+    /* 对局静音：只闭当前这一局的嘴，偏好不动 */
+    if (id === 'mute') {
+      audioPrefs.muted = !audioPrefs.muted;
+      applyAudio();
+      view.toast = { kind: audioPrefs.muted ? 'muted' : 'unmuted', until: platform.now() + 1400 };
+      return;
+    }
     if (id === 'undo') { undo(); return; }
-    if (id === 'start') { startRun(1); return; }
-    if (id === 'free') { newGame(); return; }
+    if (id === 'start') { switchScreen(() => (run ? openNights() : startRun(1))); return; }
+    if (id === 'free') { switchScreen(newGame); return; }
     if (id === 'cardOk') { beginNight(); return; }
     if (id.startsWith('diff:')) {
       if (card && card.kind === 'brief') {
@@ -1386,7 +1648,7 @@ export function start(platform) {
     }
     if (id.startsWith('boon:')) { takeBoon(Number(id.slice(5))); return; }
     if (id === 'retryNight') { retryNight(); return; }
-    if (id === 'againRun') { startRun(run ? run.difficulty : 1); return; }
+    if (id === 'againRun') { const d = run ? run.difficulty : 1; switchScreen(() => startRun(d)); return; }
     if (id.startsWith('power:')) { usePower(id.slice(6)); return; }
     if (id === 'how') { stopDemo(); view.howFrom = 'home'; view.screen = 'how'; return; }
     if (id === 'back') {
@@ -1408,14 +1670,10 @@ export function start(platform) {
     if (id === 'restart') { if (run) retryNight(); else newGame(); return; }
     if (id === 'how2') { menuOpen = false; view.menu = false; view.howFrom = 'game'; view.screen = 'how'; return; }
     if (id === 'lessonMenu') { menuOpen = false; view.menu = false; openLessons(); return; }
-    if (id === 'home2') { menuOpen = false; goHome(); return; }
-    if (id === 'again') { newGame(); return; }
-    if (id === 'home') { goHome(); return; }
-    if (id.startsWith('promo')) {
-      const t = id.slice(5);
-      if (pendingPromo) doMove(pendingPromo.piece, pendingPromo.move, t);
-      return;
-    }
+    if (id === 'home2') { menuOpen = false; switchScreen(goHome); return; }
+    if (id === 'again') { switchScreen(newGame); return; }
+    if (id === 'home') { switchScreen(goHome); return; }
+    if (id.startsWith('promo')) { finishPromo(id.slice(5)); return; }
   }
 
   /* ---------- 尺寸 ---------- */
@@ -1448,6 +1706,11 @@ export function start(platform) {
     /* 用时：只有真在下棋时才走表。菜单 / 玩法 / 升变 / 结算都停表。 */
     if (view.screen === 'game' && s && phase !== 'over' && !frozenNow()) elapsed += dt;
     view.elapsed = elapsed;
+    if (fade) {
+      const k = (t - fade.t0) / fade.dur;
+      if (k >= 1) { fade = null; view.fade = 0; }
+      else view.fade = k < 0.5 ? k * 2 : (1 - k) * 2;
+    }
     if (view.combo && platform.now() > view.combo.until) view.combo = null;
     if (view.toast && view.toast.until && platform.now() > view.toast.until) view.toast = null;
 
@@ -1493,6 +1756,7 @@ export function start(platform) {
     view.canMove = readyIds.size;
     view.canUndo = history.length > 0 && !promoOpen && !menuOpen && !lesson;
     view.canDraw = !!s && !lesson && !run && view.screen === 'game' && !view.result && phase !== 'over';
+    view.inRun = !!run && view.screen === 'game';
     view.inCheck = view.screen === 'game' ? checkCache : false;
     if (view.screen === 'game' && !view.result) {
       view.status = phase === 'black' ? 'black' : 'white';
@@ -1503,6 +1767,7 @@ export function start(platform) {
   }
 
   /* ---------- 启动 ---------- */
+  applyAudio();
   platform.audio.ambient();
   showHome();
   platform.raf(frame);
@@ -1522,6 +1787,9 @@ export function start(platform) {
       },
       pickAt: (x, y) => scene.pick(x, y, W, H),
       counters: () => ({ beginWhite: _bw, stepCalls: _stepN }),
+      trace: () => trace.slice(),
+      audio: () => ({ ...audioPrefs, platform: platform.audio.music ? platform.audio.music : null, sfx: platform.audio.sound || null }),
+      land: () => ({ pending: pendingLand.size }),
       /* 棋子头顶（比格心高一点）：触摸命中要能认出来 */
       headSq: (sq) => {
         const [x, y] = scene.sqScreen(sq, W, H);
