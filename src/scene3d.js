@@ -190,9 +190,10 @@ function buildPiece(type, mats) {
     tMesh(lathe([[0, 0.05], [0.19, 0.05], [0.19, 0.10], [0.165, 0.15], [0.13, 0.20], [0, 0.21]], 32), trim, g);
     const head = tMesh(knightGeometry(), mat, g, { pos: [0, 0.20, 0], scale: 0.74 });
     head.userData.isHead = true;
-    // 眼睛：一颗很小的亮珠，正面能立刻读成"马"
-    tMesh(new THREE.SphereGeometry(0.023, 10, 8), trim, g, { pos: [0.145, 0.775, 0.122] });
-    tMesh(new THREE.SphereGeometry(0.023, 10, 8), trim, g, { pos: [0.145, 0.775, -0.122] });
+    // 眼睛：一颗深色小珠。十几像素高的马上，"一个深点"比整条侧影更早被认出来
+    const eye = mats.eye || trim;
+    tMesh(new THREE.SphereGeometry(0.03, 10, 8), eye, g, { pos: [0.152, 0.778, 0.118] });
+    tMesh(new THREE.SphereGeometry(0.03, 10, 8), eye, g, { pos: [0.152, 0.778, -0.118] });
     g.scale.setScalar(1.12);
     // 鬃毛：沿颈背的一列小片，侧面看是毛，正面看是檐
     for (let i = 0; i < 5; i++) {
@@ -504,7 +505,7 @@ export function createBoardScene(canvas, opts = {}) {
   scene.add(moonGlow);
 
   /* ---- 光 ---- */
-  scene.add(new THREE.HemisphereLight(0x8fb4ff, 0x0a1020, 0.85));
+  scene.add(new THREE.HemisphereLight(0x8fb4ff, 0x131b2c, 1.0));
   const moonLight = new THREE.DirectionalLight(0xd9e6ff, 1.5);
   moonLight.position.set(-7, 12, 5);
   moonLight.castShadow = opts.shadows !== false && quality === 'high';
@@ -620,32 +621,33 @@ export function createBoardScene(canvas, opts = {}) {
   grain.repeat.set(3, 5);
 
   const ivory = new THREE.MeshPhysicalMaterial({
-    color: 0xfff4de, roughness: 0.34, metalness: 0.03,
-    clearcoat: 0.55, clearcoatRoughness: 0.34,
+    color: 0xfff4de, roughness: 0.44, metalness: 0.03,
+    clearcoat: 0.34, clearcoatRoughness: 0.42,
     sheen: 0.5, sheenColor: new THREE.Color(0xffe6bd), sheenRoughness: 0.45,
     emissive: 0x3b2c14, emissiveIntensity: 0.42,
-    bumpMap: grain, bumpScale: 0.012, roughnessMap: grain,
+    bumpMap: grain, bumpScale: 0.022, roughnessMap: grain,
   });
   const ivoryTrim = new THREE.MeshStandardMaterial({ color: 0xd8bd8c, roughness: 0.3, metalness: 0.72, emissive: 0x2a1e08, emissiveIntensity: 0.35 });
   const ivoryShade = new THREE.MeshStandardMaterial({ color: 0xb99a68, roughness: 0.5, metalness: 0.25, emissive: 0x1c1408, emissiveIntensity: 0.2 });
   const onyx = new THREE.MeshPhysicalMaterial({
-    color: 0x5878b4, roughness: 0.28, metalness: 0.14,
-    clearcoat: 0.6, clearcoatRoughness: 0.26,
-    sheen: 0.8, sheenColor: new THREE.Color(0x9fc4ff), sheenRoughness: 0.5,
-    emissive: 0x24437c, emissiveIntensity: 0.85,
-    bumpMap: grain, bumpScale: 0.012, roughnessMap: grain,
+    color: 0x2a3c60, roughness: 0.5, metalness: 0.3,
+    clearcoat: 0.26, clearcoatRoughness: 0.4,
+    sheen: 0.42, sheenColor: new THREE.Color(0x8fb6ee), sheenRoughness: 0.5,
+    emissive: 0x16253f, emissiveIntensity: 0.55,
+    bumpMap: grain, bumpScale: 0.022, roughnessMap: grain,
   });
+  // 蓝子的亮部走冷银（月光），白子走暖金（烛光）：两侧靠色温分辨，不靠明度硬撑
   const onyxTrim = new THREE.MeshStandardMaterial({
-    color: 0xbcd6ff, roughness: 0.24, metalness: 0.78,
-    emissive: 0x2b4a80, emissiveIntensity: 0.95,
+    color: 0xdbe8ff, roughness: 0.22, metalness: 0.86,
+    emissive: 0x46689c, emissiveIntensity: 0.5,
   });
-  const onyxShade = new THREE.MeshStandardMaterial({ color: 0x121c33, roughness: 0.55, metalness: 0.3, emissive: 0x0a1226, emissiveIntensity: 0.3 });
+  const onyxShade = new THREE.MeshStandardMaterial({ color: 0x0b1424, roughness: 0.6, metalness: 0.3, emissive: 0x060c18, emissiveIntensity: 0.25 });
   // 描边壳：给两种颜色都套一层，蓝子在深格上的轮廓靠它撑住
   const hullMatW = new THREE.MeshBasicMaterial({
-    color: 0xffe3ac, side: THREE.BackSide, transparent: true, opacity: 0.26, depthWrite: false,
+    color: 0xffe3ac, side: THREE.BackSide, transparent: true, opacity: 0.22, depthWrite: false,
   });
   const hullMat = new THREE.MeshBasicMaterial({
-    color: 0xffe3b4, side: THREE.BackSide, transparent: true, opacity: 0.72, depthWrite: false,
+    color: 0xbcd6ff, side: THREE.BackSide, transparent: true, opacity: 0.5, depthWrite: false,
   });
 
   /* 给一枚棋子套上描边：每个 mesh 同几何、放大一点点、只画背面 */
@@ -656,7 +658,9 @@ export function createBoardScene(canvas, opts = {}) {
     });
     for (const o of add) {
       const hull = new THREE.Mesh(o.geometry, mat);
-      hull.scale.setScalar(1.045);
+      // 描边壳必须继承原 mesh 的缩放：马头是 0.74 缩放的挤出体，
+      // 直接写死 1.032 会生成一个放大 40% 的幽灵轮廓
+      hull.scale.copy(o.scale).multiplyScalar(1.032);
       hull.position.copy(o.position);
       hull.rotation.copy(o.rotation);
       hull.userData.hull = true;
@@ -665,12 +669,15 @@ export function createBoardScene(canvas, opts = {}) {
     }
   }
 
+  // 马的眼睛：白子用深色（象牙上的一个墨点），蓝子用自发光冷银（暗底上的一个亮点）
+  const eyeW = new THREE.MeshStandardMaterial({ color: 0x2a1a0c, roughness: 0.55, metalness: 0.1 });
+  const eyeB = new THREE.MeshBasicMaterial({ color: 0xdcecff });
   const proto = {};
   const tmpl = {};
   for (const t of TYPES) {
     proto[t] = {
-      w: buildPiece(t, { body: ivory, trim: ivoryTrim, shade: ivoryShade }),
-      b: buildPiece(t, { body: onyx, trim: onyxTrim, shade: onyxShade }),
+      w: buildPiece(t, { body: ivory, trim: ivoryTrim, shade: ivoryShade, eye: eyeW }),
+      b: buildPiece(t, { body: onyx, trim: onyxTrim, shade: onyxShade, eye: eyeB }),
     };
     addHull(proto[t].b, hullMat);   // 蓝子：金边更实，深格上也认得出
     addHull(proto[t].w, hullMatW);  // 白子：极淡一圈暖边，去掉塑料平涂感

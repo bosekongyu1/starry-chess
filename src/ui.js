@@ -799,7 +799,7 @@ for (const id of Object.keys(RULE4)) if (L[id] && L[id].rules) L[id].rules[3] = 
 const EXTRA3 = {
   en: {
     lessonsBtn: 'Lessons', lessonsTitle: 'First lessons',
-    lessonsSub: 'Nine small boards. One idea each.',
+    lessonsSub: 'Twelve small boards. One idea each.',
     lessonsProg: '{n} / {m} done', lessonStart: 'Start',
     lessonSkip: 'Skip', lessonRetry: 'Restart', lessonNext: 'Next lesson',
     lessonAll: 'All lessons', lessonLearned: 'Lesson learned',
@@ -807,7 +807,7 @@ const EXTRA3 = {
   },
   zh: {
     lessonsBtn: '第一课', lessonsTitle: '第一课',
-    lessonsSub: '九个小棋盘，每关只讲一件事。',
+    lessonsSub: '十二个小棋盘，每关只讲一件事。',
     lessonsProg: '已完成 {n}/{m}', lessonStart: '开始',
     lessonSkip: '跳过', lessonRetry: '重来', lessonNext: '下一课',
     lessonAll: '全部课', lessonLearned: '学会了',
@@ -815,7 +815,7 @@ const EXTRA3 = {
   },
   'zh-TW': {
     lessonsBtn: '第一課', lessonsTitle: '第一課',
-    lessonsSub: '九個小棋盤，每關只講一件事。',
+    lessonsSub: '十二個小棋盤，每關只講一件事。',
     lessonsProg: '已完成 {n}/{m}', lessonStart: '開始',
     lessonSkip: '跳過', lessonRetry: '重來', lessonNext: '下一課',
     lessonAll: '全部課', lessonLearned: '學會了',
@@ -823,7 +823,7 @@ const EXTRA3 = {
   },
   ja: {
     lessonsBtn: 'レッスン', lessonsTitle: 'はじめのレッスン',
-    lessonsSub: '9つの小さな盤。1つずつ覚えます。',
+    lessonsSub: '12の小さな盤。1つずつ覚えます。',
     lessonsProg: '{n} / {m} 完了', lessonStart: '開始',
     lessonSkip: 'スキップ', lessonRetry: 'やり直す', lessonNext: '次のレッスン',
     lessonAll: 'レッスン一覧', lessonLearned: '覚えました',
@@ -831,7 +831,7 @@ const EXTRA3 = {
   },
   ko: {
     lessonsBtn: '레슨', lessonsTitle: '첫 레슨',
-    lessonsSub: '아홉 개의 작은 판, 하나씩 배웁니다.',
+    lessonsSub: '열두 개의 작은 판, 하나씩 배웁니다.',
     lessonsProg: '{n} / {m} 완료', lessonStart: '시작',
     lessonSkip: '건너뛰기', lessonRetry: '다시', lessonNext: '다음 레슨',
     lessonAll: '레슨 목록', lessonLearned: '익혔습니다',
@@ -839,7 +839,7 @@ const EXTRA3 = {
   },
   es: {
     lessonsBtn: 'Lecciones', lessonsTitle: 'Primeras lecciones',
-    lessonsSub: 'Nueve tableros cortos. Una idea cada uno.',
+    lessonsSub: 'Doce tableros cortos. Una idea cada uno.',
     lessonsProg: '{n} / {m} hechas', lessonStart: 'Empezar',
     lessonSkip: 'Saltar', lessonRetry: 'Reiniciar', lessonNext: 'Siguiente lección',
     lessonAll: 'Todas', lessonLearned: 'Aprendido',
@@ -847,7 +847,7 @@ const EXTRA3 = {
   },
   fr: {
     lessonsBtn: 'Leçons', lessonsTitle: 'Premières leçons',
-    lessonsSub: 'Neuf petits plateaux. Une idée chacun.',
+    lessonsSub: 'Douze petits plateaux. Une idée chacun.',
     lessonsProg: '{n} / {m} faites', lessonStart: 'Commencer',
     lessonSkip: 'Passer', lessonRetry: 'Recommencer', lessonNext: 'Leçon suivante',
     lessonAll: 'Toutes', lessonLearned: 'Acquis',
@@ -855,7 +855,7 @@ const EXTRA3 = {
   },
   de: {
     lessonsBtn: 'Lektionen', lessonsTitle: 'Erste Lektionen',
-    lessonsSub: 'Neun kleine Bretter. Je eine Idee.',
+    lessonsSub: 'Zwölf kleine Bretter. Je eine Idee.',
     lessonsProg: '{n} / {m} fertig', lessonStart: 'Starten',
     lessonSkip: 'Überspringen', lessonRetry: 'Neu', lessonNext: 'Nächste Lektion',
     lessonAll: 'Alle', lessonLearned: 'Gelernt',
@@ -863,7 +863,7 @@ const EXTRA3 = {
   },
   pt: {
     lessonsBtn: 'Lições', lessonsTitle: 'Primeiras lições',
-    lessonsSub: 'Nove tabuleiros curtos. Uma ideia cada.',
+    lessonsSub: 'Doze tabuleiros curtos. Uma ideia cada.',
     lessonsProg: '{n} / {m} feitas', lessonStart: 'Começar',
     lessonSkip: 'Pular', lessonRetry: 'Reiniciar', lessonNext: 'Próxima lição',
     lessonAll: 'Todas', lessonLearned: 'Aprendido',
@@ -871,7 +871,7 @@ const EXTRA3 = {
   },
   ru: {
     lessonsBtn: 'Уроки', lessonsTitle: 'Первые уроки',
-    lessonsSub: 'Девять маленьких досок. По одной идее.',
+    lessonsSub: 'Двенадцать маленьких досок. По одной идее.',
     lessonsProg: '{n} / {m} готово', lessonStart: 'Начать',
     lessonSkip: 'Пропустить', lessonRetry: 'Заново', lessonNext: 'Следующий урок',
     lessonAll: 'Все', lessonLearned: 'Усвоено',
@@ -1615,6 +1615,10 @@ export function createUI(platform) {
   function drawGame(v) {
     const { w, h, safe } = v;
     const col = column(w);
+    /* 竖屏时镜头按宽度把棋盘顶满，棋盘下沿稳定落在 0.66h 上下（教学关缩到 1.2 倍也一样）。
+       底部这组 HUD（该谁走子 / 提示 / 击破计数）贴着棋盘下沿排成一块，
+       不再一个沉到屏幕最底、一个浮在半空。 */
+    const hudBase = Math.min(h - safe.bottom, Math.round(h * 0.8));
 
     let g = ctx.createLinearGradient(0, 0, 0, 168);
     g.addColorStop(0, 'rgba(4,7,18,0.94)');
@@ -1725,7 +1729,7 @@ export function createUI(platform) {
     }
 
     if (!v.result && !v.card) {
-      const base = h - safe.bottom;
+      const base = hudBase;
       const isWhite = v.turn === 'w';
 
       // 危险提示：先于一切，说明「你再不动就要输了」
@@ -1794,7 +1798,7 @@ export function createUI(platform) {
 
     // 击破计数（教学关没有对手可言，不摆这一行）
     if (v.lesson) return;
-    const ty = h - safe.bottom - 34;
+    const ty = v.result || v.card ? h - safe.bottom - 34 : hudBase + 16;
     text(T().captured, col.x + 24, ty, { size: 9.5, color: DIM, spacing: 1.2 });
     const tx = col.x + 24 + measure(T().captured, 9.5, '400') + 22;
     ctx.beginPath();
@@ -2185,7 +2189,7 @@ export function createUI(platform) {
      只有最上层的按钮可点，避免点穿到下面的 HUD 或首页按钮          */
 
   /* ---------------- 第一课：课程列表 ----------------
-     九个小棋盘，一屏放得下：3 列表格，学完的打勾，下一节会呼吸 */
+     十二个小棋盘，一屏放得下：3 列表格，学完的打勾，下一节会呼吸 */
   /* ---------------- 五个夜晚：列表 ---------------- */
   function drawNights(v) {
     const { w, h, safe } = v;
@@ -2290,9 +2294,13 @@ export function createUI(platform) {
     const gap = 10;
     const cols = 3;
     const cw = (col.w - 32 - gap * (cols - 1)) / cols;
-    const y0 = top + 100;
-    const avail = h - y0 - safe.bottom - 12;
-    const ch = Math.max(74, Math.min(112, (avail - gap * 2) / 3));
+    const yTop = top + 100;
+    const avail = h - yTop - safe.bottom - 12;
+    // 12 课 = 4 行：行数跟着课数算，别写死 3 行，否则底下空出一大块
+    const rows = Math.max(1, Math.ceil(data.items.length / cols));
+    const ch = Math.max(74, Math.min(146, (avail - gap * (rows - 1)) / rows));
+    const blockH = rows * ch + gap * (rows - 1);
+    const y0 = yTop + Math.max(0, (avail - blockH) * 0.22);
     const x0 = col.x + 16;
 
     data.items.forEach((it, i) => {
@@ -2319,7 +2327,7 @@ export function createUI(platform) {
       });
 
       text(glyph(it.type), x + cw / 2, y + ch * 0.40, {
-        size: Math.min(30, cw * 0.34), align: 'center', baseline: 'middle',
+        size: Math.min(34, cw * 0.38), align: 'center', baseline: 'middle',
         color: it.done ? GOLD : CREAM, alpha: it.done ? 0.95 : 0.9,
       });
 
