@@ -900,7 +900,9 @@ export function start(platform) {
   }
 
   /* ---------- 首页：行动序自动演示 ---------- */
-  function startDemo() {
+  /* restage：每次演示走完会自己重开一盘，重开时不该把玩家转到的视角拉回去，
+     只在该进场（showHome）时把镜头交给呼吸机位。 */
+  function startDemo(restage) {
     stopDemo();
     const g = createGame();
     for (const p of g.pieces) p.nextAt = initialOffset(p) + (p.sq & 7) * 0.22;
@@ -915,10 +917,12 @@ export function start(platform) {
     scene.selRing.visible = false;
     scene.checkRing.visible = false;
     scene.lastMarks.forEach((m) => { m.visible = false; });
-    scene.cam.thetaT = 0.06;
-    scene.cam.phiT = 0.56;
-    scene.cam.radiusT = scene.baseDistance * 1.2;
-    scene.releaseCam();
+    if (!restage || !scene.cam.touched) {
+      scene.cam.thetaT = 0.06;
+      scene.cam.phiT = 0.56;
+      scene.cam.radiusT = scene.baseDistance * 1.2;
+    }
+    if (!restage) scene.releaseCam();
     demo.timer = setTimeout(demoStep, 900);
   }
 
@@ -934,7 +938,7 @@ export function start(platform) {
   function demoStep() {
     if (!demo) return;
     const g = demo.g;
-    if (g.result || demo.n >= DEMO_STEPS) { startDemo(); return; }
+    if (g.result || demo.n >= DEMO_STEPS) { startDemo(true); return; }
 
     let guard = 0;
     let color = null;
@@ -942,7 +946,7 @@ export function start(platform) {
     while (guard++ < 200) {
       let t = Infinity;
       for (const p of g.pieces) if (p.alive && p.nextAt < t) t = p.nextAt;
-      if (t === Infinity) { startDemo(); return; }
+      if (t === Infinity) { startDemo(true); return; }
       g.now = Math.max(g.now, t);
 
       for (const c of ['w', 'b']) {
@@ -954,7 +958,7 @@ export function start(platform) {
       }
       if (usable) break;
     }
-    if (!usable || !usable.length) { startDemo(); return; }
+    if (!usable || !usable.length) { startDemo(true); return; }
 
     demo.actor = { color, usable };
     readyIds = new Set(usable.map((p) => p.id));
@@ -971,7 +975,7 @@ export function start(platform) {
     const g = demo.g;
     const { color, usable } = demo.actor;
     const pick = chooseMove(g, color, usable, LEVEL);
-    if (!pick) { startDemo(); return; }
+    if (!pick) { startDemo(true); return; }
 
     const info = applyMove(g, pick.m, 'q');
     const pos = scene.sqPos(pick.m.to);
