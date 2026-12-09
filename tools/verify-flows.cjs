@@ -40,6 +40,41 @@ SECTIONS.camera = async (h) => {
   const screen = await h.until(() => (window.__game.debug.view().screen === 'game' ? 'game' : null));
   await h.shot('23-screen-switch');
   ok('08b 首页→对局换屏', !!home && screen === 'game', 'home=' + !!home + ' 换屏后 screen=' + screen);
+
+  /* 08c 首页也能左右转：呼吸镜头（每帧写 thetaT）必须在玩家动手后让位，
+     否则首页只剩上下能动——这正是 v1.5.2 修的那个 bug。 */
+  await h.G(() => window.__game.debug.hit('home2'));
+  await h.until(() => window.__game.debug.view().screen === 'home' || null);
+  const homeYaw = await h.G(() => {
+    window.__game.debug.raf(false);
+    const s2 = window.__game.scene;
+    const before = s2.cam.thetaT;
+    s2.orbit(180, 0);                       // 横向拖 180px
+    const want = s2.cam.thetaT;
+    const seq = [];
+    for (let i = 0; i < 8; i++) { window.__game.debug.step(1 / 30, 1); seq.push(+s2.cam.theta.toFixed(2)); }
+    return { before: +before.toFixed(2), want: +want.toFixed(2), after: +s2.cam.theta.toFixed(2), touched: s2.cam.touched, sway: +s2.cam.thetaT.toFixed(2) };
+  });
+  ok('08c 首页横向拖动也转（呼吸机位让位）',
+    homeYaw.touched && Math.abs(homeYaw.want - homeYaw.before) > 1
+      && Math.abs(homeYaw.after - homeYaw.want) < Math.abs(homeYaw.before - homeYaw.want) * 0.45,
+    `thetaT ${homeYaw.before} → ${homeYaw.want}，8 帧后 theta ${homeYaw.after}，touched=${homeYaw.touched}`);
+
+  /* 08d 偏航不设限（能绕到背面）、俯仰在 8°…85° 之间钳住 */
+  const range = await h.G(() => {
+    const s2 = window.__game.scene;
+    const t0 = s2.cam.thetaT;
+    s2.orbit(-1200, 0);                     // 一路往一个方向转
+    const yaw = +(s2.cam.thetaT - t0).toFixed(2);
+    s2.orbit(0, -4000);                     // 一直往上拖 → 压到最低俯仰（几乎平视）
+    const phiLow = +s2.cam.phiT.toFixed(3);
+    s2.orbit(0, 8000);                       // 一直往下拖 → 抬到最高俯仰（几乎俯视）
+    const phiTop = +s2.cam.phiT.toFixed(3);
+    return { yaw, phiTop, phiLow };
+  });
+  ok('08d 偏航转满 360°（无钳制）· 俯仰 8°…85°',
+    Math.abs(range.yaw) > Math.PI * 2 * 1.2 && range.phiTop > 1.45 && range.phiTop < 1.53 && range.phiLow > 0.13 && range.phiLow < 0.16,
+    `单次拖动偏航 ${range.yaw} rad（>2π），俯仰 ${range.phiLow}…${range.phiTop} rad = ${(range.phiLow * 57.3).toFixed(0)}°…${(range.phiTop * 57.3).toFixed(0)}°`);
 };
 
 SECTIONS.mate = async (h) => {

@@ -1,6 +1,6 @@
 # Starry Chess
 
-← Index: [game-hub](https://github.com/bosekongyu1/game-hub) · Status: live — v1.5.1 · Platform: Web ·
+← Index: [game-hub](https://github.com/bosekongyu1/game-hub) · Status: live — v1.5.2 · Platform: Web ·
 [Play](https://bosekongyu1.github.io/starry-chess/)
 
 **3D chess where every piece has its own action timeline — no turns — and chess is only the verb,
@@ -41,9 +41,12 @@ No build step, no framework, no CDN — one static folder, 10 languages, runs on
   arcs turn fast, the big spirals turn slowly, every region on its own phase, so nothing drifts as one
   block. Each painted star breathes on its own phase. Edges feather into the page colour; a soft scrim
   sits under the board.
-- **The camera is yours.** Drag to swing a full 360° around the board, drag vertically for 9°–80° of
-  pitch, pinch or wheel to zoom (clamped near and far). Double-tap, or the ⟳ button, snaps back to the
-  default seat — you can pick and play pieces while the camera is still moving.
+- **The camera is yours.** The backdrop never moves — it is pinned to the screen and only breathes at
+  its own paint's pace, so it works as the fixed reference. What orbits is the board: drag to swing a
+  full 360° (all the way round to the far side), drag vertically for 8°–85° of pitch from near-eye-level
+  up to a top-down read, pinch or wheel to push in and pull back (clamped near and far). Double-tap, or
+  the ⟳ button, snaps back to the default seat — you can pick and play pieces while the camera is still
+  moving.
 - **Pieces are picked up and tossed, not slid.** Every move is a real parabola: the piece is lifted,
   carried across the board and dropped, with the height and airtime scaled to the distance.
 
@@ -87,7 +90,7 @@ node tools/sim-nights.mjs --tries 40
 | --- | --- | --- | --- | --- | --- |
 | win rate | 100% | 73% | 57% | 60% | 78% |
 
-Numbers from the shipped build — **v1.5.1, commit `1762aed`** — run on the development sandbox
+Numbers from the shipped build — **v1.5.2**; the AI is unchanged since **commit `1762aed`** — run on the development sandbox
 (3 cores, 4 GB, software WebGL, Node 20.20.2, `--tries 40`). Each figure is the median of five
 separate 40-game runs (200 games per night), taken 2026-12-08 after the campaign's per-night AI
 profile settled; the spread between those five runs was 100 / 70–85 / 53–63 / 53–75 / 63–83.
@@ -149,7 +152,7 @@ node tools/shots.cjs               # the six README stills, re-shot at 2x on the
 ```
 
 Evidence lives in `docs/verify/` — one representative screenshot per flow plus `flows.jsonl`
-(20 assertions) and `closeout.jsonl` (13). `docs/verify/README.md` maps each claim to its file, and to
+(22 assertions) and `closeout.jsonl` (13). `docs/verify/README.md` maps each claim to its file, and to
 the second of `docs/demo.mp4` where a motion (piece hop, capture shards, double-capture callout, check
 pulse, screen fade) can be watched frame by frame. What the checks cover:
 
@@ -182,8 +185,9 @@ WeChat DevTools (the mini-game port has never been run), and iOS Safari's audio 
 - **Settings** — top-left on the home screen. **Quality**: High (shadows, up to 2x render
   resolution) or Low (no shadows, 1x — for older phones). **Sound**: on/off. Both are remembered;
   the first launch picks Low automatically on small high-DPI phones.
-- **Camera** — drag to swing 360°, drag vertically for 9°–80° of pitch, pinch or scroll to zoom
-  (clamped); double-tap or the `⟳` button snaps back to the default seat.
+- **Camera** — drag to swing 360° (round to the back side too), drag vertically for 8°–85° of pitch,
+  pinch or scroll to zoom (clamped); double-tap or the `⟳` button snaps back to the default seat. The
+  backdrop stays put while the board turns.
 
 ## Run it
 
@@ -280,8 +284,10 @@ The first launch follows the browser language; the choice is stored in `localSto
   （`tools/build-sky-flow.py`，随包带一张 50 KB 的 `assets/sky-flow.jpg`），着色器让每一小块颜料沿着
   **它自己那条笔触**滑动——小弧转得快、大涡旋转得慢、每个区域各有相位，所以整幅画不会像一块布那样
   平移。画上的每颗星按自己的节律呼吸，边缘羽化进页面底色，棋盘下面压一层柔和暗角。
-- **视角也是你的。** 拖动可以绕棋盘转整整 360°，上下拖动是 9°–80° 的俯仰，双指或滚轮缩放（近远都有
-  钳制）。双击或点 `⟳` 回到默认座位；镜头还在缓动的过程中就能点子和落子。
+- **视角也是你的。** 背景是钉在屏幕上的，只按自己的笔触节奏流动，所以它是那个不动的参照物；
+  转的是棋盘。拖动可以绕棋盘转整整 360°（一路转到背面去），上下拖动是 8°–85° 的俯仰——从几乎与
+  棋盘平视一直抬到俯视整盘，双指或滚轮推近拉远（近远都有钳制）。双击或点 `⟳` 回到默认座位；
+  镜头还在缓动的过程中就能点子和落子。
 - **棋子是被抓起来抛过去的，不是滑过去的。** 每一步都是一条真抛物线：抬起、飞越、落下，
   高度和滞空时间按距离缩放。
 
@@ -339,7 +345,7 @@ node tools/verify-sky-orbit.cjs    # 4096px 背景、笔触流动、360°/俯仰
 node tools/shots.cjs               # README 六张图，按线上那一版 2 倍重拍
 ```
 
-证据在 `docs/verify/`：每条主流程一张代表图，加 `flows.jsonl`（20 条断言）与 `closeout.jsonl`（13 条）。
+证据在 `docs/verify/`：每条主流程一张代表图，加 `flows.jsonl`（22 条断言）与 `closeout.jsonl`（13 条）。
 `docs/verify/README.md` 是索引——结论对到文件，也把五个动态项（走子抛物线、吃子碎片、连吃提示、将军
 红脉冲、换屏缓动）对到 `docs/demo.mp4` 的秒数与帧号，可以原地逐帧核对。覆盖范围：首页空白处不会误
 开局、落点 26px 容错、只有选中棋子后才出现落点圆点、战役进度与设置刷新后保留、每种结束都进同一张
@@ -367,7 +373,8 @@ node tools/shots.cjs               # README 六张图，按线上那一版 2 倍
 - **悔棋**：顶栏的 `↺` 回到你上一步之前（对手的应招一起撤回）。
 - **设置**：首页左上角。画质 高（阴影 + 最高 2 倍渲染分辨率）/ 低（关阴影、1 倍分辨率，给老手机）；
   音效 开 / 关。两项都记住，首次进入按设备自动选。
-- **视角**：拖动环绕 360°，上下拖动调 9°–80° 俯仰，双指或滚轮缩放（近远钳制）；双击或点 `⟳` 回到默认座位。
+- **视角**：拖动环绕 360°（可以转到背面），上下拖动调 8°–85° 俯仰，双指或滚轮推近拉远（近远钳制）；
+  双击或点 `⟳` 回到默认座位。背景固定不动，动的是棋盘。
 
 ## 运行
 

@@ -918,6 +918,7 @@ export function start(platform) {
     scene.cam.thetaT = 0.06;
     scene.cam.phiT = 0.56;
     scene.cam.radiusT = scene.baseDistance * 1.2;
+    scene.releaseCam();
     demo.timer = setTimeout(demoStep, 900);
   }
 
@@ -1982,7 +1983,8 @@ export function start(platform) {
 
     if (view.screen === 'home') {
       homeT += dt;
-      scene.cam.thetaT = 0.06 + Math.sin(homeT * 0.24) * 0.03;
+      // 呼吸机位只在玩家还没动过镜头时生效：动过之后左右旋转归玩家
+      if (!scene.cam.touched) scene.cam.thetaT = 0.06 + Math.sin(homeT * 0.24) * 0.03;
     }
 
     const state = view.screen === 'home' && demo ? demo.g : s;

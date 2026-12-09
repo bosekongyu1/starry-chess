@@ -802,7 +802,16 @@ export function createBoardScene(canvas, opts = {}) {
     thetaT: 0,
     phiT: 0.72,
     radiusT: 12.4,
+    /* 玩家接手指纹：一旦自己转过/缩放过镜头，首页那种「呼吸机位」就交还给玩家，
+       否则每帧覆写 thetaT 会把左右旋转吃掉，只剩下上下能动 */
+    touched: false,
   };
+
+  /* 俯仰范围：8°…85°。原来收到 9°…80°，现在两头各放一点：
+     低到几乎与棋盘平视（看棋子侧面），高到几乎俯视整盘（读局面最清楚）。
+     不放到 0/90 是因为再低棋盘会被压扁成一条带，再高 lookAt 的上向量会退化。 */
+  const PHI_MIN = 0.14;
+  const PHI_MAX = 1.49;
 
   function applyCamera(dt) {
     const k = 1 - Math.exp(-dt * 9);
@@ -839,19 +848,27 @@ export function createBoardScene(canvas, opts = {}) {
   }
 
   function orbit(dx, dy) {
-    cam.thetaT -= dx * 0.007;
-    // 俯仰：地板以上 9°…80°，可以俯看整盘，但钻不到棋盘底下
-    cam.phiT = Math.max(0.16, Math.min(1.40, cam.phiT + dy * 0.006));
+    cam.touched = true;
+    // 偏航不设限：左右一直转下去可以绕到棋盘背面，一圈 2π 无缝接上
+    cam.thetaT -= dx * 0.0085;
+    // 俯仰：与棋盘平视 8° 到俯视 85°
+    cam.phiT = Math.max(PHI_MIN, Math.min(PHI_MAX, cam.phiT + dy * 0.006));
   }
   function zoom(f) {
+    cam.touched = true;
     userZoomed = true;
     cam.radiusT = Math.max(baseDistance * 0.52, Math.min(baseDistance * 1.45, cam.radiusT * f));
   }
   function resetCamera() {
+    cam.touched = true;
     cam.thetaT = -0.18;
     cam.phiT = 0.72;
     cam.radiusT = baseDistance;
     userZoomed = false;
+  }
+  /* 回到首页时调用：把镜头交还给呼吸机位 */
+  function releaseCam() {
+    cam.touched = false;
   }
   function flipCamera() {
     cam.thetaT += Math.PI;
@@ -1278,7 +1295,7 @@ export function createBoardScene(canvas, opts = {}) {
       return any;
     },
     kill, flushKills, hopMs: (a, b) => Math.max(0.32, 0.32 + 0.055 * Math.hypot((a & 7) - (b & 7), (a >> 3) - (b >> 3))),
-    orbit, zoom, resetCamera, flipCamera, clearHighlights, showHighlights,
+    orbit, zoom, resetCamera, releaseCam, flipCamera, clearHighlights, showHighlights,
     setView, resetView,
     setStars, setLantern,
     debugMarks: () => ({

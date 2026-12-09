@@ -80,7 +80,7 @@ const L = {
       'Several of your pieces can be ready at once — half the strategy is choosing which one acts now.',
       'A capture pushes the enemy timeline back, so a good strike earns you a free follow-up.',
     ],
-    cam: 'Drag to orbit · pinch to zoom · ⟳ resets the view',
+    cam: 'Drag to orbit 360° · pinch or scroll to zoom · ⟳ resets the view',
   },
   zh: {
     kicker: '星 月 夜 · 棋',
@@ -142,7 +142,7 @@ const L = {
       '同一时刻可能有多枚己方棋子就绪，选择让谁先动，本身就是策略。',
       '吃掉对方棋子，会把它全队的时序往后推；一次好手能换回一段连走。',
     ],
-    cam: '单指拖动旋转 · 双指缩放 · 点右上角 ⟳ 回正',
+    cam: '单指拖动 360° 环绕（可绕到背面）· 双指缩放 · 点右上角 ⟳ 回正',
   },
   'zh-TW': {
     kicker: '星 月 夜 · 棋',
