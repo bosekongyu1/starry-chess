@@ -1,6 +1,6 @@
 # Starry Chess
 
-← Index: [game-hub](https://github.com/bosekongyu1/game-hub) · Status: live — v1.5.3 · Platform: Web ·
+← Index: [game-hub](https://github.com/bosekongyu1/game-hub) · Status: live — v1.5.4 · Platform: Web ·
 [Play](https://bosekongyu1.github.io/starry-chess/)
 
 **3D chess where every piece has its own action timeline — no turns — and chess is only the verb,
@@ -43,6 +43,7 @@ No build step, no framework, no CDN — one static folder, 10 languages, runs on
   sits under the board. The scan ships in three sizes (4096 / 2048 / 1536 px) and the build picks one
   from the screen's longest edge times its pixel ratio — phones get the 2K copy, the low-quality
   setting gets the 1.5K copy, and only large high-density screens fetch the 3.4 MB original.
+  The crop window is always kept inside the painting, so wide screens never sample past its right edge.
 - **The camera is yours.** The backdrop never moves — it is pinned to the screen and only breathes at
   its own paint's pace, so it works as the fixed reference. What orbits is the board: drag to swing a
   full 360° (all the way round to the far side), drag vertically for 8°–85° of pitch from near-eye-level
@@ -92,7 +93,7 @@ node tools/sim-nights.mjs --tries 40
 | --- | --- | --- | --- | --- | --- |
 | win rate | 100% | 73% | 57% | 60% | 78% |
 
-Numbers from the shipped build — **v1.5.3**; the AI is unchanged since **commit `1762aed`** — run on the development sandbox
+Numbers from the shipped build — **v1.5.4**; the AI is unchanged since **commit `1762aed`** — run on the development sandbox
 (3 cores, 4 GB, software WebGL, Node 20.20.2, `--tries 40`). Each figure is the median of five
 separate 40-game runs (200 games per night), taken 2026-12-08 after the campaign's per-night AI
 profile settled; the spread between those five runs was 100 / 70–85 / 53–63 / 53–75 / 63–83.

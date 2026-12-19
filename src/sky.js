@@ -210,8 +210,12 @@ export function createSkyBackground(renderer) {
     let ch = 1;
     if (scr < texAspect) cw = scr / texAspect;   // 竖屏：横向裁，整幅高度都留着
     else ch = texAspect / scr;                    // 横屏：纵向裁
+    // 取景窗必须整块落在画里：焦点偏右（0.58），宽屏 cw=1 时右缘会算到 1.08，
+    // ClampToEdge 会把最右一列像素拉成竖条 —— 所以把焦点夹回可取范围
+    const fx = Math.min(1 - cw / 2, Math.max(cw / 2, FOCUS.x));
+    const fy = Math.min(1 - ch / 2, Math.max(ch / 2, FOCUS.y));
     uniforms.uCover.value.set(cw, ch);
-    uniforms.uFocus.value.set(FOCUS.x, FOCUS.y);
+    uniforms.uFocus.value.set(fx, fy);
   }
 
   function setSize(nw, nh) {

@@ -46,6 +46,8 @@ node tools/verify-pages.cjs          # 线上 Pages（推送后跑，默认线�
 | 认输也有克制的收场（自家王轻收 + 一层薄星光） | `39-resign-fx.png`、`39b-resign-card.png` |
 | 手机横屏首页（844×390 触屏）不再套桌面手机框：标题 / 导轨 / 按钮两列排开，互不重叠 | `51-home-landscape-844x390.png` |
 | 安全区：模拟刘海 59 / 底部横条 34，标题与按钮让开灵动岛与横条 | `52-home-safearea-390x844.png` |
+| 宽屏（1600×900）天空取景越界：修复前最右一列像素被 ClampToEdge 拉成横条 | `53-sky-wide-before.png` |
+| 同一瞬间、同一镜头，`fit()` 把取景窗夹回画内后右缘恢复笔触 | `54-sky-wide-after.png` |
 
 ## 动态项（走子动画 / 吃子 / 连吃 / 将军 / 转场）
 
