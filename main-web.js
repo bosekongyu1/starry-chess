@@ -6,7 +6,8 @@ import { createPlatform } from './src/plat-browser.js';
   try {
     const { start } = await import('./src/app.js');
     const api = start(platform);
-    window.__game = api;
+    // 调试/验收接口只在 ?debug=1 时挂出去；普通玩家页面不暴露
+    if (new URLSearchParams(location.search).get('debug') === '1') window.__game = api;
   } catch (e) {
     console.error('BOOT FAIL', e && e.stack ? e.stack : e);
     const box = document.createElement('div');

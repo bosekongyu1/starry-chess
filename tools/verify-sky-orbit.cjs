@@ -18,7 +18,7 @@ const puppeteer = require(PP);
 const argv = process.argv.slice(2);
 const outArg = argv.indexOf('--out');
 const OUT = path.resolve(outArg >= 0 ? argv[outArg + 1] : 'docs/verify');
-const URL = process.env.URL || 'http://127.0.0.1:3000/';
+const URL = process.env.URL || 'http://127.0.0.1:3000/?debug=1';
 const FRAMES = path.join('/tmp', 'sky-orbit-frames');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

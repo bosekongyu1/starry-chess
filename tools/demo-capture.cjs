@@ -8,7 +8,7 @@ const path = require('path');
 const fs = require('fs');
 const puppeteer = require(process.env.PUPPETEER || '/tmp/pp/node_modules/puppeteer-core');
 
-const URL = process.env.SHOT_URL || 'http://127.0.0.1:3000/';
+const URL = process.env.SHOT_URL || 'http://127.0.0.1:3000/?debug=1';
 const ROOT = process.env.DEMO_DIR || '/tmp/demo';
 const FPS = Number(process.env.DEMO_FPS || 8);
 const DT = 1 / FPS;

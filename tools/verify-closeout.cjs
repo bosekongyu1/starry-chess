@@ -9,7 +9,7 @@ const fs = require('fs');
 const { execFileSync } = require('child_process');
 const puppeteer = require(process.env.PUPPETEER || '/tmp/pp/node_modules/puppeteer-core');
 
-const URL = process.env.SHOT_URL || 'http://127.0.0.1:3000/';
+const URL = process.env.SHOT_URL || 'http://127.0.0.1:3000/?debug=1';
 const OUT = path.join(__dirname, '..', 'docs', 'verify');
 const ARG = process.argv[2] || '';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

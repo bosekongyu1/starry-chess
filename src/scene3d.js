@@ -870,10 +870,6 @@ export function createBoardScene(canvas, opts = {}) {
   function releaseCam() {
     cam.touched = false;
   }
-  function flipCamera() {
-    cam.thetaT += Math.PI;
-  }
-
   /* ---- 尺寸 ----
      按真实投影求距离：把棋盘 8 个角投影到屏幕，让最外侧的角刚好贴住画布边缘。
      这样竖屏时棋盘占满宽度，且透视近边不会被切掉。 */
@@ -1295,7 +1291,7 @@ export function createBoardScene(canvas, opts = {}) {
       return any;
     },
     kill, flushKills, hopMs: (a, b) => Math.max(0.32, 0.32 + 0.055 * Math.hypot((a & 7) - (b & 7), (a >> 3) - (b >> 3))),
-    orbit, zoom, resetCamera, releaseCam, flipCamera, clearHighlights, showHighlights,
+    orbit, zoom, resetCamera, releaseCam, clearHighlights, showHighlights,
     setView, resetView,
     setStars, setLantern,
     debugMarks: () => ({

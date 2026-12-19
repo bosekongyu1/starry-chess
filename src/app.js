@@ -95,13 +95,30 @@ export function start(platform) {
     quality,
     stars: platform.type === 'browser' ? 700 : 420,
   });
-  // 梵高油画天穹（浏览器端加载；小游戏端保留程序化夜空兜底）
-  if (platform.type === 'browser') scene.setSkyTexture('./assets/sky-starry-4096.jpg', './assets/sky-flow.jpg');
+  /* 梵高油画天穹（浏览器端加载；小游戏端保留程序化夜空兜底）。
+     贴图按屏幕最长边 × DPR 挑尺寸：手机发 2048（低画质 1536），只有大屏高分才发 4096，
+     别让 3.4 MB 的整张原图压到手机上。 */
+  const SKY_FLOW = './assets/sky-flow.jpg';
+  let skyUrl = '';
+  function skyUrlFor(q) {
+    const long = Math.max(W || 0, H || 0) * (platform.dpr || 1);
+    if (q === 'low') return long > 2200 ? './assets/sky-starry-2048.jpg' : './assets/sky-starry-1536.jpg';
+    return long > 2000 ? './assets/sky-starry-4096.jpg' : './assets/sky-starry-2048.jpg';
+  }
+  function applySky() {
+    if (platform.type !== 'browser') return;
+    const u = skyUrlFor(quality);
+    if (u === skyUrl) return;
+    skyUrl = u;
+    scene.setSkyTexture(u, SKY_FLOW);
+  }
+  applySky();
   const fx = createFX(scene.scene);
 
   function setQuality(q) {
     quality = q === 'low' ? 'low' : 'high';
     scene.setQuality(quality);
+    applySky();
     platform.storage.set('starry3d.q', quality);
     view.quality = quality;
     return quality;

@@ -6,7 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const puppeteer = require(process.env.PUPPETEER || '/tmp/pp/node_modules/puppeteer-core');
 
-const URL = process.env.SHOT_URL || 'http://127.0.0.1:3000/';
+const URL = process.env.SHOT_URL || 'http://127.0.0.1:3000/?debug=1';
 const OUT = path.join(__dirname, '..', 'docs', 'verify', 'i18n');
 const ALL = ['en', 'zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de', 'pt', 'ru'];
 const ONLY = process.argv[2] || '';

@@ -100,7 +100,7 @@ async function browserChecks() {
     return null;
   };
 
-  await p.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await p.goto(BASE + '?debug=1', { waitUntil: 'domcontentloaded', timeout: 90000 });
   let booted = false;
   for (let i = 0; i < 30; i++) {
     if (await G(() => !!(window.__game && window.__game.debug)).catch(() => false)) { booted = true; break; }

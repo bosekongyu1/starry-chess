@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const puppeteer = require(process.env.PUPPETEER || '/tmp/pp/node_modules/puppeteer-core');
 
-const URL = process.env.SHOT_URL || 'http://127.0.0.1:3000/';
+const URL = process.env.SHOT_URL || 'http://127.0.0.1:3000/?debug=1';
 const OUT = path.join(__dirname, '..', 'docs', 'verify');
 /* 仓库里只留每流程一张代表图，其余机位写到 /tmp（需要时自己去看），免得 docs/verify 越跑越胖 */
 const KEEP = new Set(['01-home', '02-move-dots', '03-menu']);

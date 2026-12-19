@@ -9,6 +9,21 @@ export function createPlatform() {
   const ctx = mainCanvas.getContext('2d');
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
+  /* 安全区：index.html 的 #safe 用 env(safe-area-inset-*) 撑出四边内边距，这里读回来。
+     刘海屏 / 灵动岛 / 底部横条都在里面；桌面读出来是 0，回退到原来的 8。 */
+  const safe = { top: 8, bottom: 8, left: 0, right: 0 };
+  function readSafe() {
+    const el = document.getElementById('safe');
+    if (!el || typeof getComputedStyle !== 'function') return;
+    const cs = getComputedStyle(el);
+    const px = (v) => { const n = parseFloat(v); return isFinite(n) && n > 0 ? Math.round(n) : 0; };
+    safe.top = Math.max(8, px(cs.paddingTop));
+    safe.bottom = Math.max(8, px(cs.paddingBottom));
+    safe.left = px(cs.paddingLeft);
+    safe.right = px(cs.paddingRight);
+  }
+  readSafe();
+
   const listeners = [];
   const resizeFns = [];
   function onInput(fn) { listeners.push(fn); }
@@ -87,6 +102,7 @@ export function createPlatform() {
     const w = Math.round(r.width) || window.innerWidth;
     const h = Math.round(r.height) || window.innerHeight;
     if (!w || !h) return;
+    readSafe();
     for (const f of resizeFns) f(w, h);
   }
   setTimeout(handleResize, 60);
@@ -269,7 +285,7 @@ export function createPlatform() {
     language() {
       return navigator.language || (navigator.languages && navigator.languages[0]) || 'en';
     },
-    safe: { top: 8, bottom: 8 },
+    safe,
     vibrate(ms) { try { navigator.vibrate?.(ms); } catch (e) {} },
     share() {},
   };

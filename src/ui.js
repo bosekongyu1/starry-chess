@@ -1547,8 +1547,109 @@ export function createUI(platform) {
   }
 
   /* ---------------- 首页 / 演示 ---------------- */
+  /* 横屏手机（w > h 且 h < 560）：两列版式。左列标题 / 导轨 / 点题句，右列按钮，
+     整屏压暗当底。竖屏那套按 h 定位的底部按钮在 844×390 会和标题、导轨互压，这里重新排。 */
+  function drawHomeWide(v) {
+    const { w, h, safe } = v;
+    vignette(w, h);
+    const shade = ctx.createLinearGradient(0, 0, w, 0);
+    shade.addColorStop(0, 'rgba(5,8,20,0.88)');
+    shade.addColorStop(0.6, 'rgba(5,8,20,0.76)');
+    shade.addColorStop(1, 'rgba(5,8,20,0.52)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, w, h);
+
+    const L = safe.left + 26;
+    const R = w - safe.right - 26;
+    const inner = R - L;
+
+    // 顶栏：设置（左）/ 语言（右）
+    const barY = safe.top + 6;
+    text(T().opts, L, barY + 20, { size: 10.5, color: GOLD, alpha: 0.85, spacing: 1.2 });
+    hits.push({ id: 'opts', x: L - 6, y: barY, w: measure(T().opts, 10.5, '400') + 16, h: 30 });
+    text(lang.toUpperCase(), R, barY + 20, { size: 11.5, align: 'right', color: GOLD, alpha: 0.9 });
+    hits.push({ id: 'lang', x: R - 62, y: barY, w: 62, h: 30 });
+
+    const gapCol = Math.max(26, Math.round(inner * 0.06));
+    const btnW = Math.min(320, Math.max(230, Math.round(inner * 0.42)));
+    const leftW = Math.max(200, inner - btnW - gapCol);
+
+    const topY = barY + 34;
+    const bottomY = h - safe.bottom - 10;
+    const availH = Math.max(120, bottomY - topY);
+
+    const titleSize = Math.min(40, Math.max(26, Math.round(leftW * 0.11)));
+    const lh = 22;
+    const tag = v.demo ? wrap(T().demo, leftW, 14.5, '500', true) : [];
+    let leftH = 22 + titleSize + 14 + 24;
+    if (v.demo) leftH += 96 + tag.length * lh + 22;
+    const rightH = 196;
+    const startY = topY + Math.max(0, Math.round((availH - Math.max(leftH, rightH)) / 2));
+
+    // ---- 左列 ----
+    let y = startY;
+    text(T().kicker, L, y + 10, { size: 9.5, color: GOLD, spacing: 1.4, alpha: 0.9 });
+    y += 22;
+    text(T().title, L, y + titleSize * 0.82, {
+      size: titleSize, color: CREAM, serif: true, weight: '600',
+    });
+    y += titleSize + 14;
+    text(T().sub, L, y + 8, { size: 11.5, color: DIM, spacing: 0.8 });
+    y += 24;
+    if (v.demo) {
+      rail(v, L, Math.min(leftW, 312), y + 26);
+      y += 96;
+      tag.forEach((ln, i) => {
+        text(ln, L, y + i * lh + 12, { size: 14.5, color: CREAM, serif: true, weight: '500' });
+      });
+      y += tag.length * lh;
+      text(T().demoHint, L, y + 18, { size: 10.5, color: TEAL, alpha: 0.85 });
+    }
+
+    // ---- 右列：按钮 / 难度三档 / 玩法 ----
+    const bx = R - btnW;
+    let ry = startY;
+    const lp = v.lessonProg && v.lessonProg !== '0/0' ? '   ' + v.lessonProg : '';
+    button('lessons', T().lessonsBtn + lp, bx, ry, btnW, 52, { primary: true, size: 16, serif: true });
+    ry += 62;
+    const halfW = (btnW - 10) / 2;
+    button('start', T().start, bx, ry, halfW, 44, { size: 13 });
+    button('free', T().free, bx + halfW + 10, ry, halfW, 44, { size: 13 });
+    ry += 58;
+
+    const cur = v.aiDiff == null ? 0 : v.aiDiff;
+    const chipW = (btnW - 16) / 3;
+    [T().d0, T().d1, T().d2].forEach((lb, i) => {
+      const on = i === cur;
+      const cx = bx + i * (chipW + 8);
+      ctx.save();
+      roundRect(cx, ry, chipW, 32, 11);
+      ctx.fillStyle = on ? 'rgba(232,197,122,0.18)' : 'rgba(255,255,255,0.045)';
+      ctx.fill();
+      ctx.strokeStyle = on ? 'rgba(232,197,122,0.7)' : 'rgba(244,232,205,0.14)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+      text(lb, cx + chipW / 2, ry + 16, {
+        size: 11, align: 'center', baseline: 'middle', color: on ? GOLD : DIM,
+      });
+      hits.push({ id: 'hdiff:' + i, x: cx, y: ry, w: chipW, h: 32 });
+    });
+    ry += 32;
+    const dr = (v.aiRows || [])[cur];
+    const note = (T()['d' + cur + 'n'] || '')
+      + (dr ? ' · depth ' + dr.depth + ' · ' + (dr.ms / 1000).toFixed(2) + 's' : '');
+    text(note, bx + btnW / 2, ry + 18, {
+      size: 9.5, align: 'center', color: 'rgba(244,232,205,0.5)',
+    });
+    ry += 26;
+    text(T().how, bx + btnW / 2, ry + 18, { size: 12, align: 'center', color: TEAL, alpha: 0.9, spacing: 0.8 });
+    hits.push({ id: 'how', x: bx + btnW / 2 - 80, y: ry + 4, w: 160, h: 30 });
+  }
+
   function drawHome(v) {
     const { w, h, safe } = v;
+    if (w > h && h < 560) { drawHomeWide(v); return; }
     const col = column(w);
     vignette(w, h);
 

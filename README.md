@@ -1,6 +1,6 @@
 # Starry Chess
 
-← Index: [game-hub](https://github.com/bosekongyu1/game-hub) · Status: live — v1.5.2 · Platform: Web ·
+← Index: [game-hub](https://github.com/bosekongyu1/game-hub) · Status: live — v1.5.3 · Platform: Web ·
 [Play](https://bosekongyu1.github.io/starry-chess/)
 
 **3D chess where every piece has its own action timeline — no turns — and chess is only the verb,
@@ -40,7 +40,9 @@ No build step, no framework, no CDN — one static folder, 10 languages, runs on
   `assets/sky-flow.jpg`), and the shader slides each patch of paint along its own brushstroke — small
   arcs turn fast, the big spirals turn slowly, every region on its own phase, so nothing drifts as one
   block. Each painted star breathes on its own phase. Edges feather into the page colour; a soft scrim
-  sits under the board.
+  sits under the board. The scan ships in three sizes (4096 / 2048 / 1536 px) and the build picks one
+  from the screen's longest edge times its pixel ratio — phones get the 2K copy, the low-quality
+  setting gets the 1.5K copy, and only large high-density screens fetch the 3.4 MB original.
 - **The camera is yours.** The backdrop never moves — it is pinned to the screen and only breathes at
   its own paint's pace, so it works as the fixed reference. What orbits is the board: drag to swing a
   full 360° (all the way round to the far side), drag vertically for 8°–85° of pitch from near-eye-level
@@ -90,7 +92,7 @@ node tools/sim-nights.mjs --tries 40
 | --- | --- | --- | --- | --- | --- |
 | win rate | 100% | 73% | 57% | 60% | 78% |
 
-Numbers from the shipped build — **v1.5.2**; the AI is unchanged since **commit `1762aed`** — run on the development sandbox
+Numbers from the shipped build — **v1.5.3**; the AI is unchanged since **commit `1762aed`** — run on the development sandbox
 (3 cores, 4 GB, software WebGL, Node 20.20.2, `--tries 40`). Each figure is the median of five
 separate 40-game runs (200 games per night), taken 2026-12-08 after the campaign's per-night AI
 profile settled; the spread between those five runs was 100 / 70–85 / 53–63 / 53–75 / 63–83.
@@ -241,7 +243,7 @@ src/fx.js           per-piece capture effects
 src/ui.js           canvas UI + 10-language dictionary
 src/app.js          action-order engine, demo loop, input
 src/plat-browser.js browser platform layer
-assets/             sky-starry-4096.jpg (painting) + sky-flow.jpg (stroke-direction field)
+assets/             sky-starry-{4096,2048,1536}.jpg (painting, three sizes) + sky-flow.jpg (stroke field)
 audio/              ambient + move/capture/win sounds (mp3)
 tools/              build-sky-flow.py, sim-nights.mjs, verify-*.cjs, shots.cjs, demo-capture.cjs
 vendor/             three.js r160

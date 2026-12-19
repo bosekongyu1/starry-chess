@@ -9,7 +9,6 @@
 <meta property="og:title" content="Starry Chess">
 <meta property="og:description" content="3D chess where every piece has its own action timeline — no turns.">
 <meta property="og:type" content="website">
-<link rel="preload" as="image" href="./assets/sky.jpg">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./favicon.svg">
 <style>
@@ -27,7 +26,13 @@
       rgba(4,7,16,.16) 35%, rgba(4,7,16,0) 54%,
       rgba(4,7,16,.42) 68%, rgba(4,7,16,.82) 86%, rgba(4,7,16,.92) 100%)}
   #stage{z-index:2;background:transparent}
-  @media (min-width:820px){
+  #safe{position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;z-index:-1;
+    padding-top:var(--sat,env(safe-area-inset-top,0px));
+    padding-right:var(--sar,env(safe-area-inset-right,0px));
+    padding-bottom:var(--sab,env(safe-area-inset-bottom,0px));
+    padding-left:var(--sal,env(safe-area-inset-left,0px))}
+  /* 桌面鼠标设备才套「手机框」；触屏手机/平板横屏不再被误判成桌面 */
+  @media (min-width:820px) and (pointer:fine){
     html,body{background:radial-gradient(circle at 50% 30%,#0b1428 0%,#04060e 70%)}
     #gl,#stage,#scrim{inset:auto;top:14px;bottom:14px;left:50%;transform:translateX(-50%);
       width:min(472px,96vw);height:calc(100% - 28px);border-radius:20px;
@@ -37,6 +42,7 @@
 </head>
 <body>
   <div id="scrim"></div>
+  <div id="safe"></div>
   <canvas id="stage"></canvas>
   <script type="module" src="./main-web.js"></script>
 </body>

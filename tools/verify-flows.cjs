@@ -7,7 +7,7 @@ const path = require('path');
 const fs = require('fs');
 const puppeteer = require(process.env.PUPPETEER || '/tmp/pp/node_modules/puppeteer-core');
 
-const URL = process.env.SHOT_URL || 'http://127.0.0.1:3000/';
+const URL = process.env.SHOT_URL || 'http://127.0.0.1:3000/?debug=1';
 const OUT = path.join(__dirname, '..', 'docs', 'verify');
 /* 仓库只留每流程一张代表图；多机位的（夜晚列表两种镜头、换屏中转帧）写到 /tmp */
 const DROP = new Set(['22-nights-list', '23-screen-switch']);
@@ -154,6 +154,7 @@ SECTIONS.resign = async (h) => {
 SECTIONS.run = async (h) => {
   await h.G(() => window.__game.debug.hit('start'));
   const nights = await h.until(() => (window.__game.debug.view().screen === 'nights' ? 'nights' : null));
+  await h.frames(2);            // 换屏后要再走一帧，界面命中表才换成夜晚列表的
   await h.shot('24-nights');
   await h.G(() => window.__game.debug.press('night:0'));
   const inGame = await h.until(() => (window.__game.debug.spec() ? 'game' : null));

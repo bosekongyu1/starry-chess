@@ -44,6 +44,8 @@ node tools/verify-pages.cjs          # 线上 Pages（推送后跑，默认线�
 | 教学关目标格看得见：星标 + 金圈（王逃将四处落点 / 升变目标格） | `41-lesson3-stars.png`、`42-lesson9-stars.png` |
 | 教学关走错给出原因（「这一关要走 e1 → g1」） | `43-lesson-nudge.png` |
 | 认输也有克制的收场（自家王轻收 + 一层薄星光） | `39-resign-fx.png`、`39b-resign-card.png` |
+| 手机横屏首页（844×390 触屏）不再套桌面手机框：标题 / 导轨 / 按钮两列排开，互不重叠 | `51-home-landscape-844x390.png` |
+| 安全区：模拟刘海 59 / 底部横条 34，标题与按钮让开灵动岛与横条 | `52-home-safearea-390x844.png` |
 
 ## 动态项（走子动画 / 吃子 / 连吃 / 将军 / 转场）
 
