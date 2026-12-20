@@ -169,8 +169,14 @@ export function createPlatform() {
       .catch(() => {});
   }
 
-  /* 音乐：只起一次，之后常驻 */
+  /* 音乐：只起一次，之后常驻。
+     浏览器要等首次手势才允许出声，所以也等首次手势才去下 night.mp3（453 KB）——
+     启动时 setMusic(true) 只把「想要音乐」记下来，不等同于立刻加载。 */
+  let gestured = false;
+  let musicWanted = false;
   function musicStart() {
+    musicWanted = true;
+    if (!gestured) return;
     const ctx = auCtx();
     if (!ctx) return;
     if (AU.musicSrc) return;
@@ -217,13 +223,14 @@ export function createPlatform() {
     return null;
   }
 
-  /* 第一次用户手势：解锁音频上下文并起播 BGM */
+  /* 第一次用户手势：解锁音频上下文；之前记下过「想要音乐」的话这时才真去下 BGM */
   let unlocked = false;
   function unlockAudio() {
     if (unlocked) return;
     unlocked = true;
+    gestured = true;
     auCtx();
-    musicStart();
+    if (musicWanted) musicStart();
   }
   for (const ev of ['pointerdown', 'touchstart', 'keydown']) {
     window.addEventListener(ev, unlockAudio, { once: false, passive: true });
@@ -268,7 +275,7 @@ export function createPlatform() {
       get enabled() { return !AU.muted; },
       get muted() { return AU.muted; },
       /* 分路设置 */
-      setMusic(on) { AU.musicOn = !!on; if (on) musicStart(); auApply(); return AU.musicOn; },
+      setMusic(on) { AU.musicOn = !!on; if (on) musicStart(); else musicWanted = false; auApply(); return AU.musicOn; },
       setMusicVol(v) { AU.musicVol = Math.max(0, Math.min(1, v)); auApply(); return AU.musicVol; },
       setSfx(on) { AU.sfxOn = !!on; auApply(); return AU.sfxOn; },
       setSfxVol(v) { AU.sfxVol = Math.max(0, Math.min(1, v)); auApply(); return AU.sfxVol; },

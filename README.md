@@ -1,6 +1,6 @@
 # Starry Chess
 
-← Index: [game-hub](https://github.com/bosekongyu1/game-hub) · Status: live — v1.5.4 · Platform: Web ·
+← Index: [game-hub](https://github.com/bosekongyu1/game-hub) · Status: live — v1.5.5 · Platform: Web ·
 [Play](https://bosekongyu1.github.io/starry-chess/)
 
 **3D chess where every piece has its own action timeline — no turns — and chess is only the verb,
@@ -93,7 +93,7 @@ node tools/sim-nights.mjs --tries 40
 | --- | --- | --- | --- | --- | --- |
 | win rate | 100% | 73% | 57% | 60% | 78% |
 
-Numbers from the shipped build — **v1.5.4**; the AI is unchanged since **commit `1762aed`** — run on the development sandbox
+Numbers from the shipped build — **v1.5.5**; the AI is unchanged since **commit `1762aed`** — run on the development sandbox
 (3 cores, 4 GB, software WebGL, Node 20.20.2, `--tries 40`). Each figure is the median of five
 separate 40-game runs (200 games per night), taken 2026-12-08 after the campaign's per-night AI
 profile settled; the spread between those five runs was 100 / 70–85 / 53–63 / 53–75 / 63–83.
@@ -134,6 +134,7 @@ Raising the target to 40 is what put it mid-pack.
 | Onboarding | 12 lessons, one mechanic each, playable out of order |
 | Languages | 10 — en, zh, zh-TW, ja, ko, es, fr, de, pt, ru |
 | Presentation | 4096 px *Starry Night* backdrop whose paint flows along its own brushstrokes, free 360° orbit camera, parabola piece toss, landing impact with sound and particles, starlight board on a win |
+| Phone fit | every screen — board chrome, night list, lessons, night card, pause menu, options, result — has its own compact two-column layout for short wide viewports, and every touch target is at least 44 px; the soundtrack waits for the first tap (three breathing dots mark the load) instead of competing with the board |
 
 ## Checked, not claimed
 
@@ -168,6 +169,9 @@ pulse, screen fade) can be watched frame by frame. What the checks cover:
 | Every ending reaches a result card with time / moves / captures | `verify-flows` |
 | One-second board hold before the result card, no snap | `verify-flows` (camera + hold timings) |
 | Undo rewinds the opponent's reply with your move | `verify-flows` |
+| Landscape 844×390 and 812×375: no control leaves the screen or its safe area on any screen | `verify-1220` |
+| Every touch target measures ≥ 44 px at 390×844, 844×390 and 812×375 | `verify-1220` |
+| First load requests no `night.mp3`; the track starts only after the first gesture | `verify-1220` |
 | No console errors in any flow | every script asserts a clean console |
 
 What the sandbox could not verify: real frame rate on a mid-range phone (software rendering only),

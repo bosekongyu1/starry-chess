@@ -1471,6 +1471,57 @@ export function createUI(platform) {
     return { x: (w - cw) / 2, w: cw };
   }
 
+  /* 触屏横屏：w>h 且 h<560（844×390 / 812×375 / 932×430 …）。
+     竖屏那一列往下排的版式在这里排不下，这套屏另有横屏分支。 */
+  function isWide(v) {
+    return v.w > v.h && v.h < 560;
+  }
+
+  /* 横屏浮层：面板把安全区让出来，宽度上限 720（两列用） */
+  function sheetWide(v, cw, wantH) {
+    const { w, h, safe } = v;
+    ctx.fillStyle = 'rgba(4,7,18,0.82)';
+    ctx.fillRect(0, 0, w, h);
+    const top = safe.top + 8;
+    const bot = safe.bottom + 8;
+    const avail = h - top - bot;
+    const panelH = Math.min(avail, wantH || 300);
+    const px = (w - cw) / 2;
+    const py = top + (avail - panelH) / 2;
+    ctx.save();
+    roundRect(px, py, cw, panelH, 20);
+    ctx.fillStyle = 'rgba(9,14,30,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(232,197,122,0.3)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(232,197,122,0.55)';
+    ctx.fillRect(w / 2 - 22, py + 18, 44, 1);
+    return { py, panelH };
+  }
+
+  /* 一局的账：用时 / 步数 / 双方吃子（自由对弈结算卡与夜卡共用） */
+  function statRow(cx, y, rowW, secs, ply, wc, bc) {
+    const s = Math.max(0, secs || 0);
+    const clock = Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+    const cells = [
+      [T().elapsedWord, clock],
+      [T().movesWord, String(ply || 0)],
+      [T().capturesWord, (wc || 0) + ' : ' + (bc || 0)],
+    ];
+    const cwid = rowW / 3;
+    const x0 = cx - rowW / 2;
+    cells.forEach((cell, i) => {
+      const cx2 = x0 + cwid * i + cwid / 2;
+      text(cell[1], cx2, y + 16, { size: 17, align: 'center', color: CREAM, serif: true, weight: '600' });
+      text(cell[0], cx2, y + 33, { size: 9, align: 'center', color: DIM, spacing: 1.1 });
+    });
+    ctx.fillStyle = 'rgba(232,197,122,0.2)';
+    ctx.fillRect(x0 + cwid, y + 2, 1, 34);
+    ctx.fillRect(x0 + cwid * 2, y + 2, 1, 34);
+  }
+
   /* ---------------- 行动序导轨（对局与演示共用） ----------------
      标签单独占一行，棋子排在其下一行；轴线 + 相对时刻让顺序一眼可读 */
   function rail(v, x, cw, y) {
@@ -1751,7 +1802,42 @@ export function createUI(platform) {
     hits.push({ id, x, y, w, h });
   }
 
+  /* 横屏设置：左列 画质 + 音乐，右列 音效 + 返回 */
+  function drawOptsWide(v) {
+    const { w, h, safe } = v;
+    const cw = Math.min(w - safe.left - safe.right - 48, 640);
+    const px = (w - cw) / 2;
+    const pw = cw - 48;
+    const colGap = 22;
+    const colW = (pw - colGap) / 2;
+    const Lx = px + 24;
+    const Rx = px + 24 + colW + colGap;
+    const { py, panelH } = sheetWide(v, cw, 248);
+    text(T().opts, w / 2, py + 40, { size: 18, align: 'center', serif: true, color: CREAM, weight: '600' });
+    const half = (colW - 10) / 2;
+    const sh = 44;
+    const A = v.audio || { music: true, musicVol: 0.5, sfx: true, sfxVol: 0.85 };
+    const yC = py + 52;
+
+    text(T().quality, Lx, yC + 12, { size: 11, color: DIM, spacing: 1.2 });
+    seg('qHigh', T().qHigh, Lx, yC + 18, half, sh, v.quality === 'high');
+    seg('qLow', T().qLow, Lx + half + 10, yC + 18, half, sh, v.quality === 'low');
+
+    text(T().musicOn, Lx, yC + 84, { size: 11, color: DIM, spacing: 1.2 });
+    seg('mOn', T().on, Lx, yC + 90, half, sh, A.music);
+    seg('mOff', T().off, Lx + half + 10, yC + 90, half, sh, !A.music);
+    volBars('mvol', Lx, yC + 144, colW, A.musicVol, A.music);
+
+    text(T().sfxOn, Rx, yC + 12, { size: 11, color: DIM, spacing: 1.2 });
+    seg('xOn', T().on, Rx, yC + 18, half, sh, A.sfx);
+    seg('xOff', T().off, Rx + half + 10, yC + 18, half, sh, !A.sfx);
+    volBars('xvol', Rx, yC + 72, colW, A.sfxVol, A.sfx);
+    button('optsClose', T().back, Rx, yC + 126, colW, 46, { size: 14 });
+    void panelH;
+  }
+
   function drawOpts(v) {
+    if (isWide(v)) { drawOptsWide(v); return; }
     const { w, h } = v;
     const col = column(w);
     const cw = Math.min(col.w - 24, 360);
@@ -1798,7 +1884,8 @@ export function createUI(platform) {
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
-      hits.push({ id: id + ':' + (i + 1), x: bx - 2, y: y - 10, w: bw + 4, h: 32 });
+      // 命中框 44 高：12 高的细条手指点不中；上缘贴着上一排按钮的下缘，不重叠
+      hits.push({ id: id + ':' + (i + 1), x: bx - 2, y: y - 6, w: bw + 4, h: 44 });
     }
   }
 
@@ -2178,9 +2265,226 @@ export function createUI(platform) {
 
   /* ---------------- 远征：夜卡 / 星象 / 结算 ----------------
      高度先算再画：小屏手机（~600h）也一定能整块放下 */
+  /* ---------------- 横屏卡片：两列（左=说明，右=选择与按钮） ---------------- */
+  function drawCardWide(v, c) {
+    const { w, h, safe } = v;
+    const cw = Math.min(w - safe.left - safe.right - 48, 720);
+    const px = (w - cw) / 2;
+    const pw = cw - 48;
+    const colGap = 22;
+    const colW = (pw - colGap) / 2;
+    const Lx = px;
+    const Rx = px + colW + colGap;
+    const Lc = Lx + colW / 2;
+    const Rc = Rx + colW / 2;
+    const top = safe.top + 8;
+    const bot = safe.bottom + 8;
+    const avail = h - top - bot;
+    const padT = 26;
+    const padB = 24;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(3,6,14,0.74)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+
+    const drawPanel = (panelH) => {
+      const py = top + Math.max(0, (avail - panelH) / 2);
+      ctx.save();
+      roundRect(px, py, cw, panelH, 22);
+      ctx.fillStyle = 'rgba(9,14,30,0.97)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(232,197,122,0.32)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = 'rgba(232,197,122,0.55)';
+      ctx.fillRect(w / 2 - 22, py + 12, 44, 1);
+      return py;
+    };
+
+    if (c.kind === 'brief') {
+      const briefL = wrap(c.brief || '', colW, 12, '400').slice(0, 4);
+      const ruleL = wrap(c.rule || '', colW - 4, 11.5, '600').slice(0, 3);
+      const leftH = 16 + 30 + briefL.length * 18 + (ruleL.length ? 8 + ruleL.length * 17 : 0);
+      const rightH2 = 44 + 12 + 3 * 16 + 16 + 48 + 10 + 44;
+      const panelH = Math.min(avail, Math.max(leftH, rightH2) + padT + padB);
+      const py = drawPanel(panelH);
+      let y = py + padT;
+
+      // 左列：是哪一夜、要干什么
+      text(nightLabel(v.night, T()), Lx, y + 12, { size: 10, color: GOLD, spacing: 2.2 });
+      text(c.name, Lx, y + 42, { size: 26, serif: true, weight: '600', color: CREAM });
+      y += 58;
+      briefL.forEach((ln, i) => text(ln, Lx, y + 14 + i * 18, { size: 12, color: 'rgba(244,232,205,0.78)' }));
+      y += briefL.length * 18 + 6;
+      ruleL.forEach((ln, i) => text(ln, Lx, y + 14 + i * 17, { size: 11.5, color: TEAL, weight: '600' }));
+
+      // 右列：三档难度（整块可点）+ 每档真参数 + 两个按钮
+      let ry = py + padT;
+      const labels = [T().d0, T().d1, T().d2];
+      const sw = (colW - 16) / 3;
+      labels.forEach((lb, i) => {
+        const on = i === c.difficulty;
+        const sx = Rx + i * (sw + 8);
+        ctx.save();
+        roundRect(sx, ry, sw, 44, 12);
+        ctx.fillStyle = on ? 'rgba(232,197,122,0.18)' : 'rgba(255,255,255,0.04)';
+        ctx.fill();
+        ctx.strokeStyle = on ? 'rgba(232,197,122,0.7)' : 'rgba(244,232,205,0.14)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+        text(lb, sx + sw / 2, ry + 22, {
+          size: 11, align: 'center', baseline: 'middle', color: on ? GOLD : DIM,
+        });
+        hits.push({ id: 'diff:' + i, x: sx, y: ry, w: sw, h: 44 });
+      });
+      ry += 44 + 12;
+      const rows = c.diffRows || [{ depth: 2, ms: 60 }, { depth: 3, ms: 140 }, { depth: 4, ms: 260 }];
+      rows.forEach((pr, i) => {
+        const on = (c.difficulty == null ? 1 : c.difficulty) === i;
+        const line = (T().diffLine || '')
+          .replace('{name}', T()['d' + i])
+          .replace('{d}', String(pr.depth))
+          .replace('{ms}', (pr.ms / 1000).toFixed(2))
+          .replace('{slip}', T()['slip' + i] || '');
+        text(line, Rc, ry + 8 + i * 16, {
+          size: 9.5, align: 'center', color: on ? GOLD : 'rgba(244,232,205,0.42)',
+          weight: on ? '600' : '400',
+        });
+      });
+      ry += 3 * 16 + 14;
+      button('cardOk', T().begin, Rx, ry, colW, 48, { primary: true, size: 15.5, serif: true });
+      ry += 48 + 10;
+      button('exitRun', T().exitRun, Rx, ry, colW, 44, { size: 13.5 });
+      return;
+    }
+
+    if (c.kind === 'clear') {
+      const boons = c.boons || [];
+      const noteL = wrap(T().rewardNote, colW, 9.5, '400').slice(0, 3);
+      const leftH = 52 + 44 + (c.mine > 0 ? 22 : 0) + noteL.length * 13 + 14 + 44;
+      const rightH2 = 22 + boons.length * 98 + Math.max(0, boons.length - 1) * 8;
+      const panelH = Math.min(avail, Math.max(leftH, rightH2, 44 + 60) + padT + padB);
+      const py = drawPanel(panelH);
+      let y = py + padT;
+
+      text(T().win, Lc, y + 36, { size: 36, align: 'center', serif: true, weight: '600', color: GOLD });
+      y += 52;
+      statRow(Lc, y, colW, (c.stat && c.stat.secs) || 0, (c.stat && c.stat.ply) || 0, (c.stat && c.stat.w) || 0, (c.stat && c.stat.b) || 0);
+      y += 44;
+      if (c.mine > 0) { text(T().moves + ' ' + c.mine, Lc, y + 12, { size: 11.5, align: 'center', color: DIM, spacing: 1.1 }); y += 22; }
+      noteL.forEach((ln, i) => text(ln, Lc, y + 10 + i * 13, { size: 9.5, align: 'center', color: 'rgba(244,232,205,0.45)' }));
+      y += noteL.length * 13 + 14;
+      button('nights', T().nightsTitle, Lx, y, colW, 44, { size: 13.5 });
+
+      let ry = py + padT;
+      text(T().boonPick, Rc, ry + 14, { size: 10, align: 'center', color: GOLD, spacing: 2.2 });
+      ry += 22;
+      boons.forEach((b, i) => {
+        const on = c.picked === i;
+        ctx.save();
+        roundRect(Rx, ry, colW, 98, 16);
+        ctx.fillStyle = on ? 'rgba(232,197,122,0.16)' : 'rgba(255,255,255,0.045)';
+        ctx.fill();
+        ctx.strokeStyle = on ? 'rgba(232,197,122,0.85)' : 'rgba(244,232,205,0.16)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+        text(b.icon, Rx + 24, ry + 46, { size: 20, align: 'center', baseline: 'middle', color: GOLD });
+        text(b.name, Rx + 46, ry + 32, { size: 13.5, serif: true, weight: '600', color: CREAM });
+        if (b.tag) {
+          const tw = measure(b.tag, 9, '600') + 14;
+          ctx.save();
+          roundRect(Rx + colW - tw - 12, ry + 20, tw, 18, 9);
+          ctx.fillStyle = 'rgba(232,197,122,0.14)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(232,197,122,0.45)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.restore();
+          text(b.tag, Rx + colW - tw / 2 - 12, ry + 29, { size: 9, align: 'center', color: GOLD, weight: '600' });
+        }
+        wrap(b.desc, colW - 62, 10, '400').slice(0, 2).forEach((ln, k) => {
+          text(ln, Rx + 46, ry + 50 + k * 14, { size: 10, color: 'rgba(244,232,205,0.66)' });
+        });
+        hits.push({ id: 'boon:' + i, x: Rx, y: ry, w: colW, h: 98 });
+        ry += 98 + 8;
+      });
+      return;
+    }
+
+    if (c.kind === 'lwin') {
+      const cw2 = Math.min(cw, 540);
+      const px2 = (w - cw2) / 2;
+      const bw = cw2 - 48;
+      const nBtn = c.next ? 3 : 2;
+      const panelH = Math.min(avail, 26 + 34 + 24 + 30 + 18 + 50 + 24);
+      const { py, panelH: pH } = sheetWide(v, cw2, panelH);
+      text('✦', w / 2, py + 36, { size: 26, align: 'center', color: GOLD });
+      text(T().lessonLearned, w / 2, py + 62, { size: 10, align: 'center', color: GOLD, spacing: 2.2 });
+      text(c.name, w / 2, py + 92, { size: 20, align: 'center', serif: true, weight: '600', color: CREAM });
+      const gap = 10;
+      const each = (bw - gap * (nBtn - 1)) / nBtn;
+      let bx = px2 + 24;
+      const by = py + pH - 50 - 18;
+      if (c.next) { button('lnext', T().lessonNext, bx, by, each, 50, { primary: true, size: 14, serif: true }); bx += each + gap; }
+      button('lretry', T().lessonRetry, bx, by, each, 50, { size: 13.5 }); bx += each + gap;
+      button('lback', T().lessonAll, bx, by, each, 50, { size: 13.5 });
+      return;
+    }
+
+    if (c.kind === 'fail') {
+      const whyL = wrap(c.why || '', colW, 13, '600').slice(0, 3);
+      const briefL = wrap(c.brief || '', colW, 11.5, '400').slice(0, 3);
+      const leftH = 52 + 44 + (c.why ? whyL.length * 19 + 8 : 0) + briefL.length * 17;
+      const rightH2 = 48 + 10 + 44 + 10 + 44;
+      const panelH = Math.min(avail, Math.max(leftH, rightH2) + padT + padB);
+      const py = drawPanel(panelH);
+      let y = py + padT;
+      text(T().lose, Lc, y + 36, { size: 34, align: 'center', serif: true, weight: '600', color: '#c9d2e6' });
+      y += 52;
+      statRow(Lc, y, colW, (c.stat && c.stat.secs) || 0, (c.stat && c.stat.ply) || 0, (c.stat && c.stat.w) || 0, (c.stat && c.stat.b) || 0);
+      y += 44;
+      whyL.forEach((ln, i) => text(ln, Lc, y + 14 + i * 19, { size: 13, align: 'center', color: '#f0c9a4', weight: '600', serif: true }));
+      if (whyL.length) y += whyL.length * 19 + 8;
+      briefL.forEach((ln, i) => text(ln, Lc, y + 12 + i * 17, { size: 11.5, align: 'center', color: 'rgba(244,232,205,0.78)' }));
+      let ry = py + padT;
+      button('retryNight', T().retry, Rx, ry, colW, 48, { primary: true, size: 15, serif: true });
+      ry += 48 + 10;
+      button('nights', T().nightsTitle, Rx, ry, colW, 44, { size: 13.5 });
+      ry += 44 + 10;
+      button('home2', T().home, Rx, ry, colW, 44, { size: 13.5 });
+      return;
+    }
+
+    // 远征通关（done）：左列成绩，右列按钮
+    const panelH = Math.min(avail, Math.max(26 + 34 + 44 + 22 + 40 + 20, 48 + 10 + 44 + 10 + 44) + padT + padB);
+    const py = drawPanel(panelH);
+    let y = py + padT;
+    text(T().runDone, Lc, y + 30, { size: 28, align: 'center', serif: true, weight: '600', color: GOLD });
+    y += 44;
+    statRow(Lc, y, colW, (c.stat && c.stat.secs) || 0, (c.stat && c.stat.ply) || 0, (c.stat && c.stat.w) || 0, (c.stat && c.stat.b) || 0);
+    y += 44;
+    text(T().clearedWord, Lc, y + 12, { size: 10, align: 'center', color: DIM, spacing: 1.2 });
+    text(c.cleared + ' / ' + c.total, Lc, y + 40, { size: 24, align: 'center', serif: true, weight: '600', color: CREAM });
+    const boons = c.boons || [];
+    boons.forEach((b, i) => {
+      text(b.icon, Lc - (boons.length - 1) * 18 + i * 36, y + 92, { size: 20, align: 'center', color: GOLD, alpha: 0.9 });
+    });
+    let ry = py + padT;
+    button('againRun', T().againRun, Rx, ry, colW, 48, { primary: true, size: 15, serif: true });
+    ry += 48 + 10;
+    button('nights', T().nightsTitle, Rx, ry, colW, 44, { size: 13.5 });
+    ry += 44 + 10;
+    button('home2', T().home, Rx, ry, colW, 44, { size: 13.5 });
+  }
+
   function drawCard(v) {
     const c = v.card;
     if (!c) return;
+    if (isWide(v)) { drawCardWide(v, c); return; }
     const { w, h } = v;
     const col = column(w);
     const cw = Math.min(col.w - 16, 380);
@@ -2337,7 +2641,9 @@ export function createUI(platform) {
             size: 9.5, align: 'center', color: on ? GOLD : 'rgba(244,232,205,0.42)',
             weight: on ? '600' : '400',
           });
-          hits.push({ id: 'diff:' + k, x: px, y: y0 + i * 16 - 7, w: pw, h: 15 });
+          // 这三行只是把每档参数写出来；选档的命中框是上面那排 chip（整块 44 高），
+          // 这里不再叠 15 高的窄命中框——太窄的命中框手指点不中
+          void k;
         });
       } else if (pt[0] === 'btn') {
         button(pt[2], pt[3], px, y0, pw, pt[4], {
@@ -2422,7 +2728,38 @@ export function createUI(platform) {
     return { py, panelH };
   }
 
+  /* 横屏结算卡：面板矮、按钮并排一行 */
+  function drawResultWide(v) {
+    const { w, h, safe } = v;
+    const cw = Math.min(w - safe.left - safe.right - 48, 600);
+    const px = (w - cw) / 2;
+    const wantH = 236;
+    const { py, panelH } = sheetWide(v, cw, wantH);
+    const title = v.result.win ? T().win : v.result.draw ? T().draw : T().lose;
+    text(title, w / 2, py + 62, {
+      size: 46, align: 'center', serif: true, weight: '600',
+      color: v.result.win ? GOLD : v.result.draw ? CREAM : '#c9d2e6',
+    });
+    const rr = v.result.reason;
+    const reason = v.result.giveUp ? T().resign
+      : rr === 'mate' ? T().mate
+        : rr === 'stale' ? T().stale
+          : rr === 'fifty' ? T().fifty
+            : rr === 'repetition' ? T().repetition
+              : rr === 'material' ? T().material
+                : rr === 'agreement' ? T().agreement
+                  : rr === 'resign' ? T().resign : '';
+    if (reason) text(reason, w / 2, py + 84, { size: 11, align: 'center', color: DIM, spacing: 1.6 });
+    statRow(w / 2, py + 98, cw - 80, v.result.elapsed || 0, v.ply || 0, v.result.w || 0, v.result.b || 0);
+    const bx = px + 24;
+    const bw = cw - 48;
+    const half = (bw - 10) / 2;
+    button('again', T().again, bx, py + panelH - 68, half, 50, { primary: true, size: 15.5, serif: true });
+    button('home', T().home, bx + half + 10, py + panelH - 68, half, 50, { size: 14 });
+  }
+
   function drawResult(v) {
+    if (isWide(v)) { drawResultWide(v); return; }
     const { w, h } = v;
     const col = column(w);
     const cw = Math.min(col.w - 24, 360);
@@ -2471,7 +2808,87 @@ export function createUI(platform) {
     button('home', T().home, bx, py + panelH - 72, bw, 44, { size: 14 });
   }
 
+  /* 横屏暂停菜单：两列（左：继续 / 难度 / 悔棋 / 回首页；右：认输·求和 / 重开 / 夜列表 / 玩法·教学） */
+  function drawMenuWide(v) {
+    const { w, h, safe } = v;
+    const cw = Math.min(w - safe.left - safe.right - 48, 680);
+    const px = (w - cw) / 2;
+    const pw = cw - 48;
+    const colGap = 22;
+    const colW = (pw - colGap) / 2;
+    const Lx = px + 24;
+    const Rx = px + 24 + colW + colGap;
+    const canDraw = !!v.canDraw;
+    const canResign = !v.lesson;
+    const canUndo = !!v.canUndoMenu;
+    const diffRow = v.inRun ? 0 : 1;
+
+    const leftH = 48 + (diffRow ? 10 + 44 + 16 : 0) + (canUndo ? 10 + 44 + 26 : 0) + 10 + 44;
+    const rightH = (canDraw ? 44 + 10 : canResign ? 44 + 10 : 0) + 44 + 10
+      + (v.inRun ? 44 + 10 : 0) + 44 + 10 + 44;
+    const panelH = Math.min(h - safe.top - safe.bottom - 16, 54 + Math.max(leftH, rightH) + 20);
+    const { py } = sheetWide(v, cw, panelH);
+    text(T().pause, w / 2, py + 40, { size: 19, align: 'center', serif: true, color: CREAM, weight: '600' });
+
+    let ly = py + 56;
+    button('resume', T().resume, Lx, ly, colW, 48, { primary: true, size: 15 });
+    ly += 58;
+    if (!v.inRun) {
+      const cur = v.aiDiff == null ? 0 : v.aiDiff;
+      const cw3 = (colW - 16) / 3;
+      [T().d0, T().d1, T().d2].forEach((lb, i) => {
+        const on = i === cur;
+        const cx = Lx + i * (cw3 + 8);
+        ctx.save();
+        roundRect(cx, ly, cw3, 34, 11);
+        ctx.fillStyle = on ? 'rgba(232,197,122,0.18)' : 'rgba(255,255,255,0.045)';
+        ctx.fill();
+        ctx.strokeStyle = on ? 'rgba(232,197,122,0.7)' : 'rgba(244,232,205,0.14)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+        text(lb, cx + cw3 / 2, ly + 17, {
+          size: 11, align: 'center', baseline: 'middle', color: on ? GOLD : DIM,
+        });
+        hits.push({ id: 'hdiff:' + i, x: cx, y: ly - 5, w: cw3, h: 44 });
+      });
+      text(T()['d' + cur + 'n'] || '', Lx + colW / 2, ly + 46, {
+        size: 9.5, align: 'center', color: 'rgba(244,232,205,0.5)',
+      });
+      ly += 74;
+    }
+    if (canUndo) {
+      button('undo', T().undoBtn, Lx, ly, colW, 44, { size: 13.5 });
+      ly += 46;
+      wrap(T().undoHint, colW - 8, 9, '400').slice(0, 2)
+        .forEach((ln, i) => text(ln, Lx + colW / 2, ly + 10 + i * 12, { size: 9, align: 'center', color: DIM }));
+      ly += 28;
+    }
+    button('home2', T().home, Lx, ly, colW, 44, { size: 14 });
+
+    let ry = py + 56;
+    if (canDraw) {
+      const hw = (colW - 10) / 2;
+      button('offerDraw', T().drawOffer, Rx, ry, hw, 44, { size: 12.5 });
+      button('resign', T().resignBtn, Rx + hw + 10, ry, hw, 44, { size: 12.5 });
+      ry += 54;
+    } else if (canResign) {
+      button('resign', T().resignBtn, Rx, ry, colW, 44, { size: 13 });
+      ry += 54;
+    }
+    button('restart', T().restart, Rx, ry, colW, 44, { size: 14 });
+    ry += 54;
+    if (v.inRun) {
+      button('nights', T().nightsTitle, Rx, ry, colW, 44, { size: 13.5 });
+      ry += 54;
+    }
+    const hw2 = (colW - 10) / 2;
+    button('how2', T().how, Rx, ry, hw2, 44, { size: 13 });
+    button('lessonMenu', T().lessonsBtn, Rx + hw2 + 10, ry, hw2, 44, { size: 13 });
+  }
+
   function drawMenu(v) {
+    if (isWide(v)) { drawMenuWide(v); return; }
     const { w, h } = v;
     const col = column(w);
     const cw = Math.min(col.w - 24, 360);
@@ -2575,7 +2992,72 @@ export function createUI(platform) {
   /* ---------------- 第一课：课程列表 ----------------
      十二个小棋盘，一屏放得下：3 列表格，学完的打勾，下一节会呼吸 */
   /* ---------------- 五个夜晚：列表 ---------------- */
+  /* 横屏夜晚列表：3 列 × 2 行，底栏取消，退出按钮挪到右上 */
+  function drawNightsWide(v) {
+    const { w, h, safe } = v;
+    const data = v.nights;
+    if (!data) return;
+    ctx.fillStyle = 'rgba(3,6,14,0.9)';
+    ctx.fillRect(0, 0, w, h);
+    const top = safe.top + 6;
+    const L = safe.left + 14;
+    const R = w - safe.right - 14;
+    const inner = R - L;
+
+    text('‹', L + 16, top + 24, { size: 28, color: CREAM, baseline: 'middle' });
+    hits.push({ id: 'nightsBack', x: L, y: top, w: 44, h: 44 });
+    text(T().nightsTitle, w / 2, top + 22, { size: 20, align: 'center', serif: true, weight: '600', color: CREAM });
+    text(T().nightsSub, w / 2, top + 40, { size: 10, align: 'center', color: DIM, alpha: 0.9 });
+    const exW = Math.min(170, Math.max(120, inner * 0.22));
+    button('exitRun', T().exitRun, R - exW, top, exW, 44, { size: 12 });
+
+    const cols = 3;
+    const rows = 2;
+    const gap = 10;
+    const y0 = top + 54;
+    const cw = (inner - gap * (cols - 1)) / cols;
+    const avail = h - y0 - safe.bottom - 10;
+    const ch = (avail - gap * (rows - 1)) / rows;
+
+    data.items.forEach((it, i) => {
+      const x = L + (i % cols) * (cw + gap);
+      const y = y0 + Math.floor(i / cols) * (ch + gap);
+      const locked = it.locked;
+      const cur = it.current && !locked;
+      ctx.save();
+      roundRect(x, y, cw, ch, 14);
+      ctx.fillStyle = cur ? 'rgba(232,197,122,0.12)' : 'rgba(9,14,30,0.88)';
+      ctx.fill();
+      ctx.strokeStyle = cur ? 'rgba(232,197,122,0.7)' : locked ? 'rgba(244,232,205,0.10)' : 'rgba(244,232,205,0.2)';
+      ctx.lineWidth = cur ? 1.5 : 1;
+      ctx.stroke();
+      ctx.clip();
+      text(String(i + 1).padStart(2, '0'), x + 12, y + 20, {
+        size: 8.5, color: locked ? 'rgba(232,197,122,0.4)' : GOLD, spacing: 1.2,
+      });
+      if (it.cleared) text('✓', x + cw - 14, y + 20, { size: 12, align: 'center', color: GOLD, weight: '700' });
+      text(ellip(it.name, cw - 46, 15, '600'), x + 34, y + 30, {
+        size: 15, serif: true, weight: '600', color: locked ? 'rgba(244,232,205,0.45)' : CREAM,
+      });
+      const goal = ellip(it.rule || '', cw - 46, 10.5, '500');
+      text(goal, x + 34, y + 52, { size: 10.5, color: locked ? 'rgba(244,232,205,0.35)' : TEAL });
+      const hint = v.nightsHint && v.nightsHint.i === i && platform.now() < (v.nightsHint.until || 0);
+      if (locked) {
+        text(ellip(T().nightLocked.replace('{n}', String(i)), cw - 26, 9, '400'), x + cw - 12, y + ch - 14, {
+          size: 9, align: 'right', color: hint ? '#f0a48c' : 'rgba(240,164,140,0.8)',
+          weight: hint ? '700' : '400',
+        });
+      } else {
+        const dl = wrap(it.detail, cw - 46, 9, '400')[0] || '';
+        text(ellip(dl, cw - 46, 9, '400'), x + 34, y + ch - 14, { size: 9, color: 'rgba(244,232,205,0.45)' });
+      }
+      ctx.restore();
+      hits.push({ id: 'night:' + i, x, y, w: cw, h: ch });
+    });
+  }
+
   function drawNights(v) {
+    if (isWide(v)) { drawNightsWide(v); return; }
     const { w, h, safe } = v;
     const col = column(w);
     const data = v.nights;
@@ -2645,7 +3127,80 @@ export function createUI(platform) {
     button('exitRun', T().exitRun, x0, h - safe.bottom - 40, cw, 40, { size: 12 });
   }
 
+  /* 横屏教学列表：6 列 × 2 行，安全区让开 */
+  function drawLessonsWide(v) {
+    const { w, h, safe } = v;
+    const data = v.lessons;
+    if (!data) return;
+    ctx.fillStyle = 'rgba(3,6,14,0.86)';
+    ctx.fillRect(0, 0, w, h);
+    const top = safe.top + 6;
+    const L = safe.left + 14;
+    const R = w - safe.right - 14;
+    const inner = R - L;
+
+    text('‹', L + 16, top + 24, { size: 28, color: CREAM, baseline: 'middle' });
+    hits.push({ id: 'lessonsBack', x: L, y: top, w: 44, h: 44 });
+    text(T().lessonsTitle, w / 2, top + 22, { size: 20, align: 'center', serif: true, weight: '600', color: CREAM });
+    text(T().lessonsSub, w / 2, top + 39, { size: 10, align: 'center', color: DIM, alpha: 0.9 });
+    text(T().lessonsProg.replace('{n}', data.done).replace('{m}', data.total),
+      R, top + 26, { size: 10, align: 'right', color: GOLD, spacing: 1.6, alpha: 0.9 });
+    ctx.save();
+    roundRect(L, top + 46, inner, 3, 1.5);
+    ctx.fillStyle = 'rgba(244,232,205,0.16)';
+    ctx.fill();
+    roundRect(L, top + 46, Math.max(3, inner * (data.done / Math.max(1, data.total))), 3, 1.5);
+    ctx.fillStyle = 'rgba(232,197,122,0.9)';
+    ctx.fill();
+    ctx.restore();
+
+    const cols = 6;
+    const gap = 8;
+    const y0 = top + 58;
+    const cw = (inner - gap * (cols - 1)) / cols;
+    const rows = Math.max(1, Math.ceil(data.items.length / cols));
+    const avail = h - y0 - safe.bottom - 10;
+    const ch = (avail - gap * (rows - 1)) / rows;
+
+    data.items.forEach((it, i) => {
+      const x = L + (i % cols) * (cw + gap);
+      const y = y0 + Math.floor(i / cols) * (ch + gap);
+      const fresh = it.fresh && !it.done;
+      const breathe = fresh ? 0.5 + Math.sin((v.t || 0) * 2.4) * 0.5 : 0;
+      ctx.save();
+      roundRect(x, y, cw, ch, 14);
+      ctx.fillStyle = it.done ? 'rgba(232,197,122,0.10)' : 'rgba(9,14,30,0.88)';
+      ctx.fill();
+      ctx.strokeStyle = fresh
+        ? 'rgba(232,197,122,' + (0.5 + breathe * 0.45) + ')'
+        : it.done ? 'rgba(232,197,122,0.5)' : 'rgba(244,232,205,0.14)';
+      ctx.lineWidth = fresh ? 1.6 : 1;
+      ctx.stroke();
+      ctx.restore();
+      text(String(i + 1).padStart(2, '0'), x + 10, y + 17, {
+        size: 8.5, color: GOLD, spacing: 1.2, alpha: it.done ? 0.55 : 0.85,
+      });
+      text(glyph(it.type), x + cw / 2, y + ch * 0.40, {
+        size: Math.min(30, cw * 0.38), align: 'center', baseline: 'middle',
+        color: it.done ? GOLD : CREAM, alpha: it.done ? 0.95 : 0.9,
+      });
+      const nameLines = wrap(it.title, cw - 12, 10.5, '600').slice(0, 1);
+      text(nameLines[0], x + cw / 2, y + ch - 32, {
+        size: 11, align: 'center', color: CREAM, weight: '600',
+      });
+      const subLines = wrap(it.sub, cw - 14, 8.5, '400').slice(0, 2);
+      subLines.forEach((ln, k) => {
+        text(ln, x + cw / 2, y + ch - 18 + k * 10.5, {
+          size: 8.5, align: 'center', color: 'rgba(244,232,205,0.55)',
+        });
+      });
+      if (it.done) text('✓', x + cw - 13, y + 18, { size: 12, align: 'center', color: GOLD, weight: '700' });
+      hits.push({ id: 'lesson:' + i, x, y, w: cw, h: ch });
+    });
+  }
+
   function drawLessons(v) {
+    if (isWide(v)) { drawLessonsWide(v); return; }
     const { w, h, safe } = v;
     const col = column(w);
     const data = v.lessons;
@@ -2843,6 +3398,36 @@ export function createUI(platform) {
         fn(v);
       }
       hits.splice(0, topStart);
+    }
+
+    /* 触控目标下限：命中框小于 44 的（顶栏 30、难度 chip 32、音量条、mute 32×40…）
+       以视觉中心为轴撑到 44，画面一个像素不动，只是可点区域变大。
+       撑完夹回屏内（且不压进安全区），免得把目标伸到刘海或屏幕外。 */
+    const safe = v.safe || { top: 0, bottom: 0, left: 0, right: 0 };
+    for (const b of hits) {
+      if (b.h < 44) {
+        const c = b.y + b.h / 2;
+        b.h = 44;
+        b.y = Math.max(safe.top, Math.min(h - safe.bottom - 44, c - 22));
+      }
+      if (b.w < 44) {
+        const c = b.x + b.w / 2;
+        b.w = 44;
+        b.x = Math.max(safe.left, Math.min(w - safe.right - 44, c - 22));
+      }
+    }
+
+    /* 首屏加载指示：天空贴图还在路上时，底部三个呼吸的点（不依赖语言）。
+       贴图一到（view.loading 变 false）就消失。 */
+    if (v.loading && v.screen === 'home' && !v.fade) {
+      const tt = (v.t || 0) * 3.2;
+      for (let i = 0; i < 3; i++) {
+        const a = 0.5 + 0.5 * Math.sin(tt - i * 0.7);
+        ctx.beginPath();
+        ctx.arc(w / 2 - 14 + i * 14, h - safe.bottom - 18, 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(232,197,122,' + (0.25 + 0.65 * a).toFixed(3) + ')';
+        ctx.fill();
+      }
     }
 
     // 场景切换的遮罩（压暗 → 换场 → 亮回来），永远画在最上面

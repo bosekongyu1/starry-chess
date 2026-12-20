@@ -2054,6 +2054,8 @@ export function start(platform) {
     if (view.screen === 'game' && !view.result) {
       view.status = phase === 'black' ? 'black' : 'white';
     }
+    // 首屏加载指示：天空贴图到位前为 true（ui 在首页底部画三个呼吸的点）
+    view.loading = !scene.painted;
     ui.draw(view);
   }
 

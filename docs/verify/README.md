@@ -11,6 +11,7 @@
 | `flows.jsonl` | `tools/verify-flows.cjs` 逐段跑出来的 22 条断言（结束路径、镜头与自由环绕、存档、连吃、悔棋） |
 | `closeout.jsonl` | `tools/verify-closeout.cjs` 收尾六项 18 条断言（语言、摘星、求和、悔棋入口、夜 4 目标） |
 | `pages.jsonl` | `tools/verify-pages.cjs` 线上 GitHub Pages 11 条（版本号与夜 4 目标一致、八条音频可取且能解码、演示片 Range、启动与开局） |
+| `verify-1220.jsonl` | `tools/verify-1220.cjs` 横屏 5 屏（含夜卡 / 结算 / 暂停 / 设置）在 844×390 与 812×375 越界 0、三尺寸触控目标 ≥ 44、首屏不请求 `night.mp3`、加载指示随贴图到位消失 |
 | `report.json` | 最近一次全量走查的汇总（通过数 / 环境 / 版本） |
 
 复跑：
@@ -18,6 +19,7 @@
 ```bash
 node tools/verify-flows.cjs all      # 主流程，按段落分进程
 node tools/verify-closeout.cjs       # 收尾六项
+node tools/verify-1220.cjs           # 横屏 + 触控 + BGM 延后
 node tools/verify-pages.cjs          # 线上 Pages（推送后跑，默认线上地址）
 ```
 
@@ -48,6 +50,13 @@ node tools/verify-pages.cjs          # 线上 Pages（推送后跑，默认线�
 | 安全区：模拟刘海 59 / 底部横条 34，标题与按钮让开灵动岛与横条 | `52-home-safearea-390x844.png` |
 | 宽屏（1600×900）天空取景越界：修复前最右一列像素被 ClampToEdge 拉成横条 | `53-sky-wide-before.png` |
 | 同一瞬间、同一镜头，`fit()` 把取景窗夹回画内后右缘恢复笔触 | `54-sky-wide-after.png` |
+| 横屏夜·五夜列表：3×2 卡，返回 / 退出 44 px，无溢出 | `55-nights-844x390.png` |
+| 横屏十二课：6×2 卡，进度条右对齐 | `56-lessons-844x390.png` |
+| 横屏夜卡：左说明、右难度档与开战按钮 | `57-brief-844x390.png` |
+| 横屏暂停菜单：两列按钮，难度档就地切换 | `58-menu-844x390.png` |
+| 横屏结算：数据三格与再战 / 回首页并排 | `59-result-844x390.png` |
+| 横屏设置：左画面 / 音乐、右音效 / 关闭 | `60-opts-844x390.png` |
+| 首屏加载指示：天空贴图未到位时首页底部三颗呼吸金点（贴图拖慢 5 s 截取） | `61-loading-dots-390x844.png` |
 
 ## 动态项（走子动画 / 吃子 / 连吃 / 将军 / 转场）
 
