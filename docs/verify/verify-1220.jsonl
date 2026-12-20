@@ -7,3 +7,12 @@
 {"id":"首屏 resource timing 无 night.mp3","pass":true,"note":"首屏资源（不含 html 文档）合计 1692 KB；前五：three.module.min.js 655, sky-starry-1536.jpg 528, ui.js 154, app.js 81, scene3d.js 49","at":"2026-12-20T12:19:36.505Z"}
 {"id":"首次手势之后才下 night.mp3","pass":true,"note":"tap 后 night.mp3 请求次数 2","at":"2026-12-20T12:19:43.834Z"}
 {"id":"首屏加载指示随贴图到位消失","pass":true,"note":"贴图拖慢 5 s 时 loading 起始 true → 结束 false；示例见 61-loading-dots-390x844.png","at":"2026-12-20T12:19:51.562Z"}
+{"id":"横屏 844×390 八屏 hits 越界 0","pass":true,"note":"八个状态全部 0 越界（home/opts/lessons/nights/brief/menu/freemenu/result）","at":"2026-12-20T13:52:58.693Z"}
+{"id":"横屏 844×390 触控目标全部 ≥44","pass":true,"note":"最小命中框 44px","at":"2026-12-20T13:52:58.742Z"}
+{"id":"横屏 812×375 八屏 hits 越界 0","pass":true,"note":"八个状态全部 0 越界（home/opts/lessons/nights/brief/menu/freemenu/result）","at":"2026-12-20T13:53:20.287Z"}
+{"id":"横屏 812×375 触控目标全部 ≥44","pass":true,"note":"最小命中框 44px","at":"2026-12-20T13:53:20.287Z"}
+{"id":"竖屏 390×844 九屏 hits <44 为 0","pass":true,"note":"九屏（home/opts/lessons/nights/brief/game/menu/freemenu/result）最小命中框 44px","at":"2026-12-20T13:53:43.399Z"}
+{"id":"竖屏 390×844 九屏 hits 越界 0","pass":true,"note":"全部 0 越界","at":"2026-12-20T13:53:43.399Z"}
+{"id":"首屏 resource timing 无 night.mp3","pass":true,"note":"首屏资源（不含 html 文档）合计 1711 KB；前五：three.module.min.js 655, sky-starry-1536.jpg 528, ui.js 157, app.js 90, scene3d.js 51","at":"2026-12-20T13:53:53.091Z"}
+{"id":"首次手势之后才下 night.mp3","pass":true,"note":"tap 后 night.mp3 请求次数 2","at":"2026-12-20T13:53:58.912Z"}
+{"id":"首屏加载指示随贴图到位消失","pass":true,"note":"贴图拖慢 5 s 时 loading 起始 true → 结束 false；示例见 61-loading-dots-390x844.png","at":"2026-12-20T13:54:05.599Z"}

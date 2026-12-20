@@ -641,18 +641,18 @@ const ORDER = ['en', 'zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de', 'pt', 'ru'];
 
 /* 设置面板用到的少量词条，单独补齐，避免改动上面的大字典 */
 const EXTRA = {
-  en: { opts: 'SETTINGS', quality: 'Quality', qHigh: 'High', qLow: 'Low', sound: 'Sound', on: 'On', off: 'Off' },
-  zh: { opts: '设置', quality: '画质', qHigh: '高', qLow: '低', sound: '音效', on: '开', off: '关' },
-  'zh-TW': { opts: '設定', quality: '畫質', qHigh: '高', qLow: '低', sound: '音效', on: '開', off: '關' },
-  ja: { opts: '設定', quality: '画質', qHigh: '高', qLow: '低', sound: 'サウンド', on: 'オン', off: 'オフ' },
-  ko: { opts: '설정', quality: '화질', qHigh: '높음', qLow: '낮음', sound: '소리', on: '켬', off: '끔' },
-  es: { opts: 'AJUSTES', quality: 'Calidad', qHigh: 'Alta', qLow: 'Baja', sound: 'Sonido', on: 'Sí', off: 'No' },
-  fr: { opts: 'RÉGLAGES', quality: 'Qualité', qHigh: 'Haute', qLow: 'Basse', sound: 'Son', on: 'Oui', off: 'Non' },
-  de: { opts: 'EINSTELLUNGEN', quality: 'Qualität', qHigh: 'Hoch', qLow: 'Niedrig', sound: 'Ton', on: 'An', off: 'Aus' },
-  pt: { opts: 'AJUSTES', quality: 'Qualidade', qHigh: 'Alta', qLow: 'Baixa', sound: 'Som', on: 'Ligado', off: 'Desligado' },
-  ru: { opts: 'НАСТРОЙКИ', quality: 'Качество', qHigh: 'Высокое', qLow: 'Низкое', sound: 'Звук', on: 'Вкл', off: 'Выкл' },
+  en: { opts: 'SETTINGS', quality: 'Quality', qHigh: 'High', qLow: 'Low', sound: 'Sound', on: 'On', off: 'Off', ctxLost: 'Graphics paused — restoring the night…' },
+  zh: { opts: '设置', quality: '画质', qHigh: '高', qLow: '低', sound: '音效', on: '开', off: '关', ctxLost: '画面暂时中断，正在恢复星空…' },
+  'zh-TW': { opts: '設定', quality: '畫質', qHigh: '高', qLow: '低', sound: '音效', on: '開', off: '關', ctxLost: '畫面暫時中斷，正在恢復星空…' },
+  ja: { opts: '設定', quality: '画質', qHigh: '高', qLow: '低', sound: 'サウンド', on: 'オン', off: 'オフ', ctxLost: '描画が一時停止しました — 夜空を復元中…' },
+  ko: { opts: '설정', quality: '화질', qHigh: '높음', qLow: '낮음', sound: '소리', on: '켬', off: '끔', ctxLost: '화면이 잠시 멈췄습니다 — 밤하늘을 복구하는 중…' },
+  es: { opts: 'AJUSTES', quality: 'Calidad', qHigh: 'Alta', qLow: 'Baja', sound: 'Sonido', on: 'Sí', off: 'No', ctxLost: 'Gráficos en pausa — restaurando la noche…' },
+  fr: { opts: 'RÉGLAGES', quality: 'Qualité', qHigh: 'Haute', qLow: 'Basse', sound: 'Son', on: 'Oui', off: 'Non', ctxLost: 'Affichage en pause — on restaure la nuit…' },
+  de: { opts: 'EINSTELLUNGEN', quality: 'Qualität', qHigh: 'Hoch', qLow: 'Niedrig', sound: 'Ton', on: 'An', off: 'Aus', ctxLost: 'Grafik pausiert — die Nacht wird wiederhergestellt…' },
+  pt: { opts: 'AJUSTES', quality: 'Qualidade', qHigh: 'Alta', qLow: 'Baixa', sound: 'Som', on: 'Ligado', off: 'Desligado', ctxLost: 'Gráficos em pausa — restaurando a noite…' },
+  ru: { opts: 'НАСТРОЙКИ', quality: 'Качество', qHigh: 'Высокое', qLow: 'Низкое', sound: 'Звук', on: 'Вкл', off: 'Выкл', ctxLost: 'Графика на паузе — восстанавливаем ночь…' },
 };
-for (const id of Object.keys(EXTRA)) Object.assign(L[id], EXTRA[id]);
+
 
 /* 三处新手反馈用到的词条：常驻提示行、危险提示、入夜三页说明。
    单独补齐，避免再去动上面那本大字典。 */
@@ -838,7 +838,7 @@ const EXTRA2 = {
     tut3b: 'Верхняя строка — цель и условие поражения. Две звезды приносят победу; если чёрные соберут две раньше, ночь закончится.',
   },
 };
-for (const id of Object.keys(EXTRA2)) Object.assign(L[id], EXTRA2[id]);
+
 
 /* 玩法页第 4 条：把「抢时」写进去，这是玩家最容易卡住的地方 */
 const RULE4 = {
@@ -948,7 +948,7 @@ const EXTRA3 = {
     lessonWhy: 'В этом уроке нужно {a} → {b}', lessonDead: 'Эта фигура сейчас не может ходить',
   },
 };
-for (const id of Object.keys(EXTRA3)) Object.assign(L[id], EXTRA3[id]);
+
 
 /* 第四批词条：结算账目、求和/认输、连吃、教程提示、和棋原因 */
 const EXTRA4 = {
@@ -1063,7 +1063,7 @@ const EXTRA4 = {
     noDraw: 'В походе ничьих нет — только цель',
   },
 };
-for (const id of Object.keys(EXTRA4)) Object.assign(L[id], EXTRA4[id]);
+
 
 /* 第五批词条：将军横幅、音乐/音效分路开关 */
 const EXTRA5 = {
@@ -1128,7 +1128,7 @@ const EXTRA5 = {
     vol: 'Громкость',
   },
 };
-for (const id of Object.keys(EXTRA5)) Object.assign(L[id], EXTRA5[id]);
+
 
 /* 第六批词条：夜晚列表、每夜胜负条件、星象卡备注 */
 const EXTRA6 = {
@@ -1283,7 +1283,7 @@ const EXTRA6 = {
     lessonHud: 'Урок {a} / {b}',
   },
 };
-for (const id of Object.keys(EXTRA6)) Object.assign(L[id], EXTRA6[id]);
+
 
 /* 第七批词条：顶栏图标的文字标注（回正 / 悔棋）、暂停菜单里的悔棋、
    以及「悔棋回滚到哪」这一句说明 */
@@ -1329,10 +1329,38 @@ const EXTRA7 = {
     camResetBtn: 'Центр', menuBtn: 'Меню',
   },
 };
-for (const id of Object.keys(EXTRA7)) Object.assign(L[id], EXTRA7[id]);
 
 
 
+
+/* 八张词条补丁表（大字典 L + 7 张 EXTRA）统一在这里合一次：
+   后写的覆盖先写的（与原来逐表 Object.assign 的顺序一致），
+   同时把跨表重复的键记下来 —— 同一个键在两处各写一份，改一处就会漏一处。 */
+const EXTRA_TABLES = [EXTRA, EXTRA2, EXTRA3, EXTRA4, EXTRA5, EXTRA6, EXTRA7];
+export const I18N_DUPLICATE_KEYS = [];
+for (const tbl of EXTRA_TABLES) {
+  for (const id of Object.keys(tbl)) {
+    const dst = L[id];
+    if (!dst) continue;
+    for (const k of Object.keys(tbl[id])) {
+      if (Object.prototype.hasOwnProperty.call(dst, k)) I18N_DUPLICATE_KEYS.push(id + '.' + k);
+      dst[k] = tbl[id][k];
+    }
+  }
+}
+
+
+
+/* 词条体检：跨表重复键 + 各语言相对英文缺的键（供 tools/test-i18n.mjs 用） */
+export function i18nReport() {
+  const missing = [];
+  const en = Object.keys(L.en);
+  for (const id of ORDER) {
+    if (id === 'en') continue;
+    for (const k of en) if (!Object.prototype.hasOwnProperty.call(L[id], k)) missing.push(id + '.' + k);
+  }
+  return { dupes: I18N_DUPLICATE_KEYS.slice(), missing };
+}
 
 export function normalizeLocale(raw) {
   const v = String(raw || '').toLowerCase().replace('_', '-');
@@ -1832,6 +1860,7 @@ export function createUI(platform) {
     seg('xOn', T().on, Rx, yC + 18, half, sh, A.sfx);
     seg('xOff', T().off, Rx + half + 10, yC + 18, half, sh, !A.sfx);
     volBars('xvol', Rx, yC + 72, colW, A.sfxVol, A.sfx);
+    if (v.version) text('v' + v.version, Lx, py + panelH - 14, { size: 9.5, color: DIM, alpha: 0.62, spacing: 0.6 });
     button('optsClose', T().back, Rx, yC + 126, colW, 46, { size: 14 });
     void panelH;
   }
@@ -1865,6 +1894,7 @@ export function createUI(platform) {
     seg('xOff', T().off, bx + half + 10, py + 310, half, sh, !A.sfx);
     volBars('xvol', bx, py + 362, bw, A.sfxVol, A.sfx);
 
+    if (v.version) text('v' + v.version, bx, py + panelH - 78, { size: 9.5, color: DIM, alpha: 0.62, spacing: 0.6 });
     button('optsClose', T().back, bx, py + panelH - 66, bw, 46, { size: 14 });
   }
 
@@ -3417,7 +3447,45 @@ export function createUI(platform) {
       }
     }
 
-    /* 首屏加载指示：天空贴图还在路上时，底部三个呼吸的点（不依赖语言）。
+    /* 键盘焦点：Tab 选中的命中框套一圈金边（画在框外 3px，不盖住原按钮） */
+    if (v.kbFocus) {
+      const b = hits.find((x) => x.id === v.kbFocus);
+      if (b) {
+        ctx.save();
+        roundRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6, 10);
+        ctx.strokeStyle = 'rgba(232,197,122,0.95)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(232,197,122,0.22)';
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    /* 键盘棋盘光标：四角括号 + 极淡填充，和发光的手势点击区分开 */
+    if (v.kbSqAt && v.screen === 'game' && !v.fade) {
+      const [sx, sy, sr] = v.kbSqAt;
+      const r = Math.max(14, Math.min(sr || 22, 46));
+      const k = r * 0.46;
+      ctx.save();
+      roundRect(sx - r, sy - r, r * 2, r * 2, 4);
+      ctx.fillStyle = 'rgba(232,197,122,0.10)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(232,197,122,0.95)';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'square';
+      for (const [ax, ay] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        ctx.beginPath();
+        ctx.moveTo(sx + ax * r, sy + ay * r - ay * k);
+        ctx.lineTo(sx + ax * r, sy + ay * r);
+        ctx.lineTo(sx + ax * r - ax * k, sy + ay * r);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /* 首屏加载指示
        贴图一到（view.loading 变 false）就消失。 */
     if (v.loading && v.screen === 'home' && !v.fade) {
       const tt = (v.t || 0) * 3.2;
@@ -3428,6 +3496,22 @@ export function createUI(platform) {
         ctx.fillStyle = 'rgba(232,197,122,' + (0.25 + 0.65 * a).toFixed(3) + ')';
         ctx.fill();
       }
+    }
+
+    /* 显卡上下文丢了：顶部压一条提示，恢复后自己消失 */
+    if (v.ctxLost) {
+      ctx.save();
+      const bh = 40;
+      const by = safe.top + 10;
+      const bw = Math.min(w - safe.left - safe.right - 32, 320);
+      roundRect((w - bw) / 2, by, bw, bh, 12);
+      ctx.fillStyle = 'rgba(9,14,30,0.92)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(232,197,122,0.7)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+      text(T().ctxLost, w / 2, by + bh / 2 + 1, { size: 12, align: 'center', baseline: 'middle', color: CREAM });
     }
 
     // 场景切换的遮罩（压暗 → 换场 → 亮回来），永远画在最上面

@@ -283,11 +283,14 @@ function search(st, depth, alpha, beta, root, dl) {
 }
 
 /* ---------- 对外 ---------- */
+/* 每步思考预算硬顶 200 ms：以前最高档给到 420 ms，手机上就是「对面卡了半天」。
+   超过这个数的部分不再靠加时，而是靠搜索深度 / 节点上限决定强弱。 */
+export const AI_MAX_MS = 200;
 const PROFILES = {
   1: { depth: 2, ms: 90, noise: 0.38, limit: 12000 },
   2: { depth: 3, ms: 150, noise: 0.12, limit: 22000 },
-  3: { depth: 4, ms: 260, noise: 0.03, limit: 46000 },
-  4: { depth: 5, ms: 420, noise: 0, limit: 80000 },
+  3: { depth: 4, ms: 200, noise: 0.03, limit: 46000 },
+  4: { depth: 5, ms: 200, noise: 0, limit: 80000 },
 };
 
 export function chooseAction(state, color, readyPieces, profile) {
@@ -299,7 +302,7 @@ export function chooseAction(state, color, readyPieces, profile) {
   for (const { piece, moves } of usable) for (const m of moves) cands.push({ piece, m });
   if (cands.length === 1) return cands[0];
 
-  const dl = { deadline: Date.now() + (cfg.ms || 150), limit: cfg.limit || 20000, nodes: 0, q: 2 };
+  const dl = { deadline: Date.now() + Math.min(AI_MAX_MS, cfg.ms || 150), limit: cfg.limit || 20000, nodes: 0, q: 2 };
   const scored = [];
   for (const c of cands) {
     const nx = cloneState(state);
@@ -344,7 +347,7 @@ export function profileFor(level, difficulty) {
     // 平静：想得浅、出手快、经常在几个「还行」的走法里随手挑一个
     return {
       depth: Math.max(2, base.depth - 1),
-      ms: Math.max(40, Math.round(base.ms * 0.55)),
+      ms: Math.min(AI_MAX_MS, Math.max(40, Math.round(base.ms * 0.55))),
       noise: Math.min(0.55, base.noise + 0.3),
       limit: base.limit,
       tier: 0,
@@ -354,7 +357,7 @@ export function profileFor(level, difficulty) {
     // 月蚀：多想一层、给足时间、绝不随机放水
     return {
       depth: Math.min(5, base.depth + 1),
-      ms: Math.round(base.ms * 1.8),
+      ms: Math.min(AI_MAX_MS, Math.round(base.ms * 1.8)),
       noise: 0,
       limit: Math.round(base.limit * 1.8),
       tier: 2,

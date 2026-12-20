@@ -5,6 +5,7 @@ export function createPlatform() {
   const glCanvas = document.createElement('canvas');       // 3D 画布（铺在底层）
   const mainCanvas = document.getElementById('stage');     // 2D 界面画布（叠在上层）
   glCanvas.id = 'gl';
+  glCanvas.setAttribute('aria-hidden', 'true');   // 装饰性 3D 层：读屏只看上面那层界面
   document.body.insertBefore(glCanvas, mainCanvas);
   const ctx = mainCanvas.getContext('2d');
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -24,8 +25,24 @@ export function createPlatform() {
   }
   readSafe();
 
+  /* 系统级「减少动态效果」：第一次读设置，运行中切换也跟着变（prefers-reduced-motion） */
+  const rmQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const motion = { reduced: !!(rmQuery && rmQuery.matches) };
+  if (rmQuery && rmQuery.addEventListener) rmQuery.addEventListener('change', (e) => { motion.reduced = !!e.matches; });
+
   const listeners = [];
   const resizeFns = [];
+  const keyFns = [];
+  /* 键盘只把按键原样转给上层，怎么用在 app.js 里定；返回 true 表示这一下已被接管 */
+  function onKey(fn) { keyFns.push(fn); }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = e.target;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+      for (const f of keyFns) { if (f(e.key, e) === true) { e.preventDefault(); break; } }
+    });
+  }
   function onInput(fn) { listeners.push(fn); }
   function onResize(fn) { resizeFns.push(fn); }
   function emit(type, x, y, n) { for (const f of listeners) f(type, x, y, n); }
@@ -246,6 +263,8 @@ export function createPlatform() {
     height: window.innerHeight,
     onInput,
     onResize,
+    onKey,
+    get reducedMotion() { return motion.reduced; },
     setSize(w, h) {
       this.width = w; this.height = h;
       const bw = Math.round(w * dpr);

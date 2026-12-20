@@ -1,6 +1,6 @@
 {
   "name": "starry-chess",
-  "version": "1.5.5",
+  "version": "1.5.6",
   "private": true,
   "type": "module",
   "description": "An action-order chess variant in a Van Gogh night sky.",

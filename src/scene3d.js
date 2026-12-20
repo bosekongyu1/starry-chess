@@ -269,6 +269,21 @@ export function createBoardScene(canvas, opts = {}) {
     alpha: false,
     powerPreference: 'high-performance',
   });
+  /* 显卡上下文丢失（切后台被回收 / 驱动重置）：先 preventDefault 才有机会恢复；
+     恢复后 three 自己重建资源，这里只把状态告诉上层（上层显示一行提示）。 */
+  let ctxLost = false;
+  renderer.domElement.addEventListener('webglcontextlost', (ev) => {
+    ev.preventDefault();
+    ctxLost = true;
+    if (opts.onContextLost) opts.onContextLost();
+  }, false);
+  function onContextRestored() {
+    ctxLost = false;
+    if (opts.onContextRestored) opts.onContextRestored();
+  }
+  renderer.domElement.addEventListener('webglcontextrestored', onContextRestored, false);
+  /* 减少动态效果：天空 / 星点 / 各种呼吸环都停下来，只留静态色块与形状 */
+  let reduced = false;
   renderer.setClearColor(0x05070f, 1);
   renderer.autoClear = false;   // 背景层与 3D 分两趟画，自己 clear
   renderer.shadowMap.enabled = opts.shadows !== false && quality === 'high';
@@ -769,13 +784,21 @@ export function createBoardScene(canvas, opts = {}) {
     color: 0x8ef0d8, transparent: true, opacity: 0.42, side: THREE.DoubleSide,
     depthWrite: false, blending: THREE.AdditiveBlending,
   });
-  const readyGeo = new THREE.RingGeometry(0.46, 0.58, 40);
+  /* 三段断续环，而不是整圆：选中 / 将军 / 提示都是整圆，就绪这一种只看形状也认得出，
+     不必依赖青绿这个颜色（色弱 / 灰度下同样能分）。 */
   for (let i = 0; i < 8; i++) {
-    const m = new THREE.Mesh(readyGeo, readyMat);
-    m.rotation.x = -Math.PI / 2;
-    m.visible = false;
-    scene.add(m);
-    readyRings.push(m);
+    const g = new THREE.Group();
+    for (let k = 0; k < 3; k++) {
+      const arc = new THREE.Mesh(
+        new THREE.RingGeometry(0.46, 0.58, 8, 1, k * (Math.PI * 2 / 3) + 0.26, (Math.PI * 2 / 3) - 0.52),
+        readyMat,
+      );
+      arc.rotation.x = -Math.PI / 2;
+      g.add(arc);
+    }
+    g.visible = false;
+    scene.add(g);
+    readyRings.push(g);
   }
 
   // 上一步标记
@@ -933,6 +956,7 @@ export function createBoardScene(canvas, opts = {}) {
       if (Array.isArray(m)) m.forEach((x) => { x.needsUpdate = true; });
       else m.needsUpdate = true;
     });
+    if (skyBg.setScale) skyBg.setScale(quality === 'low' ? 0.7 : 1);
     if (lastW) setSize(lastW, lastH, lastDpr);
   }
 
@@ -1131,6 +1155,7 @@ export function createBoardScene(canvas, opts = {}) {
   function update(dt, state) {
     t += dt;
     skyT += dt * skyMul;
+    const ta = reduced ? 0 : t;   // 环境类呼吸（天空流动 / 星点 / 光环脉动）用 ta；功能动画仍走 dt
     // 倒下的棋子：向一侧倾倒 + 缩到看不见
     for (let i = dying.length - 1; i >= 0; i--) {
       const n = dying[i];
@@ -1148,9 +1173,9 @@ export function createBoardScene(canvas, opts = {}) {
     }
     if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
     applyCamera(dt);
-    starMat.uniforms.uTime.value = t;
-    skyBg.update(skyT, quality);
-    moonGlow.material.opacity = 0.5 + Math.sin(t * 0.7) * 0.06;
+    starMat.uniforms.uTime.value = ta;
+    skyBg.update(reduced ? 0 : skyT, quality);
+    moonGlow.material.opacity = 0.5 + Math.sin(ta * 0.7) * 0.06;
 
     // 棋子位移：抓起 → 抛物线飞出 → 落下；选中悬浮是叠加量
     for (const [id, n] of nodes) {
@@ -1220,24 +1245,24 @@ export function createBoardScene(canvas, opts = {}) {
         lanternRing.position.copy(n.group.position).setY(0.035);
         lanternRing.material.opacity = 0.55 + Math.sin(t * 2.2) * 0.22;
         lanternLight.position.copy(n.group.position).setY(0.9);
-        lanternLight.intensity = 2.2 + Math.sin(t * 2.2) * 0.5;
+        lanternLight.intensity = 2.2 + Math.sin(ta * 2.2) * 0.5;
       } else {
         lanternRing.visible = false;
         lanternLight.intensity = 0;
       }
     }
-    hlMatCap.opacity = 0.6 + Math.sin(t * 3.4) * 0.16;
+    hlMatCap.opacity = 0.6 + Math.sin(ta * 3.4) * 0.16;
     if (selRing.visible) {
-      selRing.material.opacity = 0.5 + Math.sin(t * 3) * 0.22;
-      selRing.rotation.z += dt * 0.6;
+      selRing.material.opacity = 0.5 + Math.sin(ta * 3) * 0.22;
+      if (!reduced) selRing.rotation.z += dt * 0.6;
     }
     if (checkRing.visible) {
-      checkRing.material.opacity = 0.5 + Math.sin(t * 4.2) * 0.3;
-      checkRing.scale.setScalar(1 + Math.sin(t * 4.2) * 0.05);
+      checkRing.material.opacity = 0.5 + Math.sin(ta * 4.2) * 0.3;
+      checkRing.scale.setScalar(1 + Math.sin(ta * 4.2) * 0.05);
     }
 
     // 就绪光环跟随棋子
-    readyMat.opacity = 0.34 + Math.sin(t * 3.1) * 0.14;
+    readyMat.opacity = 0.34 + Math.sin(ta * 3.1) * 0.14;
     let ri = 0;
     if (state && state.readyIds && state.readyIds.size) {
       for (const id of state.readyIds) {
@@ -1247,23 +1272,24 @@ export function createBoardScene(canvas, opts = {}) {
         if (!ring) break;
         ring.visible = true;
         ring.position.set(n.group.position.x, 0.018, n.group.position.z);
-        ring.scale.setScalar(1 + Math.sin(t * 3.1 + ri * 1.7) * 0.05);
+        ring.scale.setScalar(1 + Math.sin(ta * 3.1 + ri * 1.7) * 0.05);
         ri += 1;
       }
     }
     for (; ri < readyRings.length; ri++) readyRings[ri].visible = false;
 
     // 目标格金圈呼吸
-    hintMat.opacity = 0.5 + Math.sin(t * 3.4) * 0.22;
+    hintMat.opacity = 0.5 + Math.sin(ta * 3.4) * 0.22;
     for (let i = 0; i < hintRings.length; i++) {
       const r = hintRings[i];
-      if (r.visible) r.scale.setScalar(1 + Math.sin(t * 3.4 + i * 1.2) * 0.07);
+      if (r.visible) r.scale.setScalar(1 + Math.sin(ta * 3.4 + i * 1.2) * 0.07);
     }
     renderFrame();
   }
 
   /* 背景先铺满、再画 3D：autoClear 关掉，自己 clear 一次 */
   function renderFrame() {
+    if (ctxLost) return;   // 上下文还在恢复：这一帧什么都别画（three 在丢上下文时调用也可能报错）
     renderer.clear();
     if (skyBg.ready) skyBg.render();
     renderer.render(scene, camera);
@@ -1301,6 +1327,11 @@ export function createBoardScene(canvas, opts = {}) {
       ready: readyRings.filter((m) => m.visible).map((m) => [+m.position.x.toFixed(2), +m.position.z.toFixed(2)]),
     }),
     setQuality,
+    setReducedMotion: (on) => { reduced = !!on; },
+    get reducedMotion() { return reduced; },
+    get contextLost() { return ctxLost; },
+    /* 验收用：无头环境不发 restored 事件时，直接走同一个处理器 */
+    simulateContextRestore: () => onContextRestored(),
     setSkyTexture,
     get painted() { return painted; },
     skyBg,

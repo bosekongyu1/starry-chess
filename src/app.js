@@ -16,6 +16,7 @@ import { createFX } from './fx.js';
 import { createUI, normalizeLocale } from './ui.js';
 
 const LEVEL = 2;             // 自由对弈的 AI 强度
+const VERSION = '1.5.6';     // 与 package.json 同步；设置页会显示
 const DEMO_STEPS = 8;        // 首页演示步数
 
 export function start(platform) {
@@ -90,10 +91,15 @@ export function start(platform) {
 
   const scene = createBoardScene(platform.glCanvas, {
     onLand: (id) => { traceAdd('sceneLand', id); runLand(id); },
-    antialias: platform.type === 'browser',
+    /* Low 档不建 MSAA 上下文：WebGL 的抗锯齿只能在创建时定，所以按第一次读到的画质决定。
+       运行中从 High 切到 Low，阴影 / 分辨率立刻生效，MSAA 要等下次刷新才落下来。 */
+    antialias: platform.type === 'browser' && quality !== 'low',
     shadows: quality === 'high',
     quality,
     stars: platform.type === 'browser' ? 700 : 420,
+    /* 上下文丢失 / 恢复：界面上给一行提示，恢复后自己消失 */
+    onContextLost: () => { view.ctxLost = true; },
+    onContextRestored: () => { view.ctxLost = false; },
   });
   /* 梵高油画天穹（浏览器端加载；小游戏端保留程序化夜空兜底）。
      贴图按屏幕最长边 × DPR 挑尺寸：手机发 2048（低画质 1536），只有大屏高分才发 4096，
@@ -179,7 +185,24 @@ export function start(platform) {
     aiRows: [0, 1, 2].map((k) => profileSummary(LEVEL, k)),
     w: W, h: H,
     safe: platform.safe,
+    version: VERSION,
+    reduced: !!platform.reducedMotion,
+    ctxLost: false,
+    kbFocus: null,
+    kbSq: null,
+    kbSqAt: null,
   };
+
+  /* 减少动态效果：跟着系统设置走，运行中切换也立刻生效（场景层会停掉天空流动 / 星点 / 呼吸环） */
+  let reduceMotion = !!platform.reducedMotion;
+  function syncMotion() {
+    const now = !!platform.reducedMotion;
+    if (now === reduceMotion) return;
+    reduceMotion = now;
+    view.reduced = now;
+    if (scene.setReducedMotion) scene.setReducedMotion(now);
+  }
+  if (scene.setReducedMotion) scene.setReducedMotion(reduceMotion);
 
   /* ---------- 语言 ---------- */
   /* 语言必须在刷新之后还认得出来。localStorage 在某些环境下会抛异常、被清空或被第三方
@@ -282,8 +305,9 @@ export function start(platform) {
   let fade = null;
   let fadeDur = 300;           // 默认 300ms；录制演示片时用 debug.fadeMs() 放慢，好让逐帧截图抓得到中间态
   function switchScreen(fn, dur) {
-    const d = dur || fadeDur;
+    const d = reduceMotion ? 0 : (dur || fadeDur);   // 减少动态效果：不压暗，直接换场
     if (fade) return;                       // 正在切就忽略连点
+    if (d <= 0) { try { fn(); } catch (e) { /* 切场失败不影响主循环 */ } return; }
     fade = { t0: platform.now(), dur: d };
     setTimeout(() => { try { fn(); } catch (e) { /* 切场失败不影响主循环 */ } }, d / 2);
   }
@@ -1980,6 +2004,132 @@ export function start(platform) {
   }
   resize();
 
+  /* ---------- 键盘 ---------- */
+  /* Tab 在所有按钮间循环、Enter / 空格按下；棋盘上方向键移动格子光标、Enter 选中 / 落子；
+     Esc 关掉最上面一层；M 静音、U 悔棋、C 镜头归位。走的都是和手指同一条 handleHit / tryTapBoard。 */
+  let kbFocus = null;
+  let kbSq = null;
+
+  const liveEl = (typeof document !== 'undefined') ? document.getElementById('live') : null;
+  let liveLast = '';
+  function speak(msg) {
+    if (!liveEl || !msg || msg === liveLast) return;
+    liveLast = msg;
+    liveEl.textContent = msg;
+  }
+  function kbLabel(id) {
+    const T = ui.T();
+    const map = {
+      start: T.start, free: T.free, how: T.how, opts: T.opts, lang: T.lang, resume: T.resume,
+      restart: T.restart, undo: T.undoBtn, home: T.home, home2: T.home, again: T.again, reset: T.camResetBtn,
+      menu: T.menuBtn, mute: T.sound, back: T.back, nightsBack: T.back, lessonsBack: T.back, exitRun: T.back,
+      cardOk: T.begin, retryNight: T.retry, againRun: T.againRun, optsClose: T.back,
+    };
+    return map[id] || id;
+  }
+  function kbOnBoard() {
+    return view.screen === 'game' && !view.menu && !menuOpen && !promoOpen && !view.result && !card
+      && !view.opts && !view.langMenu && phase === 'white';
+  }
+  function kbCursor() {
+    const p = scene.sqScreen(kbSq, W, H);
+    let best = Infinity;
+    for (const d of [1, -1, 8, -8]) {
+      const q = kbSq + d;
+      if (q < 0 || q > 63) continue;
+      if (Math.abs(d) === 1 ? (q >> 3) !== (kbSq >> 3) : (q & 7) !== (kbSq & 7)) continue;
+      const o = scene.sqScreen(q, W, H);
+      const dd = Math.hypot(o[0] - p[0], o[1] - p[1]);
+      if (dd > 6 && dd < best) best = dd;
+    }
+    return [p[0], p[1], best < Infinity ? best * 0.5 : Math.min(W, H) * 0.07];
+  }
+  function kbSaySquare() {
+    if (kbSq == null) return;
+    const p = s && s.board[kbSq];
+    const name = 'abcdefgh'[kbSq & 7] + ((kbSq >> 3) + 1);
+    speak(p && p.alive ? name + ' — ' + ui.T().names[p.type] : name);
+  }
+  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+
+  platform.onKey((key, e) => {
+    const low = key.length === 1 ? key.toLowerCase() : key;
+
+    /* Tab：在本次 draw 出来的所有命中框之间循环 */
+    if (key === 'Tab') {
+      const ids = ui.buttons().map((b) => b.id);
+      if (!ids.length) return false;
+      const dir = e.shiftKey ? -1 : 1;
+      let i = ids.indexOf(kbFocus);
+      i = i < 0 ? (dir > 0 ? 0 : ids.length - 1) : (i + dir + ids.length) % ids.length;
+      kbFocus = ids[i];
+      view.kbFocus = kbFocus;
+      kbSq = null;
+      speak(kbLabel(kbFocus));
+      return true;
+    }
+
+    /* 方向键：棋盘上挪光标（有弹层时不开） */
+    if (ARROWS[key]) {
+      if (!kbOnBoard()) return false;
+      const q = kbSq == null ? 12 : kbSq;
+      const f = Math.max(0, Math.min(7, (q & 7) + ARROWS[key][0]));
+      const r = Math.max(0, Math.min(7, (q >> 3) + ARROWS[key][1]));
+      kbSq = f + r * 8;
+      kbFocus = null;
+      view.kbFocus = null;
+      kbSaySquare();
+      return true;
+    }
+
+    /* Enter / 空格：按下聚焦的按钮，或在棋盘上点一下光标所在的格子 */
+    if (key === 'Enter' || key === ' ') {
+      if (kbFocus) { handleHit(kbFocus); return true; }
+      if (kbOnBoard() && kbSq != null) {
+        const [x, y] = scene.sqScreen(kbSq, W, H);
+        tryTapBoard(x, y, false);
+        return true;
+      }
+      return false;
+    }
+
+    /* Esc：哪一层在最上面就先关哪一层 */
+    if (key === 'Escape') {
+      if (view.opts) { view.opts = false; resumeClock(); return true; }
+      if (view.langMenu) { view.langMenu = false; resumeClock(); return true; }
+      if (view.menu || menuOpen) { handleHit('resume'); return true; }
+      if (view.screen === 'how') { handleHit('back'); return true; }
+      if (view.screen === 'nights') { handleHit('nightsBack'); return true; }
+      if (view.screen === 'lessons') { handleHit('lessonsBack'); return true; }
+      if (view.screen === 'game' && view.result) { handleHit('home'); return true; }
+      if (view.screen === 'game' && !card) { handleHit('menu'); return true; }
+      return false;
+    }
+
+    if (low === 'm' && view.screen === 'game') { handleHit('mute'); return true; }
+    if (low === 'u' && view.screen === 'game' && (view.canUndo || view.canUndoMenu)) { handleHit('undo'); return true; }
+    if (low === 'c' && view.screen === 'game') { scene.resetCamera(); return true; }
+    return false;
+  });
+
+  /* 读屏播报：只在「轮到你 / 将军 / 结束」这些真正变了的时候说一句 */
+  let liveState = '';
+  function speakState() {
+    if (!liveEl) return;
+    const T = ui.T();
+    let keyNow = view.screen;
+    let msg = '';
+    if (view.screen === 'game') {
+      if (view.result) { keyNow = 'res'; msg = view.result.win ? T.win : view.result.draw ? T.draw : T.lose; }
+      else if (view.inCheck) { keyNow = 'chk'; msg = T.check + ' — ' + (view.status === 'white' ? T.yourTurn : T.blackTurn); }
+      else if (view.status === 'white') { keyNow = 'you'; msg = T.yourTurn; }
+      else if (view.status === 'black') { keyNow = 'blk'; msg = T.blackTurn; }
+    } else if (view.screen === 'nights') { msg = T.back; keyNow = 'nights'; }
+    if (keyNow === liveState) return;
+    liveState = keyNow;
+    speak(msg);
+  }
+
   /* ---------- 循环 ---------- */
   let prev = platform.now();
   let homeT = 0;
@@ -1990,6 +2140,7 @@ export function start(platform) {
   function stepFrame(dt, tAbs) {
     const t = tAbs == null ? platform.now() : tAbs;
     view.t = t / 1000;
+    syncMotion();
 
     /* 用时：只有真在下棋时才走表。菜单 / 玩法 / 升变 / 结算都停表。 */
     if (view.screen === 'game' && s && phase !== 'over' && !frozenNow()) elapsed += dt;
@@ -2005,7 +2156,7 @@ export function start(platform) {
     if (view.screen === 'home') {
       homeT += dt;
       // 呼吸机位只在玩家还没动过镜头时生效：动过之后左右旋转归玩家
-      if (!scene.cam.touched) scene.cam.thetaT = 0.06 + Math.sin(homeT * 0.24) * 0.03;
+      if (!scene.cam.touched) scene.cam.thetaT = reduceMotion ? 0.06 : 0.06 + Math.sin(homeT * 0.24) * 0.03;
     }
 
     const state = view.screen === 'home' && demo ? demo.g : s;
@@ -2056,6 +2207,35 @@ export function start(platform) {
     }
     // 首屏加载指示：天空贴图到位前为 true（ui 在首页底部画三个呼吸的点）
     view.loading = !scene.painted;
+    view.kbFocus = kbFocus;
+    view.kbSq = kbSq;
+    view.kbSqAt = (kbSq != null && view.screen === 'game') ? kbCursor() : null;
+    uiFlush();
+    speakState();
+  }
+
+  /* 2D 层脏标记：以前每帧都 ui.draw（DPR 2 下是 780×1688 的整屏 clearRect + 全量重画）。
+     现在状态签名没变就不画；会动的屏（首页呼吸点 / 加载点 / 吐司 / 淡入淡出 / 连吃提示）
+     最多 20fps；另外每秒补一帧兜底，防止有没进签名的字段。 */
+  let uiSig = '';
+  let uiDrawAt = 0;
+  let uiDrawCount = 0;
+  function uiSignature() {
+    const sig = JSON.stringify(view, (k, v) => (k === 't' || k === 'kbSqAt' || k === 'fade' || k === 'elapsed') ? 0 : v);
+    return sig + '|' + Math.round(elapsed || 0);
+  }
+  function uiHot() {
+    return !!view.fade || !!view.loading || !!view.toast || !!view.combo || view.screen === 'home'
+      || view.screen === 'lessons' || view.screen === 'nights';
+  }
+  function uiFlush() {
+    const now = platform.now();
+    const sig = uiSignature();
+    const due = sig !== uiSig || (uiHot() ? now - uiDrawAt > 45 : now - uiDrawAt > 1000);
+    if (!due) return;
+    uiSig = sig;
+    uiDrawAt = now;
+    uiDrawCount++;
     ui.draw(view);
   }
 
@@ -2095,6 +2275,24 @@ export function start(platform) {
         return { x, y, sq: p };
       },
       pickAt: (x, y) => scene.pick(x, y, W, H),
+      /* 性能 / 无障碍取证：2D 层真正重画了几次、抗锯齿是否真的开了、天空缓冲多大、键盘状态 */
+      uiDraws: () => uiDrawCount,
+      gl: () => {
+        try { const a = scene.renderer.getContext().getContextAttributes(); return { antialias: !!a.antialias }; }
+        catch (e) { return null; }
+      },
+      sky: () => ({ buffer: scene.skyBg.bufferSize, ready: !!scene.skyBg.ready }),
+      kb: () => ({ focus: kbFocus, sq: kbSq }),
+      reduced: () => ({ reduced: reduceMotion, scene: !!scene.reducedMotion, camThetaT: scene.cam.thetaT, skySwirl: scene.skyBg.uniforms.uSwirl.value }),
+      loseCtx: (on) => {
+        try {
+          const ext = scene.renderer.getContext().getExtension('WEBGL_lose_context');
+          if (!ext) return false;
+          if (on) ext.loseContext(); else ext.restoreContext();
+          return true;
+        } catch (e) { return false; }
+      },
+      simRestoreCtx: () => { scene.simulateContextRestore(); return !!view.ctxLost; },
       counters: () => ({ beginWhite: _bw, stepCalls: _stepN }),
       trace: () => trace.slice(),
       audio: () => ({ ...audioPrefs, platform: platform.audio.music ? platform.audio.music : null, sfx: platform.audio.sound || null }),

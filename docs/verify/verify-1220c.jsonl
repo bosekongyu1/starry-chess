@@ -1,0 +1,14 @@
+{"id":"去掉 user-scalable=no（允许页面缩放）","pass":true,"note":"meta: width=device-width, initial-scale=1, viewport-fit=cover","at":"2026-12-20T13:44:01.367Z"}
+{"id":"canvas 无障碍：role=application + aria-label + tabindex，装饰层 aria-hidden","pass":true,"note":"role=application label=Starry Chess — 3D chess without turns. Arrow k… tabindex=0 gl aria-hidden=true","at":"2026-12-20T13:44:01.367Z"}
+{"id":"aria-live 播报区存在（role=status）","pass":true,"note":"role=status aria-live=polite","at":"2026-12-20T13:44:01.367Z"}
+{"id":"HUD 脏标记：静止 120 帧不重画，状态一变立刻重画","pass":true,"note":"120 帧（真实耗时 249 ms）静止只重画 3 次（只该有 1s 心跳，上限 3）；点「菜单」后立刻 +1 次","at":"2026-12-20T13:44:09.860Z"}
+{"id":"Low 档不建抗锯齿上下文（High 档仍开）","pass":true,"note":"low antialias=false，high antialias=true","at":"2026-12-20T13:44:28.102Z"}
+{"id":"天空 pass 走 1× 离屏缓冲（不随 DPR 2 放大）","pass":true,"note":"390×844@2：high 档 gl 画布 780×1688，天空缓冲 390×844（low 档画布 390×844，天空缓冲 390×844）","at":"2026-12-20T13:44:28.103Z"}
+{"id":"AI 每手预算硬顶 200 ms","pass":true,"note":"三档（平静 / 深夜 / 月蚀）ms = 83 / 150 / 200，最大 200 ms","at":"2026-12-20T13:44:32.298Z"}
+{"id":"prefers-reduced-motion：场景停呼吸、换屏不压暗直接切","pass":true,"note":"reduced=true scene=true 按开始后立即 screen=nights fade=undefined 机位 thetaT=0.06","at":"2026-12-20T13:44:39.971Z"}
+{"id":"设置页显示版本号","pass":true,"note":"view.version=1.5.6","at":"2026-12-20T13:44:47.256Z"}
+{"id":"WebGL contextlost：切提示不崩，恢复后提示消失","pass":true,"note":"extension=true 丢失后 ctxLost=true；调同一个 restored 处理器后 ctxLost=false（无头不发真事件）","at":"2026-12-20T13:44:53.365Z"}
+{"id":"WebGL 开不了：一句人话 + 重试按钮，不再甩堆栈","pass":true,"note":"bootFail: This browser could not start WebGL, so the 3D board cannot be drawn. Try another browser, or turn on hardware accelerati","at":"2026-12-20T13:44:55.122Z"}
+{"id":"键盘：Tab 选按钮 + Enter 进自由对弈，方向键 + Enter 真走一步","pass":true,"note":"Tab 聚焦=free（播报「Free play」）→ screen=game；光标 f2(q=13) 播报「f2 — Pawn」→ 走子后 ply=1","at":"2026-12-20T13:45:14.533Z"}
+{"id":"开发页与 sky.jpg / impasto.jpg 移出发布目录（全部 404）","pass":true,"note":"lab.html=404, wave.html=404, src/lab/main.js=404, src/wave/main.js=404, assets/sky.jpg=404, assets/impasto.jpg=404","at":"2026-12-20T13:45:15.566Z"}
+{"id":"全程无 console 报错","pass":true,"note":"clean","at":"2026-12-20T13:45:15.566Z"}

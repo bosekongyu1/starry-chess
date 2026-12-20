@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#05070f">
 <title>Starry Chess · 3D chess without turns</title>
 <meta name="description" content="A 3D chess variant where every piece has its own action timeline. No turns — pawns and knights act often, the queen and king rarely.">
@@ -38,12 +38,16 @@
       width:min(472px,96vw);height:calc(100% - 28px);border-radius:20px;
       box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 0 1px rgba(232,197,122,.14)}
   }
+  /* 读屏用的实时播报：视觉上藏起来，不占位、不挡点击 */
+  #live{position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;
+    clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 </style>
 </head>
 <body>
   <div id="scrim"></div>
   <div id="safe"></div>
-  <canvas id="stage"></canvas>
+  <canvas id="stage" tabindex="0" role="application" aria-label="Starry Chess — 3D chess without turns. Arrow keys move the square cursor, Enter acts, Tab cycles buttons, Esc closes or goes back."></canvas>
+  <div id="live" role="status" aria-live="polite" aria-atomic="true"></div>
   <script type="module" src="./main-web.js"></script>
 </body>
 </html>

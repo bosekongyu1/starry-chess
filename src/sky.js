@@ -195,6 +195,30 @@ export function createSkyBackground(renderer) {
   mesh.frustumCulled = false;
   scene.add(mesh);
 
+  /* ---- 天空先画进一张低分辨率离屏缓冲，再整屏贴回来 ----
+     油画本来就是软笔触，按 1×（CSS 像素，不再乘 DPR 2）渲染再双线性放大几乎看不出；
+     省掉的却是整整 4 倍的整屏 shader 像素。低画质再降到 0.7×。 */
+  const rt = new THREE.WebGLRenderTarget(1, 1, {
+    minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+    depthBuffer: false, stencilBuffer: false,
+  });
+  rt.texture.generateMipmaps = false;
+  rt.texture.wrapS = THREE.ClampToEdgeWrapping;
+  rt.texture.wrapT = THREE.ClampToEdgeWrapping;
+  const blitMat = new THREE.ShaderMaterial({
+    uniforms: { uTex: { value: rt.texture } },
+    vertexShader: VERT,
+    fragmentShader: 'precision highp float; uniform sampler2D uTex; varying vec2 vUv; void main(){ gl_FragColor = texture2D(uTex, vUv); }',
+    depthTest: false,
+    depthWrite: false,
+  });
+  const blitScene = new THREE.Scene();
+  const blitMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blitMat);
+  blitMesh.frustumCulled = false;
+  blitScene.add(blitMesh);
+  const blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  let scale = 1;
+
   // 画作焦点（纹理 uv，0,0 在左下）：主涡旋略偏右，竖屏裁出来的那条带正好压住它
   const FOCUS = { x: 0.58, y: 0.50 };
   let texAspect = 4096 / 3244;
@@ -218,11 +242,21 @@ export function createSkyBackground(renderer) {
     uniforms.uFocus.value.set(fx, fy);
   }
 
+  function resizeRT() {
+    const rw = Math.max(1, Math.min(2048, Math.round(w * scale)));
+    const rh = Math.max(1, Math.min(2048, Math.round(h * scale)));
+    if (rt.width !== rw || rt.height !== rh) rt.setSize(rw, rh);
+  }
   function setSize(nw, nh) {
     w = Math.max(1, nw || 1);
     h = Math.max(1, nh || 1);
     uniforms.uRes.value.set(w, h);
     fit();
+    resizeRT();
+  }
+  function setScale(k) {
+    scale = Math.max(0.25, Math.min(1.5, k || 1));
+    resizeRT();
   }
 
   /* 笔触方向场：离线由 tools/build-sky-flow.py 从画作本身量出来（R/G=切向，B=可信度）。
@@ -281,7 +315,15 @@ export function createSkyBackground(renderer) {
     setFlow,
     update,
     fit,
-    render: () => renderer.render(scene, camera),
+    render() {
+      const prev = renderer.getRenderTarget();
+      renderer.setRenderTarget(rt);
+      renderer.render(scene, camera);        // 低分辨率把天空算完
+      renderer.setRenderTarget(prev);
+      renderer.render(blitScene, blitCam);   // 整屏贴回（线性过滤放大）
+    },
+    setScale,
+    get bufferSize() { return [rt.width, rt.height]; },
     onReady: (fn) => { onReady = fn; if (ready) fn(map); },
     get ready() { return ready; },
     get texture() { return map; },

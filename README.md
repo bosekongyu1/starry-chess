@@ -1,6 +1,6 @@
 # Starry Chess
 
-← Index: [game-hub](https://github.com/bosekongyu1/game-hub) · Status: live — v1.5.5 · Platform: Web ·
+← Index: [game-hub](https://github.com/bosekongyu1/game-hub) · Status: live — v1.5.6 · Platform: Web ·
 [Play](https://bosekongyu1.github.io/starry-chess/)
 
 **3D chess where every piece has its own action timeline — no turns — and chess is only the verb,
@@ -93,7 +93,7 @@ node tools/sim-nights.mjs --tries 40
 | --- | --- | --- | --- | --- | --- |
 | win rate | 100% | 73% | 57% | 60% | 78% |
 
-Numbers from the shipped build — **v1.5.5**; the AI is unchanged since **commit `1762aed`** — run on the development sandbox
+Numbers from the shipped build — **v1.5.6**. The search itself is unchanged since **commit `1762aed`**; v1.5.6 only caps the thinking budget at 200 ms and these rates were not re-measured after that cap. Run on the development sandbox
 (3 cores, 4 GB, software WebGL, Node 20.20.2, `--tries 40`). Each figure is the median of five
 separate 40-game runs (200 games per night), taken 2026-12-08 after the campaign's per-night AI
 profile settled; the spread between those five runs was 100 / 70–85 / 53–63 / 53–75 / 63–83.
@@ -105,7 +105,7 @@ distrust. `--fen 3=<FEN>` / `--limit 3=18` / `--target 4=40` / `--delay 2=2` tes
 edit `run.js`; `--fixed` swaps the opponent for an equal-depth, no-noise search when you want a
 reproducible number instead of the in-game one.
 
-The in-game opponent is time-budgeted (90–260 ms per move), so its strength — and therefore these
+The in-game opponent is time-budgeted (50–200 ms per move, hard-capped at 200), so its strength — and therefore these
 rates — move by about ten points between runs and between machines: night 3 alone has landed anywhere
 from 53% to 63% across five runs on the same machine, with the same binary. Read them as a band, not a
 score. What the previous
@@ -135,6 +135,9 @@ Raising the target to 40 is what put it mid-pack.
 | Languages | 10 — en, zh, zh-TW, ja, ko, es, fr, de, pt, ru |
 | Presentation | 4096 px *Starry Night* backdrop whose paint flows along its own brushstrokes, free 360° orbit camera, parabola piece toss, landing impact with sound and particles, starlight board on a win |
 | Phone fit | every screen — board chrome, night list, lessons, night card, pause menu, options, result — has its own compact two-column layout for short wide viewports, and every touch target is at least 44 px; the soundtrack waits for the first tap (three breathing dots mark the load) instead of competing with the board |
+| Accessibility | every screen is reachable by keyboard — Tab cycles the buttons, Enter presses, arrow keys move a square cursor on the board and Enter picks up / drops; Esc closes the top layer, M mutes, U undoes, C recentres the view; a polite live region announces your turn, check and the result; `prefers-reduced-motion` freezes the sky, stars and breathing rings and swaps screens without the fade; the page allows pinch-zoom |
+| Performance | the soundtrack waits for the first tap (three breathing dots mark home while the sky loads), the sky pass renders into a 1× off-screen buffer instead of the 2× canvas, Low quality drops MSAA and shadows, the 2D HUD redraws only when its state actually changes, and the opponent's thinking is hard-capped at 200 ms a move |
+| Failure states | no WebGL shows a plain sentence and a reload button instead of a stack trace; a lost graphics context shows a one-line notice and clears itself when the context returns |
 
 ## Checked, not claimed
 
@@ -172,6 +175,13 @@ pulse, screen fade) can be watched frame by frame. What the checks cover:
 | Landscape 844×390 and 812×375: no control leaves the screen or its safe area on any screen | `verify-1220` |
 | Every touch target measures ≥ 44 px at 390×844, 844×390 and 812×375 | `verify-1220` |
 | First load requests no `night.mp3`; the track starts only after the first gesture | `verify-1220` |
+| Keyboard-only play: Tab → Free play → arrow to f2 → pick up → drop makes a real move | `verify-1220c` |
+| HUD redraws only on state change (120 static frames → heartbeat only) | `verify-1220c` |
+| Low quality creates the WebGL context without MSAA; the sky buffer stays at 1× CSS pixels | `verify-1220c` |
+| AI budget is capped at 200 ms; every profile reports ≤ 200 | `verify-1220c` |
+| `prefers-reduced-motion`: scene breathing stops, screen changes skip the fade | `verify-1220c` |
+| WebGL failure shows a sentence + reload button; a lost context shows a notice and clears | `verify-1220c` |
+| No `user-scalable=no`; canvas role/label; live region; dev pages and unused scans are 404 | `verify-1220c` |
 | No console errors in any flow | every script asserts a clean console |
 
 What the sandbox could not verify: real frame rate on a mid-range phone (software rendering only),

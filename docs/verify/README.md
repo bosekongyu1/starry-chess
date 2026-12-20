@@ -12,6 +12,7 @@
 | `closeout.jsonl` | `tools/verify-closeout.cjs` 收尾六项 18 条断言（语言、摘星、求和、悔棋入口、夜 4 目标） |
 | `pages.jsonl` | `tools/verify-pages.cjs` 线上 GitHub Pages 11 条（版本号与夜 4 目标一致、八条音频可取且能解码、演示片 Range、启动与开局） |
 | `verify-1220.jsonl` | `tools/verify-1220.cjs` 横屏 5 屏（含夜卡 / 结算 / 暂停 / 设置）在 844×390 与 812×375 越界 0、三尺寸触控目标 ≥ 44、首屏不请求 `night.mp3`、加载指示随贴图到位消失 |
+| `verify-1220c.jsonl` | `tools/verify-1220c.cjs` 审计剩余 13 项 14 条断言（键盘走子、脏标记重绘、Low 关 MSAA、天空 1× 缓冲、AI 200 ms 硬顶、reduced-motion、contextlost、WebGL 失败页、开发页 404、视口与 ARIA、设置页版本号） |
 | `report.json` | 最近一次全量走查的汇总（通过数 / 环境 / 版本） |
 
 复跑：
@@ -20,6 +21,8 @@
 node tools/verify-flows.cjs all      # 主流程，按段落分进程
 node tools/verify-closeout.cjs       # 收尾六项
 node tools/verify-1220.cjs           # 横屏 + 触控 + BGM 延后
+node tools/verify-1220c.cjs          # 键盘 / 脏标记 / 画质 / 兜底 / 页脚版本
+node tools/test-i18n.mjs             # 词条：跨表查重 + 十语缺键
 node tools/verify-pages.cjs          # 线上 Pages（推送后跑，默认线上地址）
 ```
 
@@ -57,6 +60,9 @@ node tools/verify-pages.cjs          # 线上 Pages（推送后跑，默认线�
 | 横屏结算：数据三格与再战 / 回首页并排 | `59-result-844x390.png` |
 | 横屏设置：左画面 / 音乐、右音效 / 关闭 | `60-opts-844x390.png` |
 | 首屏加载指示：天空贴图未到位时首页底部三颗呼吸金点（贴图拖慢 5 s 截取） | `61-loading-dots-390x844.png` |
+| 设置页底部显示版本号 v1.5.6 | `62-opts-version-390x844.png` |
+| 显卡上下文丢失时顶部一行提示（恢复后自动消失） | `63-ctxlost-banner-390x844.png` |
+| 键盘棋盘光标（四角括号）落在 f2 兵上，头像是整圈就绪弧 | `64-kb-cursor-390x844.png` |
 
 ## 动态项（走子动画 / 吃子 / 连吃 / 将军 / 转场）
 
@@ -104,7 +110,7 @@ node tools/verify-pages.cjs          # 线上 Pages（推送后跑，默认线�
 
 - **十语版面**（en / zh / zh-TW / ja / ko / es / fr / de / pt / ru）逐语单独起进程打开夜卡、通关结算
   卡、设置页，390×844。德语复合词、俄语变格、日文与繁中长句都没有溢出、没有把按钮挤出屏幕；
-  自动检查由 `tools/test-i18n.mjs` 守着（10 语 × 124 键）。
+  自动检查由 `tools/test-i18n.mjs` 守着（10 语 × 135 键）。
 - **走查改掉的问题**（不是记在文档里，是改在代码里）：求和静默关菜单、兵两格越星不计、悔棋入口
   找不到、刷新偶发跳回繁体、夜 4 目标偏低、结算前 0 秒硬切。
 - **沙箱测不了的**：真机帧率（只有软件渲染）、微信开发者工具（小游戏端从未跑过）、iOS Safari 的
